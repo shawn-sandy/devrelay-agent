@@ -1,0 +1,14 @@
+interface:
+  display_name: Implementation Brief
+  short_description: Write concise, approval-gated development briefs
+  default_prompt: Use $implementation-brief to turn my request into a short implementation
+    brief for approval.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

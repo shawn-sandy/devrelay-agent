@@ -1,0 +1,37 @@
+---
+name: implementation-brief
+description: Turn a small or medium development request into a concise, goal-driven implementation brief for a human or agent, with acceptance checks and a mandatory approval gate. Use for "write a brief", "implementation brief", "brief the developer", or "scope this task" when a full implementation plan is unnecessary. Do not invoke for ordinary implementation requests unless a brief is requested.
+---
+
+# Implementation Brief
+
+Create a compact development brief that communicates the outcome, boundaries, and evidence of success. Leave technical execution choices to the implementer unless a choice is essential to the goal. Work with any coding agent or human developer; do not assume a particular model, IDE, repository host, or tool.
+
+## Workflow
+
+1. Understand the request. Inspect relevant existing code, documentation, or prior decisions only as needed and when authorized. Separate verified facts from assumptions. Ask a concise question only if ambiguity materially affects scope or acceptance; otherwise state a reasonable assumption.
+2. Write the brief using the format below. Aim for one screen or approximately 150–350 words; shorter is better when the task is simple. Do not write a full implementation plan, detailed architecture, speculative file list, code, or step-by-step schedule.
+3. Present the brief for explicit approval. Do not implement, create files in the target project, commit, open a PR, deploy, or make external changes before approval. Read-only discovery is allowed. If the user requests revisions, revise the brief and request approval again.
+4. After approval, if asked to implement, use the approved brief as the working contract. Implement within scope, test against the acceptance criteria, and report evidence and limitations. Approval to implement does not automatically authorize a merge, release, production deployment, or other separate irreversible action. Follow the host's permissions. Pause for approval if a material scope change is needed.
+
+## Brief format
+
+# Implementation brief: [short task name]
+
+**Goal:** One or two sentences explaining the outcome and why it matters.
+
+**Scope:** Two to five concrete deliverables. Focus on behavior rather than implementation steps.
+
+**Constraints:** What must remain unchanged, the important boundaries, dependencies, or assumptions. Include compatibility, security, accessibility, data integrity, or performance only when relevant. Identify explicit non-goals to prevent scope creep.
+
+**Acceptance criteria:** Three to six observable pass/fail checks, including appropriate regression coverage and how to verify the outcome. Include a negative or edge case when relevant. Distinguish live verification from static or automated checks if tools or a real runtime matter.
+
+**Delivery:** State the expected handoff (for example, working changes, test evidence, and a PR if requested). Mention any decision requiring approval.
+
+**Approval:** Awaiting approval. Ask: "Approve this brief for implementation, or request changes?"
+
+For a simple change, combine headings or omit empty constraints/delivery details; always retain the goal, scope, testable acceptance criteria, and approval gate. If a larger, high-risk, or multi-system request cannot be safely scoped this way, identify the specific risk and ask whether a deeper plan is needed; do not turn every task into a full plan.
+
+## Example
+
+For a separate chat renaming feature, the goal is on-demand descriptive names without interfering with clip saving. Scope includes a suggestion, an explicit single rename, and a scoped preview of batch changes. Constraints preserve manual titles and existing platform workflows. Acceptance checks verify read-only suggestions, confirmation before writes, exact conversation identity, persisted title readback, safe fallback, and unchanged unrelated chats. Delivery is a separate PR with test evidence. Ask for approval before implementation.

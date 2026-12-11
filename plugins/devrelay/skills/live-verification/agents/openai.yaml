@@ -1,0 +1,14 @@
+interface:
+  display_name: Live Verification
+  short_description: Test real workflows and verify persisted outcomes
+  default_prompt: Use $live-verification to verify this change in an isolated test
+    environment.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

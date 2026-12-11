@@ -1,0 +1,14 @@
+{
+  "name": "devrelay",
+  "version": "0.1.0",
+  "description": "Lightweight development workflows: approval-gated implementation briefs and evidence-based live verification.",
+  "author": {
+    "name": "Shawn Sandy"
+  },
+  "keywords": [
+    "development",
+    "testing",
+    "verification",
+    "briefs"
+  ]
+}
