@@ -1,0 +1,6 @@
+interface:
+  display_name: "Repository Security"
+  short_description: "Audit and safely harden GitHub repositories"
+  default_prompt: "Use $repository-security to audit this repository without changing settings."
+  icon_small: "assets/icon.svg"
+  icon_large: "assets/icon.svg"
