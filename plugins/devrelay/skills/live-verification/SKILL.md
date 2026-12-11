@@ -1,6 +1,6 @@
 ---
 name: live-verification
-description: Verify a feature, patch, plugin, skill, or integration in its real runtime using isolated test data, exact build identity, acceptance scenarios, independent readback, and evidence-based results. Use when asked for live verification, end-to-end acceptance testing, smoke testing, real-world regression testing, or verification before merge or release. Do not substitute static checks for actual execution.
+description: Verify a feature, patch, plugin, skill, or integration in its real runtime using isolated test data, exact build identity, acceptance scenarios, independent readback, evidence-based results, and safe test cleanup. Use when asked for live verification, end-to-end acceptance testing, smoke testing, real-world regression testing, verification before merge or release, or cleaning up artifacts from a verification run. Do not substitute static checks for actual execution.
 ---
 
 # Live Verification
@@ -22,6 +22,13 @@ Test the behavior the user requested, not just the code that describes it. Use t
 5. Exercise negative and regression scenarios independently. Verify cancellation, missing permissions or unavailable tools, invalid or stale inputs, retry/idempotency, and partial outcomes as relevant. Keep tests bounded and do not expand scope without approval. If a meaningful defect appears, reproduce it, document expected versus actual behavior, and keep the candidate out of merge-ready status until resolved. If authorized to fix it, retest the new exact build and affected scenarios.
 6. When requested, check CI status, review findings, and merge readiness against the same revision. After an authorized merge or release, verify the actual merged state, published version, release workflow result, and inclusion of the intended change; do not confuse a merge with a published or deployed release.
 
+## Clean up test artifacts
+
+- At setup, record every disposable resource created or installed for the run (exact identity, scope, ownership, and intended cleanup), and identify pre-existing resources that must remain unchanged.
+- After testing, preserve the evidence first, then remove only explicitly disposable artifacts created for the run when cleanup is authorized. Include temporary plugins, test accounts, conversations, fixtures, files, and environments as applicable. Prefer reversible cleanup; obtain explicit approval for permanent deletion or changes outside the agreed scope.
+- Verify the exact target and current state immediately before each removal. Never remove the production plugin, existing installation, saved content, or unrelated resources. Use the host's supported uninstall, archive, or removal tools, not guessed paths or bulk deletion.
+- Independently read back the state after cleanup. Confirm the test artifact is gone or disabled and protected resources remain. If a tool is unavailable, ownership is uncertain, or cleanup fails, stop that action and report what remains. Retain artifacts needed to reproduce unresolved defects unless their removal is authorized and evidence is preserved.
+
 ## Report
 
 Use a short evidence-based report:
@@ -31,6 +38,7 @@ Use a short evidence-based report:
 - Automated results, separately from live results.
 - Defects, limitations, and any untested scenarios; no unsupported claims of comprehensive coverage.
 - Merge/release readiness: ready, conditional, or blocked, with reasons. Do not merge, publish, deploy, send external messages, or change production unless already authorized.
+- Cleanup: removed, retained, blocked, or not applicable; identify any remaining disposable resources and confirm protected resources were preserved.
 - Preserve a useful test record in the requested destination; do not expose private test identifiers, sessions, or sensitive data in public reports.
 
 Keep a small task small. Select additional cases when the risk warrants them, rather than turning each live verification into a large test plan.
