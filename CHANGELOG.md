@@ -1,0 +1,39 @@
+# Changelog
+
+Notable DevRelay marketplace changes are recorded here. Published source archives and tags are available on [GitHub Releases](https://github.com/shawn-sandy/devrelay-agent/releases).
+
+## [Unreleased]
+
+No changes recorded.
+
+## [0.2.0] — 2026-12-11
+
+### Added
+
+- Repository Security, a portable skill for read-only repository audits, change previews, explicit approvals, scoped implementation, and independent verification.
+- Checks for repository identity, branch protection and rulesets, available dependency and code-scanning alerts, secret scanning configuration, and GitHub Actions permissions, subject to available tools and permissions.
+- A Python read-only audit helper for GitHub CLI, and six automated regression tests covering target identity, permission failures, redaction, bounded samples, and safe read-only behavior.
+- Marketplace metadata and CI integration for the third skill.
+
+### Verification and limitations
+
+- Marketplace structure validation and all six automated tests passed; GitHub Actions passed before and after [pull request #2](https://github.com/shawn-sandy/devrelay-agent/pull/2) merged.
+- A partial read-only ChatGPT connector smoke test verified repository identity, permissions, workflow configuration, and CI status.
+- Authenticated CLI auditing, Claude Code live execution, ChatGPT marketplace import, and unavailable security settings remain unverified. Claude Code testing was deferred for this early release.
+- No repository security settings were changed. The skill is not a comprehensive source-code vulnerability scanner.
+
+## [0.1.0] — 2026-12-11
+
+### Added
+
+- Implementation Brief: concise, approval-gated development briefs.
+- Live Verification: isolated runtime testing, independent readback, and release readiness.
+- Marketplace and plugin manifests, skill metadata, and documentation.
+
+### Verification and limitations
+
+- Skill definitions and package structure checked; the two skills were installed as personal skills in ChatGPT.
+- Claude Code marketplace import and live execution were not verified.
+
+[0.2.0]: https://github.com/shawn-sandy/devrelay-agent/releases/tag/v0.2.0
+[0.1.0]: https://github.com/shawn-sandy/devrelay-agent/releases/tag/v0.1.0

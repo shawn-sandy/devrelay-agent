@@ -2,6 +2,8 @@
 
 Version 0.2.0 — adds Repository Security.
 
+See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
+
 DevRelay contains three independent, portable agent skills:
 
 - **Implementation Brief**: write a short, approval-gated development brief.
