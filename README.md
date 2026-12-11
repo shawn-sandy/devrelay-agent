@@ -60,3 +60,10 @@ To use live browser verification with Claude Code's Chrome integration, install 
 ## Validate the marketplace locally
 
 Run `python scripts/validate_marketplace.py` and `python -m unittest discover -s scripts -p "test_*.py"` (Python 3.9 or newer). This checks manifest syntax, source paths, skill names, descriptions, and icon references. GitHub Actions runs the same check on pushes and pull requests. A passing check does not establish live runtime compatibility.
+
+## Project resources
+
+- [Usage guide](docs/usage-guide.md) — prompts, workflows, and troubleshooting.
+- [Contributing](CONTRIBUTING.md) — development and pull request guidelines.
+- [Security policy](SECURITY.md) — responsible vulnerability reporting.
+- [MIT License](LICENSE) — licensing terms.
