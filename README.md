@@ -17,3 +17,20 @@ Both skill definitions have been validated and installed in ChatGPT as personal 
 
 - Use Implementation Brief to scope a keyboard accessibility fix and wait for approval.
 - Use Live Verification to verify a new feature in an isolated environment and report the evidence.
+
+## Install in Claude Code
+
+Review the source, then run these commands inside Claude Code:
+
+```text
+/plugin marketplace add shawn-sandy/devrelay-agent
+/plugin install devrelay@devrelay
+```
+
+For a fixed initial release, use `shawn-sandy/devrelay-agent#v0.1.0` as the marketplace source instead. See [Anthropic's plugin installation documentation](https://code.claude.com/docs/en/plugins/install).
+
+To use live browser verification with Claude Code's Chrome integration, install the [Claude in Chrome extension](https://code.claude.com/docs/en/chrome), launch `claude --chrome`, then check the connection with `/chrome`. Browser access is optional; the skill works with the authorized runtime tools available. Actual Claude Code execution has not yet been verified.
+
+## Validate the marketplace locally
+
+Run `python scripts/validate_marketplace.py` (Python 3.9 or newer). This checks manifest syntax, source paths, skill names, descriptions, and icon references. GitHub Actions runs the same check on pushes and pull requests. A passing check does not establish live runtime compatibility.
