@@ -1,6 +1,6 @@
 {
   "name": "devrelay",
-  "description": "Lightweight development workflows: approval-gated implementation briefs and evidence-based live verification.",
+  "description": "Approval-gated implementation briefs, evidence-based live verification, and repository security audits.",
   "owner": {
     "name": "Shawn Sandy"
   },
@@ -8,14 +8,15 @@
     {
       "name": "devrelay",
       "source": "./plugins/devrelay",
-      "description": "Lightweight development workflows: approval-gated implementation briefs and evidence-based live verification.",
+      "description": "Approval-gated implementation briefs, evidence-based live verification, and repository security audits.",
       "category": "development",
       "tags": [
         "development",
         "skills",
         "testing",
         "verification",
-        "briefs"
+        "briefs",
+        "security"
       ]
     }
   ]
