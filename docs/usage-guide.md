@@ -11,6 +11,26 @@ DevRelay v0.2.0 provides three independent agent skills for scoping, verificatio
 
 Claude Code marketplace installation commands are in the README. In ChatGPT, use the installed skill where available and connect GitHub when an authorized repository operation requires it. ChatGPT marketplace import and Claude Code live execution remain unverified for v0.2.0; the ChatGPT connector smoke test was partial. GitHub CLI authentication and repository permissions are separate from skill installation.
 
+## Plugin and command reference
+
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing three independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+
+| Skill | Claude Code slash command | What it does |
+| --- | --- | --- |
+| [Implementation Brief](../plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
+| [Live Verification](../plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
+| [Repository Security](../plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
+
+**Example commands** (enter each in an interactive Claude Code session):
+
+```text
+/devrelay:implementation-brief Scope a React dialog accessibility fix and wait for approval.
+/devrelay:live-verification Verify the dialog fix in an isolated browser; report evidence, do not merge.
+/devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
+```
+
+The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
+
 ## Implementation Brief
 
 Use this before coding when a concise agreement on scope is enough.

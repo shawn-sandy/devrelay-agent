@@ -12,6 +12,26 @@ DevRelay contains three independent, portable agent skills:
 
 The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is at `plugins/devrelay`; each skill has its own `SKILL.md`. Use the skills together or independently. No external tool is required by the manifests; live testing depends on the authorized capabilities of the host.
 
+## Plugin and slash commands
+
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing three independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+
+| Skill | Claude Code slash command | What it does |
+| --- | --- | --- |
+| [Implementation Brief](plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
+| [Live Verification](plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
+| [Repository Security](plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
+
+**Example commands** (enter each in an interactive Claude Code session):
+
+```text
+/devrelay:implementation-brief Scope a React dialog accessibility fix and wait for approval.
+/devrelay:live-verification Verify the dialog fix in an isolated browser; report evidence, do not merge.
+/devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
+```
+
+The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
+
 ## Validation status
 
 The original two skill definitions have been validated and installed in ChatGPT as personal skills. This marketplace bundle has been checked for manifest syntax, source paths, skill names, and metadata assets. Repository Security is structurally validated and its Python audit helper is tested with mocked GitHub responses; live installation and authenticated audit have not been verified. Marketplace import and actual execution in Claude Code or other agents have not yet been verified. Claude Code and other agent compatibility is not yet confirmed. Public availability does not imply runtime compatibility.
