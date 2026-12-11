@@ -16,11 +16,33 @@ The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is 
 
 The original two skill definitions have been validated and installed in ChatGPT as personal skills. This marketplace bundle has been checked for manifest syntax, source paths, skill names, and metadata assets. Repository Security is structurally validated and its Python audit helper is tested with mocked GitHub responses; live installation and authenticated audit have not been verified. Marketplace import and actual execution in Claude Code or other agents have not yet been verified. Claude Code and other agent compatibility is not yet confirmed. Public availability does not imply runtime compatibility.
 
-## Example requests
+## Quick usage examples
 
-- Use Implementation Brief to scope a keyboard accessibility fix and wait for approval.
-- Use Live Verification to verify a new feature in an isolated environment and report the evidence.
-- Use Repository Security to audit owner/repo without changing settings.
+Once the skills are available in your agent, ask in plain language. Select the installed skill explicitly if the agent does not pick it up automatically. Exact invocation syntax depends on the host.
+
+### Implementation Brief — before coding
+
+> Use Implementation Brief to scope a keyboard accessibility fix for the React dialog. Preserve its public API, require focus restoration and Escape-key tests, and wait for my approval.
+
+Expected: a concise brief with goal, scope, constraints, acceptance criteria, delivery, and an approval request. No implementation starts yet.
+
+### Live Verification — before merging
+
+> Use Live Verification to test this dialog fix in an isolated browser session. Check keyboard interaction, focus restoration, and regressions. Report actual results and blockers; do not merge.
+
+Expected: evidence from the exact candidate, with automated checks separated from live outcomes.
+
+### Repository Security — before hardening
+
+> Use Repository Security to audit the current GitHub repository. Verify its identity, review branch protection, dependency alerts, scanning and workflow permissions, and show proposed changes only. Do not modify settings.
+
+Expected: a read-only audit with verified findings, unknowns, risks and recommendations. Explicit approval is required before changes.
+
+### Combine all three
+
+> Prepare an implementation brief for the dialog fix. Wait for approval, then implement only the approved scope and use Live Verification to validate it. Before release, use Repository Security for a read-only audit. Report the results without merging or publishing.
+
+See the [full usage guide](docs/usage-guide.md) for more prompts, expected outputs, approval boundaries and troubleshooting.
 
 ## Install in Claude Code
 
