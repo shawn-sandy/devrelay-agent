@@ -1,6 +1,6 @@
 # DevRelay marketplace
 
-Version 0.1.0 — initial unpublished marketplace bundle.
+Version 0.1.0 — initial marketplace release.
 
 DevRelay contains two independent, portable agent skills:
 
@@ -11,7 +11,7 @@ The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is 
 
 ## Validation status
 
-Both skill definitions have been validated and installed in ChatGPT as personal skills. This marketplace bundle has been checked for manifest syntax, source paths, skill names, and metadata assets. Marketplace import and actual execution in Claude Code or other agents have not yet been verified. Do not treat this as a published release.
+Both skill definitions have been validated and installed in ChatGPT as personal skills. This marketplace bundle has been checked for manifest syntax, source paths, skill names, and metadata assets. Marketplace import and actual execution in Claude Code or other agents have not yet been verified. Claude Code and other agent compatibility is not yet confirmed. Public availability does not imply runtime compatibility.
 
 ## Example requests
 
