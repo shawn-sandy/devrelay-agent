@@ -8,6 +8,22 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class UniqueKeySafeLoader(yaml.SafeLoader):
+    """Reject mappings that would silently overwrite an earlier setting."""
+
+    def construct_mapping(self, node, deep=False):
+        mapping = super().construct_mapping(node, deep=deep)
+        keys = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if key in keys:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping", node.start_mark,
+                    f"duplicate key {key!r}", key_node.start_mark)
+            keys.add(key)
+        return mapping
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -33,7 +49,7 @@ def validate(root):
         require(bool(re.search(r"^description: \S", match[1], re.M)), f"{name}: missing description")
         meta = (file.parent / "agents/openai.yaml").read_text(encoding="utf-8")
         try:
-            metadata = yaml.safe_load(meta)
+            metadata = yaml.load(meta, Loader=UniqueKeySafeLoader)
         except yaml.YAMLError as error:
             raise ValueError(f"{name}: invalid agents/openai.yaml") from error
         require(isinstance(metadata, dict), f"{name}: metadata must be a mapping")
