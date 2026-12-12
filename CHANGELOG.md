@@ -4,7 +4,10 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
-No changes recorded.
+### Fixed
+
+- Removed unsupported `policy.products` metadata from Implementation Brief and Live Verification to address the reported `IMPORTED_PLUGIN_CONTENT_INVALID` installation error.
+- Added YAML policy validation and regression tests to reject unsupported policy keys and non-boolean invocation settings before import. Local validation and CI now use the development dependency in `requirements-dev.txt`.
 
 ## [0.2.0] — 2026-12-11
 

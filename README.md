@@ -79,7 +79,7 @@ To use live browser verification with Claude Code's Chrome integration, install 
 
 ## Validate the marketplace locally
 
-Run `python scripts/validate_marketplace.py` and `python -m unittest discover -s scripts -p "test_*.py"` (Python 3.9 or newer). This checks manifest syntax, source paths, skill names, descriptions, and icon references. GitHub Actions runs the same check on pushes and pull requests. A passing check does not establish live runtime compatibility.
+Install the validation dependency with `python -m pip install -r requirements-dev.txt`, then run `python scripts/validate_marketplace.py` and `python -m unittest discover -s scripts -p "test_*.py"` (Python 3.9 or newer). This checks manifest syntax, source paths, skill names, descriptions, icon references, and OpenAI metadata policies. If present, `policy` may contain only `allow_implicit_invocation` with a boolean value. GitHub Actions runs the same checks on pushes and pull requests. A passing check does not establish live runtime compatibility.
 
 ## Project resources
 

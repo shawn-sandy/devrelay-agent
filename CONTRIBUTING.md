@@ -17,6 +17,7 @@ Bug reports, documentation improvements, tests, and focused skill enhancements a
 5. Run from the repository root using Python 3.9 or newer:
 
 ```sh
+python -m pip install -r requirements-dev.txt
 python scripts/validate_marketplace.py
 python -m unittest discover -s scripts -p "test_*.py"
 ```
