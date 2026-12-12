@@ -1,6 +1,6 @@
 # DevRelay usage guide
 
-DevRelay v0.2.0 provides three independent agent skills for scoping, verification, and GitHub repository security. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay v0.3.0 provides four independent agent skills for scoping, planning, verification, and GitHub repository security. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -13,11 +13,12 @@ Claude Code marketplace installation commands are in the README. In ChatGPT, use
 
 ## Plugin and command reference
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing three independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
 | [Implementation Brief](../plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
+| [Implementation Plan](../plugins/devrelay/skills/implementation-plan/SKILL.md) | `/devrelay:implementation-plan` | Write a goal-driven implementation plan and publish it as a page. Plans only; does not implement. |
 | [Live Verification](../plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](../plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
 
@@ -44,6 +45,24 @@ Use this before coding when a concise agreement on scope is enough.
 > Write an implementation brief to align first-time guest counts across the dashboard and export. Preserve existing reporting windows and require cross-year regression tests. Do not implement yet.
 
 **Expected result:** a short goal, scope, constraints, acceptance criteria, delivery, and an explicit approval question. The brief is not a full technical specification. After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
+
+## Implementation Plan
+
+Use this when a brief isn't enough: work that spans several files or systems, needs ordered steps, carries real risk, or will be built later or by someone else.
+
+**Example: feature plan**
+
+> Use Implementation Plan to plan a dark-mode toggle that survives reloads. Publish the plan and stop before implementing.
+
+**Example: from an approved brief**
+
+> Turn the approved dialog brief into an implementation plan with phases, tests and a verification walk-through.
+
+**Expected result:** a Markdown plan (`docs/plans/<name>.md`) with an outcome-based objective and `Done when:` check, steps with `Why:` and `Verify:` notes, falsifiable acceptance criteria and an end-to-end verification, plus a page that renders it. The agent asks questions only when an answer would change the plan.
+
+**Where the page goes:** in Claude, an artifact (the template plus `plan.md`). In ChatGPT, a downloadable HTML file built with the bundled Python script; canvas and Pages are optional. Elsewhere, the same single HTML file. The page builds itself in the browser, so no Node or build step is needed. See the skill's `references/delivery.md`.
+
+**Updating progress:** edit the Markdown (`[x]` after a finished step's number, `- [x]` for verified criteria, `status:`), then republish or rebuild the page. Never edit the generated HTML.
 
 ## Live Verification
 

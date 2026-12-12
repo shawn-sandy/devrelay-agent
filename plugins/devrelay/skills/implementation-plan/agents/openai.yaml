@@ -1,0 +1,8 @@
+interface:
+  display_name: Implementation Plan
+  short_description: Write goal-driven implementation plans as self-rendering pages
+  default_prompt: Use $implementation-plan to write an implementation plan for this change.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true

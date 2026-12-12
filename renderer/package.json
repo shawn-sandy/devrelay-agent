@@ -1,0 +1,14 @@
+{
+  "name": "devrelay-plan-renderer",
+  "private": true,
+  "type": "module",
+  "description": "Maintainer-only build and parity test for the implementation-plan template.",
+  "scripts": {
+    "build": "node build.mjs",
+    "parity": "node parity.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0",
+    "playwright-core": "1.50.0"
+  }
+}
