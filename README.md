@@ -1,6 +1,6 @@
 # DevRelay marketplace
 
-Version 0.2.0 — adds Repository Security.
+Version 0.2.1 — fixes plugin installation metadata and rejects duplicate YAML keys.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 

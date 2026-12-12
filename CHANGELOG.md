@@ -4,10 +4,20 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+No changes recorded.
+
+## [0.2.1] — 2026-12-11
+
 ### Fixed
 
 - Removed unsupported `policy.products` metadata from Implementation Brief and Live Verification to address the reported `IMPORTED_PLUGIN_CONTENT_INVALID` installation error.
 - Added YAML policy validation and regression tests to reject unsupported policy keys and non-boolean invocation settings before import. Local validation and CI now use the development dependency in `requirements-dev.txt`.
+- Reject duplicate YAML mapping keys so repeated policy or invocation fields cannot hide invalid settings.
+
+### Verification and limitations
+
+- Marketplace validation and all 13 automated tests passed, including regressions for duplicate policy and invocation keys.
+- Live plugin import and execution remain unverified.
 
 ## [0.2.0] — 2026-12-11
 
@@ -38,5 +48,6 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 - Skill definitions and package structure checked; the two skills were installed as personal skills in ChatGPT.
 - Claude Code marketplace import and live execution were not verified.
 
+[0.2.1]: https://github.com/shawn-sandy/devrelay-agent/releases/tag/v0.2.1
 [0.2.0]: https://github.com/shawn-sandy/devrelay-agent/releases/tag/v0.2.0
 [0.1.0]: https://github.com/shawn-sandy/devrelay-agent/releases/tag/v0.1.0
