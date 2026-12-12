@@ -1,0 +1,2328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta data-plan-template charset="utf-8">
+<meta data-plan-template name="viewport" content="width=device-width, initial-scale=1">
+<title data-plan-template>Implementation plan</title>
+<meta data-plan-template name="claude:search" content="An implementation plan page: objective, steps with why and verify notes, acceptance criteria, verification and progress. It builds itself in the browser from the plan's Markdown.">
+<meta data-plan-template name="generator" content="devrelay implementation-plan template">
+</head>
+<body>
+<p data-plan-template id="plan-loading" style="font:16px system-ui,sans-serif;margin:48px auto;max-width:720px;padding:0 16px">Loading plan…</p>
+<!-- PLAN-SPEC: build_plan_page.py replaces the next line with the plan's Markdown as a JSON string. Leave it as-is to load plan.md instead. -->
+<script type="application/json" id="plan-spec">null</script>
+<script>(()=>{var R=[];var he=()=>{throw new Error("Not available in the browser")},Le=he,ue=he,ze=he,Me=he,Re=e=>e,Be=e=>({href:String(e)});var oe=e=>e.replace(/\\/g,"/"),D=e=>oe(e).split("/").filter(Boolean).pop()||"",we=e=>{let t=oe(e).split("/");return t.pop(),t.join("/")||"."};function fe(e,t){let r=oe(e).split("/").filter(a=>a&&a!=="."),o=oe(t).split("/").filter(a=>a&&a!=="."),n=0;for(;n<r.length&&r[n]===o[n];)n++;return[...r.slice(n).map(()=>".."),...o.slice(n)].join("/")}var ce=e=>e,ye={basename:D,dirname:we,relative:fe};function Oe(e,t){let r=oe(t).replace(/[.+^${}()|[\]]/g,"\\$&").replace(/\*\*\/?/g,"\0").replace(/\*/g,"[^/]*").replace(/\?/g,"[^/]").replace(/\u0000/g,"(?:.*/)?");return new RegExp("^"+r+"$").test(oe(e))}var ke=e=>{let t=e.match(/^\s*(`{3,}|~{3,})/);return t?t[1]:null},xe=(e,t)=>e===null?t:t[0]===e[0]&&t.length>=e.length?null:e;var ae=e=>e.replace(/\s+/g," ").trim(),J=e=>e.split(`
+`).map(t=>t.replace(/[ \t]+/g," ").trim()).join(`
+`).replace(/\n{3,}/g,`
+
+`).trim();function Ne(e){let t=[],r=[],o=null,n=null;for(let i of e.split(`
+`)){if(n===null&&/^- /.test(i)){o=[i.slice(2)],t.push(o);continue}let m=ke(i);m&&(n=xe(n,m)),(o||r).push(i)}return{items:t.map(i=>{let m=[],d=[],l=null,s=!1,c=0;for(let g of i.slice(1)){let C=ke(g);if(C){let w=l!==null,P=xe(l,C);if(w&&P!==null){(s?m:d).push(g);continue}w||(c+=1),l=P,w&&P===null&&(s=!0);continue}l!==null&&!s?d.push(g):m.push(g)}let v=null;if(d.length>0){let g=d.filter(w=>w.trim()).map(w=>w.match(/^\s*/)[0].length),C=g.length?Math.min(...g):0;v=d.map(w=>w.slice(C)).join(`
+`).replace(/\s+$/,"")}return{head:i[0],desc:J(m.join(`
+`)),block:v,blocks:c}}),loose:r.join(`
+`)}}var B=class extends Error{},$e=/^(\s*(?:<!doctype[^>]*>\s*|<!-{2}(?:(?!-{2}>)[\s\S])*-{2}>\s*)*)<html(?=[\s>])([^>]*)>/i;function ge(e){let t=u=>{throw new B(u)},r=String(e).replace(/\r\n/g,`
+`),o={},n=r.match(/^---\n([\s\S]*?)\n---\n?/);if(n){for(let u of n[1].split(`
+`)){let h=u.match(/^([A-Za-z][\w-]*):\s*(.*)$/);h&&(o[h[1]]=h[2].trim().replace(/^["']|["']$/g,""))}r=r.slice(n[0].length)}let a=null,i=[],m=null,d=0;for(let u of r.split(`
+`)){let h=ke(u);if(h)m=xe(m,h);else if(m===null){if(a===null){let z=u.match(/^#\s+(?:Plan:\s*)?(.+)$/);z&&(a=z[1])}let y=u.match(/^##\s+(.+)$/);y&&i.push({name:y[1].trim(),start:d,end:d+u.length})}d+=u.length+1}(a===null||!a.trim())&&t('no "# Plan: <title>" heading');let l=a.replace(/\s+/g," ").trim(),s={};i.forEach((u,h)=>{let y=h+1<i.length?i[h+1].start:r.length;s[u.name]=r.slice(u.end,y)});let c=u=>u.split(/\n(?=- )/).map(h=>h.trim()).filter(h=>h.startsWith("- ")).map(h=>ae(h.slice(2)));"Objective"in s||t('no "## Objective" section');let v=ae(s.Objective);v||t("objective is empty");let g=null;"Context"in s&&(g=J(s.Context),g||t("Context section present but empty"));let C=null;"Decisions"in s&&(C=c(s.Decisions),C.length===0&&t("Decisions section present but no entries"));let w=null;if("Files"in s){w=[];for(let u of c(s.Files)){let h=u.match(/^(.+)\s+\((new|modified|deleted|generated)\)(?:\s+—\s+(.*))?$/);h||t(`unparseable Files entry: "${u}"`),w.push({path:h[1],badge:h[2],note:h[3]||""})}w.length===0&&t("Files section present but no entries")}let P=u=>{let h=u.match(/^\[([ xX])\]\s+/);return h?{text:u.slice(h[0].length),done:h[1]!==" "}:{text:u,done:!1}};"Steps"in s||t('no "## Steps" section');let $=[],Z=[],U=[],A={phase:null,lane:null,lines:[]};for(let u of s.Steps.split(`
+`)){let h=u.match(/^###\s+Phase:\s*(.+?)\s*$/),y=h?null:u.match(/^###\s+Lane:\s*(.+?)\s*$/);h||y?(U.push(A),A={phase:h?h[1]:null,lane:y?gt(y[1],t):null,lines:[]}):A.lines.push(u)}U.push(A);let K=[],F=[],O=null,I=null,V=()=>{O!==null&&($.length<O.firstStep&&t(`phase "${O.name}" has no steps under it`),K.push({name:O.name,firstStep:O.firstStep,lastStep:$.length}),O=null)},se=()=>{I!==null&&($.length<I.firstStep&&t(`lane "${I.name}" has no steps under it`),F.push({...I,lastStep:$.length}),I=null)};for(let u of U){(u.phase!==null||u.lane!==null)&&V(),u.lane!==null&&(se(),I={...u.lane,firstStep:$.length+1}),u.phase!==null&&(O={name:u.phase,firstStep:$.length+1});for(let h of u.lines.join(`
+`).split(/\n(?=\d+\.\s)/)){let z=ae(h).match(/^\d+\.\s+(.*)$/);if(!z)continue;let{text:x,done:L}=P(z[1]),E=x.match(/^(.*?)\s+Why:\s+(.*?)\s+Verify:\s+(.*)$/);E||t(`step ${$.length+1} is missing its "Why:" or "Verify:" part`);let[T,q,N]=E.slice(1).map(M=>M.trim());(!T||!q||!N)&&t(`step ${$.length+1} has an empty action, "Why:", or "Verify:" part`),$.push({action:T,why:q,verify:N}),Z.push(L)}}V(),se(),$.length===0&&t("Steps section has no numbered steps");let Q=K.length>0?K:null,H=F.length>0?F:null,X=null;if("Tests"in s){let u=c(s.Tests),h=J(s.Tests.split(/\n- /)[0]);if(u.length>0)X={tier:h?ae(h):null,entries:u,prose:null};else{let y=J(s.Tests);y||t("Tests section present but empty"),X={tier:null,entries:[],prose:y}}}"Acceptance Criteria"in s||t('no "## Acceptance Criteria" section');let ee=[],G=[];for(let u of c(s["Acceptance Criteria"])){let{text:h,done:y}=P(u);h||t(`acceptance criterion ${ee.length+1} is empty`),ee.push(h),G.push(y)}ee.length===0&&t("Acceptance Criteria section has no items"),"Verification"in s||t('no "## Verification" section');let _=J(s.Verification);_||t("Verification section is empty");let te=null,Y=Object.keys(s).find(u=>/^(?:next steps|out of scope)\b/i.test(u));if(Y!==void 0){let u=s[Y].replace(/^\n+|\n+$/g,"");u.trim()||t("Next Steps section present but empty");let{items:h,loose:y}=Ne(u),z=h.map((L,E)=>{let T=ae(L.head);return T||t(`Next Steps item ${E+1} has no summary line`),{summary:T,desc:L.desc,prompt:L.block}}),x=J(y);te={items:z,prose:x||null}}let de=null,re=Object.keys(s).find(u=>/^previews$/i.test(u));if(re!==void 0){let u=s[re].replace(/^\n+|\n+$/g,""),{items:h,loose:y}=Ne(u);J(y)&&t('Previews section has text outside a "- " item'),h.length===0&&t("Previews section present but no items"),de={items:h.map((x,L)=>{let E=x.head.match(/\s*\(steps?\s+(\d+(?:\s*,\s*\d+)*)\)\s*$/i),T=E?null:x.head.match(/\s*\(\s*steps?\b[^)]*\)\s*$/i)||x.head.match(/\s*\(\s*steps?\s+\d[^)]*\)/i),q=E||T,N=ae(q?x.head.slice(0,q.index):x.head);N||t(`Previews item ${L+1} has no label`);let M=`Previews item ${L+1} ("${N}")`;T&&t(`${M} has a step tag it cannot read: "${T[0].trim()}" \u2014 want (step N) or (steps N, M)`),x.block===null&&t(`${M} has no html block \u2014 want a fenced html document under the bullet`),x.blocks>1&&t(`${M} has ${x.blocks} fenced blocks \u2014 want one html block per item`),$e.test(x.block)||t(`${M} has no <html> tag at the top \u2014 a preview is a full document, not a fragment`);let ve=E?E[1].split(",").map(ne=>Number(ne.trim())):[];for(let ne of ve)(ne<1||ne>$.length)&&t(`${M} tags step ${ne}, but the plan has ${$.length} steps`);return{label:N,steps:ve,desc:x.desc,html:x.block}})}}let le=[];if("Completion Report"in s){for(let u of c(s["Completion Report"])){let h=u.match(/^(.+?)\s+—\s+(.+)$/);h||t(`unparseable Completion Report entry: "${u}" (want "- <item> \u2014 <reason>")`),le.push({item:h[1],reason:h[2]})}le.length===0&&t("Completion Report section present but no entries")}return{metadata:o,sections:{title:l,objective:v,context:g,decisions:C,files:w,steps:$,phases:Q,lanes:H,tests:X,criteria:ee,verification:_},progress:{steps:Z,criteria:G,report:le},nextSteps:te,previews:de}}function gt(e,t){let r=e.match(/^([A-Za-z0-9][\w-]*)\s*(?:\((.*)\))?$/);r||t(`unparseable lane heading "### Lane: ${e}" \u2014 want <name> (owns: \u2026; after: \u2026)`);let o={name:r[1],owns:[],after:[]};for(let n of(r[2]||"").split(";")){if(!n.trim())continue;let a=n.match(/^\s*(owns|after):\s*(.*?)\s*$/);a||t(`lane "${o.name}": unknown clause "${n.trim()}" \u2014 want owns: or after:`),o[a[1]]=a[2].split(",").map(i=>i.trim()).filter(Boolean)}return o}var bt='<span class="step-chip">todo</span>',vt='<span class="step-chip">done</span>',wt="No items to report \u2014 all requirements met.",yt="Pursue as goal \u2014 optimize for the outcome",kt="Pursue as goal \u2014 optimize for the outcome, in parallel",xt=`/* \u2500\u2500 Design tokens \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+     Indigo-violet lead on warm-neutral paper. Status is carried by form
+     (soft fill + rule) rather than a second colour scale, so every status
+     chip inherits the theme instead of pinning white text onto a hue that
+     only works on one background. Type has three roles: --mono for every
+     structural label, --ui for chrome, --prose for reading text.
+     Contrast is a hard constraint, not a preference \u2014 every text token
+     below clears 4.5:1 on the surfaces it is used against in BOTH
+     palettes, and tests/plugins/test-plan-redesign.mjs measures it. \u2500\u2500 */
+  :root {
+    --paper:      #fbfbfd;
+    --panel:      #ffffff;
+    --sunk:       #f4f4f8;
+    --ink:        #14141c;
+    --ink-2:      #494959;
+    --ink-3:      #63637a;
+    --rule:       #e4e4ee;
+    --rule-soft:  #f0f0f6;
+    --accent:     #3730c4;
+    --accent-soft:#eeedfb;
+    --accent-line:#c6c2f0;
+    --on-accent:  #ffffff;
+    --moss:       #2c6a44;
+    --moss-soft:  #ecf4ef;
+    --moss-line:  #c0dccb;
+    --signal:     #8a5209;
+    --signal-soft:#fbf3e6;
+    --signal-line:#e8d3ac;
+    --red:        #b42318;
+    --red-bg:     #fdf1f0;
+    --red-border: #edc4bf;
+    --purple:     #3730c4;
+    --purple-bg:  #eeedfb;
+    --purple-border:#c6c2f0;
+    --wish-bg:    #f4f4f8;
+    --wish-border:#c6c2f0;
+    --radius:     4px;
+    --shadow:     0 1px 2px rgba(20,20,28,.05);
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --ui:   system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    /* Prose is the UI stack on purpose. It used to be Georgia, which collided
+       with the mono code spans that saturate plan prose \u2014 the corpus carries
+       3,000+ of them, so a serif/mono clash was the page's dominant texture.
+       No webfont: the Artifact CSP blocks font CDNs, and inlining a face as a
+       data URI would add six figures of bytes to each of ~100 committed plan
+       files. Character comes from scale, weight, and tracking instead. */
+    --prose: var(--ui);
+  }
+
+  /* Dark palette. Written twice on purpose: an explicit choice
+     ([data-theme]) has to beat the OS preference, and plain CSS has no way
+     to share one declaration block between an attribute selector and a
+     media query. Keep the two lists in sync \u2014 the redesign test asserts
+     both selectors define the same token names. */
+  :root[data-theme="dark"] {
+    --paper:      #0f0f16;
+    --panel:      #17171f;
+    --sunk:       #1d1d27;
+    --ink:        #ecebf2;
+    --ink-2:      #b2b0c2;
+    --ink-3:      #8a889c;
+    --rule:       #2a2a36;
+    --rule-soft:  #22222c;
+    --accent:     #a8a2f5;
+    --accent-soft:#1f1d33;
+    --accent-line:#454070;
+    --on-accent:  #14141c;
+    --moss:       #7cc099;
+    --moss-soft:  #17271e;
+    --moss-line:  #2e4838;
+    --signal:     #e0a86a;
+    --signal-soft:#271e12;
+    --signal-line:#4a3820;
+    --red:        #f4998f;
+    --red-bg:     #2a1918;
+    --red-border: #4c2a26;
+    --purple:     #a8a2f5;
+    --purple-bg:  #1f1d33;
+    --purple-border:#454070;
+    --wish-bg:    #1f1d33;
+    --wish-border:#454070;
+    --shadow:     0 1px 2px rgba(0,0,0,.4);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:      #0f0f16;
+      --panel:      #17171f;
+      --sunk:       #1d1d27;
+      --ink:        #ecebf2;
+      --ink-2:      #b2b0c2;
+      --ink-3:      #8a889c;
+      --rule:       #2a2a36;
+      --rule-soft:  #22222c;
+      --accent:     #a8a2f5;
+      --accent-soft:#1f1d33;
+      --accent-line:#454070;
+      --on-accent:  #14141c;
+      --moss:       #7cc099;
+      --moss-soft:  #17271e;
+      --moss-line:  #2e4838;
+      --signal:     #e0a86a;
+      --signal-soft:#271e12;
+      --signal-line:#4a3820;
+      --red:        #f4998f;
+      --red-bg:     #2a1918;
+      --red-border: #4c2a26;
+      --purple:     #a8a2f5;
+      --purple-bg:  #1f1d33;
+      --purple-border:#454070;
+      --wish-bg:    #1f1d33;
+      --wish-border:#454070;
+      --shadow:     0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  /* Native controls (checkboxes, scrollbars) follow the resolved theme. */
+  :root { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { color-scheme: dark; }
+  }
+
+  /* \u2500\u2500 Reset & base \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--ui);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  a { color: var(--accent); }
+  code, pre {
+    font-family: var(--mono);
+    font-size: .875em;
+  }
+  /* Inline spans rendered from backtick markers in plan prose. Scoped to .md
+     so the bare <code> carrying file paths and copyable prompts keeps its own
+     layout \u2014 those live inside chips and rows that already style themselves.
+     No backticks in this comment: the whole stylesheet is a JS template. */
+  /* Deliberately quiet. A plan paragraph routinely carries five or six of
+     these; with a fill AND a border each they turned running prose into a
+     barcode, which was the loudest thing on the page. Tint only, no border,
+     and a hair smaller than the surrounding text. */
+  code.md {
+    background: var(--sunk);
+    border-radius: 3px;
+    padding: .1em .3em;
+    font-size: .85em;
+    color: var(--ink);
+    /* Long paths must wrap rather than force the card into a sideways scroll. */
+    overflow-wrap: anywhere;
+  }
+  strong.md { font-weight: 650; color: var(--ink); }
+  em.md { font-style: italic; }
+  pre {
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: .75rem 1rem;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* \u2500\u2500 SVG icon helper \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .icon {
+    width: 1rem;
+    height: 1rem;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  /* \u2500\u2500 Skip link \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .skip-link {
+    position: absolute;
+    left: -9999px; top: auto;
+    width: 1px; height: 1px;
+    overflow: hidden;
+  }
+  .skip-link:focus {
+    position: fixed;
+    left: 1rem; top: 1rem;
+    width: auto; height: auto;
+    overflow: visible;
+    background: var(--accent);
+    color: var(--on-accent);
+    padding: .5rem 1rem;
+    border-radius: var(--radius);
+    font-weight: 700;
+    z-index: 9999;
+    text-decoration: none;
+  }
+
+  /* \u2500\u2500 Header \u2014 document cover \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .plan-header {
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    padding: 0;
+  }
+  .plan-header::before {
+    content: "";
+    display: block;
+    height: 3px;
+    background: var(--accent);
+  }
+  .plan-header-inner {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 1.5rem;
+  }
+  .plan-header-top {
+    display: block;
+  }
+  /* Sans, not mono. A 2.2rem monospaced headline read as a terminal dump
+     rather than a document title; the weight and the tight tracking carry
+     the emphasis instead. */
+  .plan-title {
+    font-size: clamp(1.7rem, 4vw, 2.35rem);
+    font-weight: 700;
+    letter-spacing: -.028em;
+    line-height: 1.12;
+    color: var(--ink);
+    max-width: 24ch;
+    text-wrap: balance;
+  }
+  /* State reads before controls. The markup order is fixed by the renderer
+     (buttons, then badges), so the visual order is set here rather than by
+     moving nodes the extractor and the gallery both walk. */
+  .plan-header-actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+  .plan-header-actions .status-badge { order: 1; }
+  .plan-header-actions .effort-badge { order: 2; }
+  .plan-header-actions .prototype-link,
+  .plan-header-actions .issue-link,
+  .plan-header-actions .design-link { order: 3; }
+  .plan-header-actions .save-pdf-btn { order: 4; margin-left: auto; }
+  .plan-header-actions .theme-toggle { order: 5; }
+  @media (max-width: 560px) {
+    .plan-header-actions .save-pdf-btn { margin-left: 0; }
+  }
+
+  /* Status badge */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: .25rem .75rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    color: var(--ink-3);
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+  }
+  .status-badge::before {
+    content: "";
+    display: inline-block;
+    width: .45em;
+    height: .45em;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+  [data-status="in-progress"] .status-badge { color: var(--signal); background: var(--signal-soft); border-color: var(--signal-line); }
+  [data-status="completed"]   .status-badge { color: var(--moss);   background: var(--moss-soft);   border-color: var(--moss-line); }
+
+  /* Effort badge \u2014 color tracks the data-effort attribute, mirroring .status-badge */
+  .effort-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: .25rem .75rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    color: var(--ink-3);
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+  }
+  .effort-badge::before { content: "Effort "; opacity: .7; }
+  [data-effort="low"]    .effort-badge { color: var(--moss);   border-color: var(--moss-line); }
+  [data-effort="medium"] .effort-badge { color: var(--signal); border-color: var(--signal-line); }
+  [data-effort="high"]   .effort-badge { color: var(--red);    border-color: var(--red-border); }
+
+  /* Header links (prototype / issue / design) \u2014 the badges' chip, in the
+     accent colour so they still read as links. Before this rule they had no
+     CSS at all: bare underlined text at the flex default order 0, ahead of
+     the status badge. No underline \u2014 the pill border is the affordance, and
+     an underline under .7rem uppercase mono cuts straight through it. */
+  .prototype-link,
+  .issue-link,
+  .design-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: .25rem .75rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    text-decoration: none;
+  }
+  .prototype-link:hover,
+  .issue-link:hover,
+  .design-link:hover { border-color: var(--accent); text-decoration: underline; }
+
+  @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  [data-status="in-progress"] .status-badge::before {
+    animation: pulse-dot 1.4s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    [data-status="in-progress"] .status-badge::before { animation: none; }
+  }
+
+  /* Save as PDF button */
+  .save-pdf-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .4rem 1rem;
+    font-size: .75rem;
+    font-weight: 600;
+    font-family: var(--mono);
+    color: var(--on-accent);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    cursor: pointer;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: filter .15s, box-shadow .15s;
+  }
+  .save-pdf-btn:hover { filter: brightness(1.12); }
+  .save-pdf-btn:active { filter: brightness(.92); }
+  .save-pdf-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .save-pdf-btn { transition: none; } }
+
+  /* Theme toggle \u2014 a square sibling of Save as PDF, not a second label.
+     The comment here used to claim "same shape as Save as PDF" while
+     matching it on nothing: 44px tall against 32px, uppercase mono against
+     sentence case, plus .08em of extra tracking. The pair read as two
+     unrelated controls and the quieter one won an argument it should never
+     have entered.
+
+     The word is now a sun/moon icon, and the box is derived from the PDF
+     button rather than guessed \u2014 identical padding, and an icon of 1.4em at
+     the same .75rem font, which is exactly that button's line box. Both
+     resolve to 31.6px, so the toggle is a true square beside it.
+
+     The old min-width/min-height of 44px was a touch-target workaround. The
+     pointer: coarse block down by the print styles now gives every control
+     the same 44px hit area, so the base style no longer has to be
+     thumb-sized on a desktop where it will never be tapped. */
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .4rem;
+    font-size: .75rem;
+    line-height: 1.4;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .theme-toggle .icon { width: 1.4em; height: 1.4em; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent-line); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Meta row */
+  .plan-meta {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+    font-variant-numeric: tabular-nums;
+    font-family: var(--mono);
+    font-size: .7rem;
+    color: var(--ink-2);
+  }
+  .plan-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+  }
+  .plan-meta .icon { opacity: .55; }
+
+  /* \u2500\u2500 Layout \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .layout {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 3.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 5rem;
+    align-items: start;
+  }
+  /* 900, not 720: the sidebar now carries a step rail and is 15rem wide, so
+     between those two widths the main column was narrow enough to break a
+     copyable path across four lines. Collapse to one column sooner. */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; padding: 1.5rem .75rem 4rem; gap: 0; }
+  }
+
+  /* \u2500\u2500 Sidebar \u2014 table of contents \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .plan-nav {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    overflow: hidden;
+  }
+  @media (max-width: 900px) {
+    .plan-nav {
+      position: static;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+  }
+  .nav-heading {
+    font-family: var(--mono);
+    font-size: .625rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding: 0 1rem .6rem;
+    margin-bottom: .25rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .scroll-rail {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--rule);
+    border-radius: 1px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  /* Scaled, not resized. This fill is rewritten on every scroll frame of a
+     document that routinely passes 9,000px, and animating the height property relaid
+     out the sidebar on each one. scaleY is compositor-only, and with the
+     handler throttled to one write per animation frame the growth is already
+     smooth \u2014 the old .1s transition only lagged the rail behind the
+     scrollbar. Nothing animates now, so there is no reduced-motion case: a
+     position indicator that tracks the scrollbar is not motion. */
+  .scroll-rail::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 100%;
+    transform: scaleY(calc(var(--scroll-pct, 0) / 100));
+    transform-origin: top center;
+    background: var(--accent);
+  }
+  .plan-nav ul { list-style: none; padding: 0; margin: 0; }
+  .plan-nav > ul > li > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .125rem 1rem .125rem 1.25rem;
+    font-size: .825rem;
+    color: var(--ink-2);
+    text-decoration: none;
+    gap: .5rem;
+    border-left: 2px solid transparent;
+    transition: color .12s, border-color .12s;
+  }
+  .plan-nav a:hover { color: var(--ink); border-left-color: var(--accent-line); }
+  .plan-nav a.active { color: var(--accent); font-weight: 600; border-left-color: var(--accent); }
+  .plan-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .plan-nav .icon { opacity: .65; }
+  .plan-nav a.active .icon,
+  .plan-nav a:hover .icon { opacity: 1; }
+
+  /* \u2500\u2500 Step rail \u2014 one link per step, the plan's real structure \u2500\u2500\u2500\u2500\u2500 */
+  .rail-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--rule);
+    padding-top: .5rem;
+    margin-top: .75rem;
+  }
+  .rail-heading {
+    font-family: var(--mono);
+    font-size: .625rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding: 0 1rem .45rem 1.25rem;
+  }
+  a.rail-step {
+    display: grid;
+    grid-template-columns: 1.6rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: .35rem;
+    min-height: 30px;
+    padding: .3rem 1rem .3rem 1.25rem;
+    font-size: .78rem;
+    line-height: 1.35;
+    color: var(--ink-2);
+    text-decoration: none;
+    border-left: 2px solid var(--rule-soft);
+    transition: color .12s, border-color .12s;
+  }
+  @media (prefers-reduced-motion: reduce) { a.rail-step { transition: none; } }
+  a.rail-step .rail-no {
+    font-family: var(--mono);
+    font-size: .7rem;
+    color: var(--ink-3);
+  }
+  a.rail-step .rail-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  a.rail-step.done .rail-no { color: var(--moss); }
+  a.rail-step.done .rail-text { color: var(--ink-3); }
+  a.rail-step.active {
+    color: var(--ink);
+    font-weight: 600;
+    border-left-color: var(--accent);
+    background: linear-gradient(90deg, var(--accent-soft), transparent 75%);
+  }
+  a.rail-step.active .rail-no { color: var(--accent); }
+  /* Visually-hidden step state \u2014 the tick glyph alone tells a screen reader
+     nothing, so every rail link carries "step N of M[, done]" in text. */
+  .rail-state {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Once the sidebar stops being a sidebar the step list collapses into a
+     disclosure rather than disappearing \u2014 a phone reader keeps every jump
+     target. The element ships OPEN and the inline script closes it below the
+     breakpoint: a closed-by-default <details> would hide the whole rail on
+     desktop when scripting is off, and no-JS-on-mobile only costs some
+     scrolling. */
+  .rail-disclosure { margin-top: .75rem; }
+  .rail-disclosure > summary {
+    display: none;
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    cursor: pointer;
+    list-style: none;
+    align-items: center;
+    gap: .4rem;
+    min-height: 44px;
+    padding: 0 1rem 0 1.25rem;
+  }
+  .rail-disclosure > summary::-webkit-details-marker { display: none; }
+  .rail-disclosure > summary::before { content: "\u25B6"; font-size: .55em; }
+  .rail-disclosure[open] > summary::before { content: "\u25BC"; }
+  @media (max-width: 900px) {
+    .rail-disclosure > summary { display: flex; }
+  }
+
+  /* \u2500\u2500 Objective card \u2014 executive summary \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  /* A lead statement, not a slab. The filled panel put a saturated block of
+     colour directly above the green Implement row, so the page opened on two
+     competing fills before a word of content. One accent rule carries the
+     same "this is the point" signal at a fraction of the noise. */
+  .objective-card {
+    background: transparent;
+    border: 0;
+    border-left: 2px solid var(--accent);
+    border-radius: 0;
+    padding: .1rem 0 .1rem 1.25rem;
+    margin-bottom: 2rem;
+    color: var(--ink);
+  }
+  .objective-card > p {
+    font-size: 1.15rem;
+    line-height: 1.5;
+    letter-spacing: -.011em;
+    color: var(--ink);
+    max-width: 62ch;
+    text-wrap: pretty;
+  }
+  .objective-card .section-label,
+  .plan-glance-label {
+    font-family: var(--mono);
+    font-size: .625rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: .5rem;
+  }
+
+  /* \u2500\u2500 At a glance \u2014 the plain-language register of the same goal, nested
+        inside #objective so the reader meets one summary, not two. \u2500\u2500\u2500\u2500\u2500\u2500 */
+  .plan-glance {
+    margin-top: 1rem;
+    padding-top: .85rem;
+    border-top: 1px solid var(--rule);
+    max-width: 66ch;
+  }
+  .plan-glance p { margin: 0; color: var(--ink-2); font-size: .92rem; line-height: 1.65; }
+
+  /* \u2500\u2500 Progress bar \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .progress-wrap {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: .6rem;
+    /* "11 / 13 done" is rewritten every time a box is ticked. Proportional
+       figures reflow the label under the reader's cursor as it counts. */
+    font-variant-numeric: tabular-nums;
+    font-family: var(--mono);
+    font-size: .65rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    text-transform: uppercase;
+    letter-spacing: .16em;
+  }
+  .progress-bar-bg { height: 4px; background: var(--rule); border-radius: 999px; overflow: hidden; }
+  /* This one keeps its width transition, unlike the scroll rail above, and
+     the reasons are the pill and the no-JS render. scaleX on a 4px bar with
+     a 999px radius squashes the end caps into ellipses at low percentages,
+     and the server-rendered state is an inline width:N% so the bar is
+     correct with scripting off. It also animates once per checkbox tick
+     rather than once per scroll frame, so the layout cost is noise. */
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress-bar-fill { transition: none; }
+  }
+
+  /* \u2500\u2500 Document sections \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .section-card {
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--rule);
+    border-radius: 0;
+    padding: 2rem 0 1.25rem;
+    margin-bottom: 0;
+    box-shadow: none;
+  }
+  .section-card:first-of-type { border-top: none; }
+  .section-card h2 {
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -.015em;
+    color: var(--ink);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+  }
+  .section-card h2::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .section-card h2 .icon { opacity: .75; }
+  .section-card .section-intro {
+    font-size: .85rem;
+    color: var(--ink-2);
+    margin: -1rem 0 1.25rem;
+  }
+  .section-card p {
+    margin-bottom: .75rem;
+    /* Reading text sits in the primary ink. It was --ink-2, which set every
+       paragraph of the document one step back from the labels around it. */
+    color: var(--ink);
+    font-size: .975rem;
+    line-height: 1.68;
+    max-width: 68ch;
+  }
+  .section-card p.section-intro { font-family: var(--ui); font-size: .85rem; }
+  .section-card p strong.md { color: var(--ink); }
+  .section-card p:last-child { margin-bottom: 0; }
+  .section-card ul, .section-card ol {
+    padding-left: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+  }
+
+  /* \u2500\u2500 Steps \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .steps-list { display: flex; flex-direction: column; }
+
+  /* Records, not cards: a rule between steps, no box and no dotted
+     timeline. The sidebar rail is the page's one progress device now. */
+  .step-card {
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--rule-soft);
+    border-radius: 0;
+    padding: 1.05rem 0;
+    box-shadow: none;
+    position: relative;
+    scroll-margin-top: 1.5rem;
+  }
+  .step-card:first-child { border-top: 0; }
+
+  .step-card-header { display: flex; align-items: flex-start; gap: .75rem; }
+  .step-number {
+    flex-shrink: 0;
+    width: 2rem;
+    font-variant-numeric: tabular-nums;
+    font-family: var(--mono);
+    color: var(--ink-3);
+    font-size: .8rem;
+    font-weight: 600;
+    padding-top: .12rem;
+  }
+  .step-card.completed .step-number { color: var(--moss); }
+  .step-body { flex: 1; min-width: 0; }
+  /* Emphasised body, not a heading. At 600 across a full-width line the
+     action out-shouted the section headings above it, and a plan of twelve
+     steps read as twelve headlines. */
+  .step-action {
+    /* 500, not 550: the system stack has no variable axis here, so 550 snaps
+       to semibold and the step reads as a heading again. */
+    font-weight: 500;
+    font-size: .95rem;
+    line-height: 1.6;
+    margin-bottom: .35rem;
+    display: flex;
+    align-items: baseline;
+    gap: .45rem;
+    flex-wrap: wrap;
+    color: var(--ink);
+  }
+  .step-chip {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: .58rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    padding: .12em .5em;
+    border-radius: 3px;
+    background: var(--sunk);
+    color: var(--ink-3);
+    border: 1px solid var(--rule);
+    vertical-align: middle;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .step-card.completed .step-chip {
+    background: var(--moss-soft);
+    color: var(--moss);
+    border-color: var(--moss-line);
+  }
+  .step-chip-text { flex: 1; }
+
+  /* Why and Verify are both always visible. Verify is the line a reader
+     needs WHILE executing the step \u2014 putting it behind a disclosure was the
+     single worst call in the previous shell. */
+  .step-note {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    gap: .1rem .75rem;
+    margin-top: .5rem;
+    font-size: .85rem;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .step-note > .step-note-label {
+    font-family: var(--mono);
+    font-size: .6rem;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding-top: .25rem;
+  }
+  .step-verify > .step-note-label { color: var(--accent); }
+  @media (max-width: 560px) {
+    .step-note { grid-template-columns: 1fr; gap: .1rem; }
+  }
+
+  /* \u2500\u2500 Acceptance criteria \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .criteria-list {
+    list-style: none; padding: 0;
+    display: flex; flex-direction: column; gap: .6rem;
+  }
+  .criteria-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--panel);
+    transition: background .12s;
+  }
+  .criteria-list li:has(input:checked) { background: var(--sunk); }
+  .criteria-list input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 1rem; height: 1rem;
+    margin-top: .2rem;
+    accent-color: var(--moss);
+    cursor: pointer;
+  }
+  .criteria-list label { cursor: pointer; font-size: .9rem; }
+  .criteria-list input:checked + label { text-decoration: line-through; color: var(--ink-2); }
+
+  /* \u2500\u2500 Completion checklist \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .completion-checklist {
+    background: var(--panel);
+    border: 2px solid var(--signal);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    margin-top: 1rem;
+  }
+  .completion-checklist.all-complete { border-color: var(--moss); }
+  .completion-header {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1rem;
+  }
+  .completion-badge {
+    font-size: .6rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: .15rem .6rem;
+    border-radius: 999px;
+    background: var(--signal-soft);
+    color: var(--signal);
+    border: 1px solid var(--signal-line);
+  }
+  .completion-checklist.all-complete .completion-badge {
+    background: var(--moss-soft);
+    color: var(--moss);
+    border-color: var(--moss-line);
+  }
+  .completion-list {
+    list-style: none; padding: 0;
+    display: flex; flex-direction: column; gap: .6rem;
+  }
+  .completion-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--panel);
+    transition: background .12s;
+  }
+  .completion-list li:has(input:checked) { background: var(--sunk); }
+  .completion-list input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 1rem; height: 1rem;
+    margin-top: .2rem;
+    accent-color: var(--moss);
+  }
+  .completion-list label { font-size: .9rem; }
+  .completion-list input:checked + label { text-decoration: line-through; color: var(--ink-2); }
+  @media (prefers-reduced-motion: reduce) {
+    .completion-list li { transition: none; }
+  }
+
+  /* \u2500\u2500 Completion report \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .completion-report {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+  }
+  .report-heading {
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    margin-bottom: .75rem;
+  }
+  .report-empty {
+    font-style: italic;
+    color: var(--ink-3);
+    font-size: .875rem;
+  }
+  .report-list { margin: 0; padding: 0; }
+  .report-list dt {
+    font-weight: 600;
+    color: var(--ink);
+    font-size: .875rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .75rem;
+  }
+  .report-list dt:first-child { margin-top: 0; }
+  .report-list dt::before {
+    content: "";
+    display: inline-block;
+    width: .5rem; height: .5rem;
+    border-radius: 50%;
+    background: var(--red);
+    flex-shrink: 0;
+  }
+  .report-list dd {
+    color: var(--ink-2);
+    font-size: .85rem;
+    margin-left: .9rem;
+    margin-top: .2rem;
+    margin-bottom: 0;
+  }
+
+  /* \u2500\u2500 Next steps \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .next-steps-list { padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+  .next-step-item {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--panel);
+  }
+  .next-step-item summary {
+    font-weight: 600;
+    font-size: .9rem;
+    padding: .75rem 1rem;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: var(--panel);
+    user-select: none;
+    min-height: 44px;
+  }
+  .next-step-item summary::before { content: "\u25B6"; font-size: .55em; color: var(--ink-3); transition: transform .2s; }
+  .next-step-item[open] summary::before { transform: rotate(90deg); }
+  .next-step-prompt { padding: .75rem 1rem 1rem; background: var(--sunk); border-top: 1px solid var(--rule); }
+  .next-step-prompt p { font-size: .8rem; color: var(--ink-2); margin-bottom: .5rem; }
+  .next-step-prompt pre { margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .next-step-item summary::before { transition: none; } }
+
+  /* \u2500\u2500 Copy prompt button \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .copy-prompt-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin-top: .6rem;
+    padding: .3rem .75rem;
+    font-size: .775rem;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    font-family: inherit;
+    line-height: 1.4;
+  }
+  .copy-prompt-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .copy-prompt-btn:active { background: var(--accent-line); }
+  .copy-prompt-btn.copied { color: var(--moss); background: var(--moss-soft); border-color: var(--moss-line); }
+  .copy-prompt-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media print { .copy-prompt-btn { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .copy-prompt-btn { transition: none; } }
+  /* Shared clipboard-failure state for every copy button */
+  .copy-failed { color: var(--red) !important; background: var(--red-bg) !important; border-color: var(--red-border) !important; white-space: normal; }
+
+  /* Wish list variant */
+  .wish-list-header {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin: 1.5rem 0 .75rem;
+  }
+  .wish-list-header::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--wish-border);
+    opacity: .5;
+  }
+  .wish-item { border: 1px dashed var(--wish-border) !important; background: var(--wish-bg) !important; }
+  .wish-item summary { background: var(--wish-bg) !important; color: var(--purple); }
+  .wish-badge {
+    font-size: .6rem;
+    background: var(--purple-bg);
+    color: var(--purple);
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    margin-left: auto;
+    border: 1px solid var(--purple-border);
+  }
+
+  /* \u2500\u2500 Collapsible optional sections \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .optional-section {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    margin-top: 1.5rem;
+    overflow: hidden;
+    background: var(--panel);
+  }
+  .optional-section > summary {
+    padding: .875rem 1.25rem;
+    font-weight: 600;
+    font-size: .9rem;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    user-select: none;
+    min-height: 44px;
+  }
+  .optional-section > summary::before,
+  .plan-more-ways > summary::before { content: "\u25B6"; font-size: .55em; color: var(--ink-3); transition: transform .2s; }
+  .optional-section[open] > summary::before,
+  .plan-more-ways[open] > summary::before { transform: rotate(90deg); }
+  .optional-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+  .unresolved-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
+  .unresolved-item summary { font-weight: 600; padding: .35rem 0; cursor: pointer; list-style: none; user-select: none; font-size: .9rem; }
+  .unresolved-prompt { margin-top: .5rem; }
+  @media (prefers-reduced-motion: reduce) { .optional-section > summary::before, .plan-more-ways > summary::before { transition: none; } }
+
+  /* \u2500\u2500 More-ways drawer (goal / workflow / plan-source rows) \u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .plan-more-ways {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--panel);
+    margin: -.5rem 0 1.5rem;
+    font-size: .8rem;
+    overflow: hidden;
+  }
+  .plan-more-ways > summary {
+    padding: .55rem 1rem;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    user-select: none;
+    min-height: 44px;
+  }
+  .plan-more-ways > summary:hover { color: var(--accent); }
+  .more-ways-hint { font-weight: 400; color: var(--ink-2); }
+  .plan-more-ways-body {
+    padding: .75rem 1rem 1rem;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+  }
+  @media print { .plan-more-ways { display: none !important; } }
+
+  /* \u2500\u2500 Implement prompt \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .plan-implement {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin-bottom: 1.5rem;
+    padding: .55rem .8rem;
+    /* Not moss: moss means "done" everywhere else on the page, so a green
+       call-to-action on an unstarted plan said the opposite of what it meant.
+       Not a tinted slab either \u2014 this prompt runs to eight wrapped lines of
+       monospace, and any fill that large outshouted the objective above it.
+       Neutral surface, accent only on the label. */
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    font-size: .8rem;
+  }
+  .plan-implement-label {
+    font-family: var(--mono);
+    font-size: .62rem;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: .2rem;
+  }
+  .plan-implement code {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--ink);
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .copy-cmd-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .6rem;
+    font-size: .72rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    font-family: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-cmd-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+  .copy-cmd-btn.copied { color: var(--moss); background: var(--moss-soft); border-color: var(--moss-line); }
+  .copy-cmd-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [data-status="completed"] .copy-cmd-btn { display: none; }
+  @media print { .plan-implement { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .copy-cmd-btn { transition: none; } }
+
+  /* \u2500\u2500 Plan source (file name + relative path \u2014 lives in the drawer) \u2500\u2500 */
+  /* Borderless like its sibling drawer rows \u2014 the drawer body supplies the frame */
+  .plan-source {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    margin: 0;
+    padding: .55rem .75rem;
+    font-size: .8rem;
+  }
+  .plan-source-row { display: flex; align-items: center; gap: .6rem; }
+  .plan-source-label {
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    flex-shrink: 0;
+    width: 2.4rem;
+  }
+  .plan-source code {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--ink);
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .copy-src-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .6rem;
+    font-size: .72rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    font-family: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-src-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+  .copy-src-btn.copied { color: var(--moss); background: var(--moss-soft); border-color: var(--moss-line); }
+  .copy-src-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media print { .copy-src-btn { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .copy-src-btn { transition: none; } }
+
+  /* \u2500\u2500 Workflow prompt row (conditional \u2014 remove row when empty; lives in the drawer) \u2500\u2500 */
+  .plan-workflow {
+    margin: 0;
+    font-size: .8rem;
+  }
+  .plan-workflow-label {
+    font-size: .7rem;
+    font-weight: 600;
+    color: var(--accent);
+    padding: .1rem 0;
+  }
+  .plan-workflow-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin-top: .4rem;
+    padding: .45rem .75rem;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius);
+  }
+  .plan-workflow code {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--ink);
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .copy-workflow-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .6rem;
+    font-size: .72rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    font-family: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-workflow-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+  .copy-workflow-btn.copied { color: var(--moss); background: var(--moss-soft); border-color: var(--moss-line); }
+  .copy-workflow-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [data-status="completed"] .plan-workflow { display: none; }
+  /* Redundant under .plan-more-ways' print hide; kept to mirror the test-pinned .plan-goal print rule */
+  @media print { .plan-workflow { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .copy-workflow-btn { transition: none; } }
+
+  /* \u2500\u2500 Goal prompt row (outcome-driven \u2014 always present; lives in the drawer) \u2500\u2500 */
+  .plan-goal {
+    margin: 0;
+    font-size: .8rem;
+  }
+  .plan-goal-label {
+    font-size: .7rem;
+    font-weight: 600;
+    color: var(--purple);
+    padding: .1rem 0;
+  }
+  .plan-goal-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin-top: .4rem;
+    padding: .45rem .75rem;
+    background: var(--purple-bg);
+    border: 1px solid var(--purple-border);
+    border-radius: var(--radius);
+  }
+  .plan-goal code {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--ink);
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .copy-goal-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .6rem;
+    font-size: .72rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    font-family: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-goal-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+  .copy-goal-btn.copied { color: var(--moss); background: var(--moss-soft); border-color: var(--moss-line); }
+  .copy-goal-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [data-status="completed"] .plan-goal { display: none; }
+  /* Redundant under .plan-more-ways' print hide, but pinned byte-for-byte by test-goal-prompt.sh check 4 */
+  @media print { .plan-goal { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .copy-goal-btn { transition: none; } }
+
+  /* \u2500\u2500 Tests section \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .test-list {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+  }
+  .test-card {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .test-card-header {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: .5rem;
+    flex-wrap: wrap;
+  }
+  .test-badge {
+    display: inline-block;
+    font-size: .6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: .15em .55em;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .test-badge-unit        { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+  .test-badge-integration { background: var(--signal-soft);  color: var(--signal);  border: 1px solid var(--signal-line); }
+  .test-badge-e2e         { background: var(--purple-bg);  color: var(--purple);  border: 1px solid var(--purple-border); }
+  .test-badge-objective   { background: var(--moss-soft);  color: var(--moss);  border: 1px solid var(--moss-line); }
+  .test-card-title {
+    font-weight: 600;
+    font-size: .95rem;
+    color: var(--ink);
+    flex: 1;
+  }
+  .test-card-body { font-size: .875rem; color: var(--ink-2); }
+  .test-card-body p { margin-bottom: .4rem; }
+  .test-card-body p:last-child { margin-bottom: 0; }
+  .test-card-body code { font-size: .85em; }
+  .test-card-body strong { color: var(--ink); font-weight: 600; }
+  .test-tier-label {
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    margin-bottom: .75rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+  }
+  .test-tier-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+  .objective-test-card {
+    background: var(--moss-soft);
+    /* An even 1px rule, not a 4px tab on one edge. The fill, the border
+       tint, the Objective badge and the moss title already say "this is the
+       test that decides", three times over. */
+    border: 1px solid var(--moss-line);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow);
+  }
+  .objective-test-card .test-card-header { margin-bottom: .6rem; }
+  .objective-test-card .test-card-title { color: var(--moss); }
+  .objective-test-card .test-card-body { color: var(--moss); }
+  .objective-test-card .test-card-body strong { color: var(--moss); }
+  /* \u2500\u2500 Footer \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .plan-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    font-size: .75rem;
+    color: var(--ink-3);
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+  }
+  .plan-footer .icon { opacity: .35; }
+
+  /* \u2500\u2500 Browser surfaces \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+     The parts nobody drew. A plan is a long read \u2014 this file is ~9,000px
+     tall \u2014 so the selection highlight and the scrollbar are two of the most
+     persistent elements on screen, and both shipped as OS defaults: a
+     system-blue highlight over a violet document, and a scrollbar belonging
+     to no palette here. Themed from existing tokens, so both palettes and
+     the toggle follow for free with no new names for the parity test to
+     police. Measured with the same checker as the token table: selected
+     text reads 10.8:1 (light) and 8.0:1 (dark); the thumb sits at 5.7:1 and
+     5.5:1 against paper, a target rather than a tint. \u2500\u2500 */
+  ::selection {
+    background: var(--accent-line);
+    color: var(--ink);
+  }
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-3) transparent;
+  }
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  /* Transparent border + content-box clip floats a 5px thumb inside an 11px
+     gutter, so it reads the same over paper, over --sunk code blocks, and
+     over any panel it crosses. */
+  ::-webkit-scrollbar-thumb {
+    background: var(--ink-3);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ink-2); }
+  /* Plan prose is dense with file paths; a default underline cuts straight
+     through every descender in them. */
+  a { text-underline-offset: .18em; text-decoration-thickness: .07em; }
+
+  /* \u2500\u2500 Focus styles \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* \u2500\u2500 Touch targets \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+     The sidebar links and the theme toggle already commit to 44px; the rest
+     of the controls never got the same pass and measured 20-32px tall on a
+     phone. Finishing the decision rather than making a new one.
+
+     Buttons keep their drawn size \u2014 an invisible ::after centred on each one
+     stretches only the hit area, so the masthead does not grow a chunky
+     44px-tall back link. The step rail is a list, where taller rows are the
+     better touch design anyway, so that one takes the height for real.
+
+     Acceptance criteria are already fine: each 16px checkbox is paired with
+     a <label for> that measures 329x111, so the whole criterion is the
+     target. Nothing to add there. \u2500\u2500 */
+  @media (pointer: coarse) {
+    .save-pdf-btn,
+    .plan-back-link,
+    .prototype-link,
+    .issue-link,
+    .design-link,
+    .copy-prompt-btn,
+    .copy-cmd-btn,
+    .copy-src-btn,
+    .copy-workflow-btn,
+    .copy-goal-btn { position: relative; }
+    .save-pdf-btn::after,
+    .plan-back-link::after,
+    .prototype-link::after,
+    .issue-link::after,
+    .design-link::after,
+    .copy-prompt-btn::after,
+    .copy-cmd-btn::after,
+    .copy-src-btn::after,
+    .copy-workflow-btn::after,
+    .copy-goal-btn::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; top: 50%;
+      height: 44px;
+      transform: translateY(-50%);
+    }
+    a.rail-step { min-height: 44px; }
+    /* Square control, so this one needs the width too \u2014 the overlay above
+       only stretches height and inherits the button's own edges. */
+    .theme-toggle { position: relative; }
+    .theme-toggle::after {
+      content: "";
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 44px; height: 44px;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  /* \u2500\u2500 Print styles \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  @media print {
+    .plan-nav, .scroll-rail, .progress-wrap, .save-pdf-btn, .theme-toggle { display: none !important; }
+    .layout { display: block !important; }
+    .step-card, .section-card { box-shadow: none !important; break-inside: avoid; }
+    .step-chip { display: none !important; }
+    a[href]::after { content: " (" attr(href) ")"; font-size: .8em; }
+  }
+
+  /* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+     OPT-IN VISUAL COMPONENTS
+     Pure-CSS / token-driven \u2014 no CDN, no external script. These rules
+     are always present (harmless when unused); the matching <body>
+     section blocks are kept only when a plan needs them and deleted
+     otherwise. See SKILL.md \u2192 "Visual Components".
+     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+
+  /* \u2500\u2500 Files file-tree \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .file-tree { font-family: var(--mono); font-size: .85rem; }
+  .file-tree-root { font-weight: 700; color: var(--ink); margin-bottom: .5rem; display: flex; align-items: center; gap: .35rem; }
+  .file-list, .file-list ul { list-style: none; padding-left: 1.25rem; margin: 0; border-left: 1px dashed var(--rule); }
+  .file-list li { padding: .2rem 0; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; color: var(--ink-2); }
+  .file-list li.file-dir { color: var(--ink); font-weight: 600; }
+  /* The nested list is a CHILD of the bold directory row, so without this it
+     inherits the 600 and every file under a subdirectory renders bold. */
+  .file-list li.file-dir > ul { flex-basis: 100%; font-weight: 400; color: var(--ink-2); }
+  .file-badge { font-size: .6rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: .1em .45em; border-radius: 999px; }
+  .file-badge-new       { background: var(--moss-soft); color: var(--moss); border: 1px solid var(--moss-line); }
+  .file-badge-modified  { background: var(--signal-soft); color: var(--signal); border: 1px solid var(--signal-line); }
+  .file-badge-deleted   { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-border); }
+  .file-badge-generated { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+  .file-note { font-size: .75rem; font-weight: 400; color: var(--ink-3); font-style: italic; font-family: var(--ui); }
+
+  /* \u2500\u2500 Flow / pipeline diagram \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .pipeline { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 0 auto; max-width: 580px; }
+  .pipeline-node { width: 100%; border: 1px solid var(--rule); border-radius: var(--radius); padding: .7rem 1.25rem; background: var(--panel); text-align: center; box-shadow: var(--shadow); }
+  .pipeline-label { font-size: .62rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: .2rem; color: var(--accent); }
+  .pipeline-node code { font-size: .82rem; font-weight: 600; display: block; color: var(--ink); }
+  .pipeline-sub { font-size: .74rem; color: var(--ink-2); margin-top: .2rem; }
+  .pipeline-arrow { font-size: .85rem; color: var(--ink-3); padding: .25rem 0; }
+
+  /* \u2500\u2500 Comparison grid (2\u20133 way) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .compare-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1rem; }
+  @media (max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+  .compare-header { font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: .35rem .75rem; border-radius: var(--radius) var(--radius) 0 0; text-align: center; }
+  .compare-col-add     .compare-header { background: var(--moss-soft);  color: var(--moss);  border: 1px solid var(--moss-line); }
+  .compare-col-neutral .compare-header { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+  .compare-col-remove  .compare-header { background: var(--red-bg);    color: var(--red);    border: 1px solid var(--red-border); }
+  .compare-list { list-style: none; padding: .5rem .75rem; margin: 0; border: 1px solid var(--rule); border-top: none; border-radius: 0 0 var(--radius) var(--radius); background: var(--panel); }
+  .compare-list li { font-family: var(--mono); font-size: .78rem; color: var(--ink-2); padding: .15rem 0; }
+
+  /* \u2500\u2500 Bar chart (value via inline --val) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .bar-chart { display: flex; flex-direction: column; gap: .55rem; }
+  .bar-row { display: grid; grid-template-columns: 9.5rem 1fr 3rem; align-items: center; gap: .75rem; }
+  @media (max-width: 520px) { .bar-row { grid-template-columns: 1fr; gap: .15rem; } }
+  .bar-label { font-size: .82rem; color: var(--ink); }
+  .bar-track { background: var(--rule); border-radius: 999px; height: .7rem; overflow: hidden; }
+  .bar-fill { height: 100%; width: var(--val, 0%); background: var(--accent); border-radius: 999px; }
+  .bar-fill.full { background: var(--moss); }
+  .bar-fill.zero { background: var(--ink-3); }
+  .bar-value { font-size: .78rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; text-align: right; }
+
+  /* \u2500\u2500 Data table \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .plan-table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: .5rem; }
+  .plan-table caption { text-align: left; font-size: .78rem; color: var(--ink-3); font-style: italic; margin-bottom: .5rem; }
+  .plan-table th, .plan-table td { text-align: left; padding: .5rem .75rem; border: 1px solid var(--rule); vertical-align: top; }
+  .plan-table thead th { background: var(--sunk); font-weight: 700; color: var(--ink-2); text-transform: uppercase; font-size: .66rem; letter-spacing: .05em; }
+  .plan-table tbody tr:nth-child(even) { background: var(--sunk); }
+  .plan-table code { font-size: .8em; }
+
+  /* Shared sub-heading used inside visual sections */
+  .diagram-subheading { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 1.75rem 0 .75rem; }
+
+  /* \u2500\u2500 Resources (images, screenshots & reference links) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  .resource-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .resource-figure { margin: 0; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; background: var(--panel); box-shadow: var(--shadow); }
+  .resource-figure > a { display: block; line-height: 0; }
+  .resource-figure img { display: block; width: 100%; height: auto; background: var(--sunk); }
+  .resource-figure figcaption { font-size: .74rem; line-height: 1.5; color: var(--ink-2); padding: .5rem .75rem; border-top: 1px solid var(--rule); }
+  .resource-links { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .1rem; }
+  .resource-links li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid var(--rule); }
+  .resource-links li:last-child { border-bottom: none; }
+  .resource-links a { font-weight: 600; word-break: break-word; }
+  .resource-note { font-size: .78rem; color: var(--ink-3); font-style: italic; }
+
+  /* Was .5rem under a mono "IMPLEMENTATION PLAN" eyebrow that named the one
+     thing every document in this directory already is \u2014 the back-link says
+     Plans, the title says what this one does, and the meta row carries the
+     type. With the eyebrow gone the title needs that space back. */
+  .plan-back-nav { margin-bottom: 1.1rem; }
+  .plan-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .3125rem;
+    font-size: .8125rem;
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: color .15s;
+  }
+  .plan-back-link:hover { color: var(--accent); }
+  .plan-back-link svg { width: 14px; height: 14px; flex-shrink: 0; }`,$t=`/* plan-responsive-fix v1 \u2014 injected by scripts/retrofit-responsive-plans.mjs */
+body { overflow-wrap: anywhere; }
+main, nav, aside { min-width: 0; }
+.layout > *, .wrap > *, .compare-grid > * { min-width: 0; }
+pre { white-space: pre-wrap; max-width: 100%; }
+table { max-width: 100%; }
+img, video { max-width: 100%; height: auto; }
+@media (max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }`,St=`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="ic-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/>
+  </symbol>
+  <symbol id="ic-chart-bar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/>
+  </symbol>
+  <symbol id="ic-document-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/>
+  </symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/>
+  </symbol>
+  <symbol id="ic-list-bullet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/>
+  </symbol>
+  <symbol id="ic-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+  </symbol>
+  <symbol id="ic-magnifying-glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+  </symbol>
+  <symbol id="ic-arrow-right-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m12.75 15 3-3m0 0-3-3m3 3h-7.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+  </symbol>
+  <symbol id="ic-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/>
+  </symbol>
+  <symbol id="ic-code-bracket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5"/>
+  </symbol>
+  <symbol id="ic-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z"/>
+    <path d="M6 6h.008v.008H6V6Z"/>
+  </symbol>
+  <symbol id="ic-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/>
+  </symbol>
+  <symbol id="ic-question-mark-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"/>
+  </symbol>
+  <symbol id="ic-clipboard-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.35 3.836c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15a2.25 2.25 0 0 1 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m8.9-4.414c.376.023.75.05 1.124.08 1.131.094 1.976 1.057 1.976 2.192V16.5A2.25 2.25 0 0 1 18 18.75h-2.25m-7.5-10.5H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V18.75m-7.5-10.5h6.375c.621 0 1.125.504 1.125 1.125v9.375m-8.25-3 1.5 1.5 3-3.75"/>
+  </symbol>
+  <symbol id="ic-beaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/>
+  </symbol>
+  <symbol id="ic-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/>
+  </symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"/>
+  </symbol>
+  <symbol id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21.752 15.002A9.718 9.718 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/>
+  </symbol>
+</svg>`,Ct=`/* \u2500\u2500 Theme toggle \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+/* The <head> script has already applied any stored choice. This only has to
+   resolve what is currently on screen, flip it, and remember the answer. */
+function resolvedTheme() {
+  var set = document.documentElement.getAttribute('data-theme');
+  if (set === 'dark' || set === 'light') return set;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark' : 'light';
+}
+
+function syncThemeButton(btn) {
+  if (!btn) return;
+  var dark = resolvedTheme() === 'dark';
+  btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+  btn.setAttribute('aria-label', dark ? 'Use light theme' : 'Use dark theme');
+  /* The icon names the destination, not the current state \u2014 a sun while dark
+     means "go light", which is what aria-label has always said. Swap the
+     symbol reference; never innerHTML, so nothing here can inject markup. */
+  var use = btn.querySelector('use');
+  if (use) use.setAttribute('href', dark ? '#ic-sun' : '#ic-moon');
+}
+
+function toggleTheme(btn) {
+  var next = resolvedTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('plan-theme', next); } catch (e) { /* not persisted */ }
+  syncThemeButton(btn || document.getElementById('theme-toggle'));
+}
+
+/* \u2500\u2500 Save as PDF (native browser print dialog) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+function savePDF() {
+  window.print();
+}
+
+/* \u2500\u2500 Build rich implementation prompt from DOM \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+function buildImplementPrompt() {
+  var cmdEl = document.getElementById('implement-cmd');
+  var status = document.documentElement.getAttribute('data-status') || 'todo';
+  var stepCards = Array.prototype.slice.call(document.querySelectorAll('.step-card'));
+  var criteriaItems = Array.prototype.slice.call(document.querySelectorAll('#criteria-list li'));
+
+  var totalSteps = stepCards.length;
+  var doneSteps = stepCards.filter(function(c) { return c.classList.contains('completed'); }).length;
+  var totalCriteria = criteriaItems.length;
+  var checkedCriteria = criteriaItems.filter(function(li) {
+    var cb = li.querySelector('input[type="checkbox"]');
+    return cb && cb.checked;
+  }).length;
+
+  var planPathMeta = document.querySelector('meta[name="plan-path"]');
+  var planPath = (planPathMeta && planPathMeta.getAttribute('content')) || '<plan-file>';
+  var mdMeta = document.querySelector('meta[name="plan-md"]');
+  var specPath = (mdMeta && mdMeta.getAttribute('content')) || planPath.replace(/\\.html$/, '.md');
+
+  var lines = [];
+  lines.push(cmdEl ? cmdEl.textContent.trim() : 'Implement the plan');
+  lines.push('');
+  lines.push('Status: ' + status + ' (' + doneSteps + '/' + totalSteps + ' steps done, ' + checkedCriteria + '/' + totalCriteria + ' criteria met)');
+  lines.push('');
+  lines.push('Instructions:');
+  lines.push('1. Read the plan spec at ' + specPath + ' (Markdown \u2014 the source of truth; the sibling HTML at ' + planPath + ' is a rendered view of it).');
+  lines.push('2. Implement every step still marked todo; after completing each step, mark it done by adding its [x] marker in the spec (e.g. "3. [x] ...").');
+  lines.push('3. When all steps are done, verify each acceptance criterion and flip its bullet to "- [x]" in the spec.');
+  lines.push('4. Run the objective test\\'s Run command from the plan\\'s Tests section, then walk the Verification section end-to-end and confirm the stated objective actually works \u2014 on failure, fix and re-verify before continuing; never mark the plan done on a failing check.');
+  lines.push('5. Set "status: completed" in the spec frontmatter only once every step is marked, every criterion is checked, and verification passes.');
+  lines.push('6. Re-render the sibling HTML from the spec so it shows every step and criterion complete (the plan-agent render hook does this on save; otherwise run the bundled build-plan-html.mjs renderer) \u2014 never edit the HTML by hand.');
+
+  return lines.join('\\n');
+}
+
+/* \u2500\u2500 Shared clipboard helper \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+/* All copy buttons delegate here. \`restoreLabel\` is the button's   */
+/* idle text. On failure (Clipboard API rejects AND execCommand     */
+/* fails) the button shows a visible error so the user knows to      */
+/* select manually \u2014 never a silent no-op.                          */
+function clipboardCopy(text, btn, restoreLabel) {
+  function show(labelText, cls, delay) {
+    if (btn._copyTimer) clearTimeout(btn._copyTimer);
+    btn.textContent = labelText;
+    btn.classList.remove('copied', 'copy-failed');
+    if (cls) btn.classList.add(cls);
+    btn._copyTimer = setTimeout(function () {
+      btn.textContent = restoreLabel;
+      btn.classList.remove('copied', 'copy-failed');
+      btn._copyTimer = null;
+    }, delay);
+  }
+  function flash() { show('Copied \u2713', 'copied', 2000); }
+  function fail()  { show('Copy failed \u2014 select manually', 'copy-failed', 4000); }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (ok) flash(); else fail();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(flash).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+/* \u2500\u2500 Copy implement prompt \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+function copyCmd(btn) {
+  clipboardCopy(buildImplementPrompt(), btn, 'Copy');
+}
+
+/* \u2500\u2500 Copy workflow prompt (element absent when plan has no workflow) \u2500\u2500 */
+function copyWorkflow(btn) {
+  var code = document.getElementById('workflow-cmd');
+  if (!code) return;
+  clipboardCopy(code.textContent, btn, 'Copy');
+}
+
+/* \u2500\u2500 Copy goal prompt \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+function copyGoal(btn) {
+  var code = document.getElementById('goal-cmd');
+  if (!code) return;
+  clipboardCopy(code.textContent, btn, 'Copy');
+}
+
+/* \u2500\u2500 Copy plan file name / relative path \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+function copyPath(btn, id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  clipboardCopy(el.textContent.trim(), btn, 'Copy');
+}
+
+/* \u2500\u2500 Copy prompt button (global \u2014 required by inline onclick) \u2500\u2500 */
+function copyPrompt(btn) {
+  var pre = btn.previousElementSibling;
+  if (!pre || pre.tagName !== 'PRE') {
+    pre = btn.parentElement && btn.parentElement.querySelector('pre');
+  }
+  if (!pre) return;
+  clipboardCopy(pre.textContent, btn, 'Copy prompt');
+}
+
+(function () {
+  'use strict';
+
+  /* \u2500\u2500 Progress bar \u2014 state from HTML attributes \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  /* State lives in the HTML itself: a criterion is done iff its       */
+  /* <input> carries the \`checked\` attribute, which the browser        */
+  /* renders natively on load. Toggling a box syncs the attribute so   */
+  /* the live DOM (and any saved copy of this file) stays the single   */
+  /* portable source of truth \u2014 no browser-only storage layer.         */
+  var bar        = document.getElementById('progress-bar');
+  var label      = document.getElementById('progress-label');
+  var liveRegion = document.getElementById('criteria-status');
+  var checkboxes = Array.prototype.slice.call(
+    document.querySelectorAll('#criteria-list input[type="checkbox"]')
+  );
+  var total = checkboxes.length;
+
+  function updateProgress() {
+    var done = checkboxes.filter(function (cb) { return cb.checked; }).length;
+    var pct  = total ? Math.round(done / total * 100) : 0;
+    if (bar) {
+      bar.style.width = pct + '%';
+      bar.setAttribute('aria-valuenow', pct);
+      if (pct > 0) bar.classList.add('has-progress');
+      else         bar.classList.remove('has-progress');
+    }
+    if (label) label.textContent = done + ' / ' + total + ' done';
+  }
+
+  checkboxes.forEach(function (cb, i) {
+    cb.addEventListener('change', function () {
+      cb.toggleAttribute('checked', cb.checked);
+      updateProgress();
+      if (liveRegion) {
+        liveRegion.textContent = 'Criterion ' + (i + 1) +
+          ' marked as ' + (cb.checked ? 'complete' : 'incomplete');
+      }
+    });
+  });
+
+  updateProgress();
+
+  /* \u2500\u2500 Completion checklist auto-update \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  var ccCheckboxes = Array.prototype.slice.call(
+    document.querySelectorAll('#completion-list input[type="checkbox"]')
+  );
+  var completionCard = document.getElementById('completion-checklist');
+
+  function updateCompletion() {
+    var stepCards = document.querySelectorAll('.step-card');
+    var allStepsDone = stepCards.length > 0 &&
+      Array.prototype.slice.call(stepCards).every(function(c) {
+        return c.classList.contains('completed');
+      });
+    if (ccCheckboxes[0]) ccCheckboxes[0].checked = allStepsDone;
+
+    var allCriteriaChecked = total > 0 &&
+      checkboxes.every(function(cb) { return cb.checked; });
+    if (ccCheckboxes[1]) ccCheckboxes[1].checked = allCriteriaChecked;
+
+    var metaStatus = document.querySelector('meta[name="plan-status"]');
+    var statusIsCompleted =
+      document.documentElement.getAttribute('data-status') === 'completed' &&
+      (!metaStatus || metaStatus.getAttribute('content') === 'completed');
+    if (ccCheckboxes[2]) ccCheckboxes[2].checked = statusIsCompleted;
+
+    var allComplete = allStepsDone && allCriteriaChecked && statusIsCompleted;
+    if (completionCard) {
+      if (allComplete) completionCard.classList.add('all-complete');
+      else completionCard.classList.remove('all-complete');
+    }
+  }
+
+  updateCompletion();
+
+  checkboxes.forEach(function(cb) {
+    cb.addEventListener('change', updateCompletion);
+  });
+
+  if ('MutationObserver' in window) {
+    new MutationObserver(updateCompletion).observe(
+      document.documentElement, { attributes: true, attributeFilter: ['data-status'] }
+    );
+  }
+
+  /* \u2500\u2500 Scroll rail \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  /* One style write per animation frame. The listener used to write on every
+     scroll event, which on a trackpad is several per frame and each one read
+     scrollHeight \u2014 a forced layout on the scroll hot path. */
+  var rail = document.querySelector('.scroll-rail');
+  if (rail) {
+    var raf = window.requestAnimationFrame
+      ? window.requestAnimationFrame.bind(window)
+      : function (fn) { return setTimeout(fn, 16); };
+    var railQueued = false;
+    function writeRail() {
+      railQueued = false;
+      var maxY = document.documentElement.scrollHeight - window.innerHeight;
+      var pct  = maxY > 0 ? (window.scrollY / maxY * 100).toFixed(1) : 0;
+      rail.style.setProperty('--scroll-pct', pct);
+    }
+    function updateRail() {
+      if (railQueued) return;
+      railQueued = true;
+      raf(writeRail);
+    }
+    window.addEventListener('scroll', updateRail, { passive: true });
+    writeRail();
+  }
+
+  /* \u2500\u2500 Step rail disclosure \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  /* Ships open so the rail is present with scripting off; below the layout
+     breakpoint it collapses, where an always-open list would push the plan
+     itself off the first screen. */
+  var railBox = document.querySelector('.rail-disclosure');
+  if (railBox && window.matchMedia) {
+    var narrow = window.matchMedia('(max-width: 900px)');
+    var syncRail = function (mq) { railBox.open = !mq.matches; };
+    syncRail(narrow);
+    if (narrow.addEventListener) narrow.addEventListener('change', syncRail);
+    else if (narrow.addListener) narrow.addListener(syncRail);
+  }
+
+  /* \u2500\u2500 Theme button \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  syncThemeButton(document.getElementById('theme-toggle'));
+
+  /* \u2500\u2500 Scroll spy \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+  /* Track which targets are on screen rather than reacting only to
+     entries that ARE intersecting: with one link per step, a stale
+     "you are here" marker left behind after scrolling past the last
+     target is worse than no marker at all. */
+  var navLinks = Array.prototype.slice.call(
+    document.querySelectorAll('.plan-nav a[href^="#"]')
+  );
+  if (navLinks.length && 'IntersectionObserver' in window) {
+    var targets = navLinks
+      .map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); })
+      .filter(Boolean);
+    var visible = [];
+    var setActive = function (id) {
+      navLinks.forEach(function (a) {
+        var isActive = id !== null && a.getAttribute('href') === '#' + id;
+        a.classList.toggle('active', isActive);
+        if (isActive) a.setAttribute('aria-current', 'true');
+        else          a.removeAttribute('aria-current');
+      });
+    };
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var at = visible.indexOf(entry.target);
+        if (entry.isIntersecting) { if (at === -1) visible.push(entry.target); }
+        else if (at !== -1) { visible.splice(at, 1); }
+      });
+      if (visible.length === 0) { setActive(null); return; }
+      /* Document order, not intersection order \u2014 the observer fires in
+         whatever order the entries arrive. */
+      var first = null;
+      targets.forEach(function (el) {
+        if (first === null && visible.indexOf(el) !== -1) first = el;
+      });
+      setActive(first ? first.id : null);
+    }, { threshold: 0, rootMargin: '-20% 0px -70% 0px' });
+    targets.forEach(function (el) { observer.observe(el); });
+  }
+})();`,At={context:{icon:"ic-document-text",heading:"Context",intro:"The story behind this plan \u2014 what prompted the work and why it matters now."},decisions:{icon:"ic-sparkles",heading:"Decisions",intro:"Choices already settled \u2014 read these before re-opening any of them."},files:{icon:"ic-folder",heading:"Files that change",intro:"Every file this plan touches, and what happens to each one."},lanes:{icon:"ic-code-bracket",heading:"Lanes",intro:"Independent groups of steps, each with the paths it owns \u2014 one worker per lane, merged back in dependency order."},steps:{icon:"ic-list-bullet",heading:"Steps",intro:"The step-by-step work, in order \u2014 each step says what to do, why it matters, and how to check it worked."},previews:{icon:"ic-photo",heading:"Previews",intro:"Live previews of the UI this plan changes \u2014 click inside one to try it. Each runs isolated from this page."},tests:{icon:"ic-beaker",heading:"Tests",intro:"The tests that prove the change does what it promises."},criteria:{icon:"ic-check-circle",heading:"Definition of done",intro:"The plan counts as done when every statement below is true \u2014 check each one off as you verify it."},verification:{icon:"ic-magnifying-glass",heading:"Final check",intro:"One last pass to confirm the whole change works end to end."},completion:{icon:"ic-clipboard-check",heading:"Wrapping up",intro:"Three gates that must all pass before this plan is marked completed."},"next-steps":{icon:"ic-arrow-right-circle",heading:"Next steps",intro:"Follow-up ideas that came up along the way \u2014 none of them are required to finish this plan."}},Se=[{id:"objective",icon:"ic-bolt",label:"Objective"},{id:"progress",icon:"ic-chart-bar",label:"Progress"},{id:"context",icon:"ic-document-text",label:"Context"},{id:"decisions",icon:"ic-sparkles",label:"Decisions"},{id:"files",icon:"ic-folder",label:"Files that change"},{id:"lanes",icon:"ic-code-bracket",label:"Lanes"},{id:"steps",icon:"ic-list-bullet",label:"Steps"},{id:"previews",icon:"ic-photo",label:"Previews"},{id:"tests",icon:"ic-beaker",label:"Tests"},{id:"criteria",icon:"ic-check-circle",label:"Definition of done"},{id:"verification",icon:"ic-magnifying-glass",label:"Final check"},{id:"completion",icon:"ic-clipboard-check",label:"Wrapping up"},{id:"next-steps",icon:"ic-arrow-right-circle",label:"Next steps"}],W=e=>`<svg class="icon" aria-hidden="true"><use href="#${e}"/></svg>`;function De({status:e,effort:t,type:r,created:o,repo:n,file:a,path:i,md:m,implement:d,goal:l,workflow:s,prototype:c,issue:v,design:g,lanes:C}){let w=[`<meta name="plan-status" content="${e}">`,`<meta name="plan-effort" content="${t}">`,`<meta name="plan-type" content="${r}">`,`<meta name="plan-created" content="${o}">`,`<meta name="plan-repo" content="${n}">`,`<meta name="plan-file" content="${a}">`,`<meta name="plan-path" content="${i}">`,`<meta name="plan-md" content="${m}">`,`<meta name="plan-implement" content="${d}">`,`<meta name="plan-goal" content="${l}">`];return s&&w.push(`<meta name="plan-workflow" content="${s}">`),c&&w.push(`<meta name="plan-prototype" content="${c}">`),v&&w.push(`<meta name="plan-issue" content="${v}">`),g&&w.push(`<meta name="plan-design" content="${g}">`),C&&w.push(`<meta name="plan-lanes" content="${C}">`),w.join(`
+`)}function Fe({title:e,status:t,effortLabel:r,created:o,repo:n,type:a,prototypeHref:i,issueHref:m,issueLabel:d,designHref:l}){let s=i?`
+        <a class="prototype-link" href="${i}"
+           aria-label="View the interactive prototype for this plan">View prototype</a>`:"",c=m?`
+        <a class="issue-link" href="${m}"
+           aria-label="View the tracking issue for this plan">${d||"Tracking issue"}</a>`:"",v=l?`
+        <a class="design-link" href="${l}"
+           aria-label="View the design canvas for this plan">View design</a>`:"";return`<header class="plan-header">
+  <div class="plan-header-inner">
+    <div class="plan-back-nav">
+      <a href="./index.html" class="plan-back-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+        Plans
+      </a>
+    </div>
+    <div class="plan-header-top">
+      <h1 class="plan-title">${e}</h1>
+      <div class="plan-header-actions">
+        <button class="save-pdf-btn" type="button" onclick="savePDF()"
+                aria-label="Save this plan as PDF">Save as PDF</button>
+        <button class="theme-toggle" type="button" id="theme-toggle" onclick="toggleTheme(this)"
+                aria-pressed="false" aria-label="Use dark theme"><svg class="icon" aria-hidden="true"><use href="#ic-moon"/></svg></button>
+        <span class="effort-badge" aria-label="Effort level">${r}</span>${s}${v}${c}
+        <span class="status-badge">${t}</span>
+      </div>
+    </div>
+    <div class="plan-meta">
+      <span>${W("ic-calendar")} ${o}</span>
+      <span>${W("ic-code-bracket")} ${n}</span>
+      <span>${W("ic-tag")} ${a}</span>
+      <span>${W("ic-bolt")} ${r} effort</span>
+    </div>
+  </div>
+</header>`}function Ve(e,t=[]){let r=Se.filter(i=>e.includes(i.id)).map(i=>`      <li><a href="#${i.id}">${W(i.icon)} ${i.label}</a></li>`).join(`
+`),o=t.length,n=t.map((i,m)=>{let d=m+1,l=i.done?`step ${d} of ${o}, done`:`step ${d} of ${o}`;return`        <li><a class="rail-step${i.done?" done":""}" href="#step-${d}"><span class="rail-no">${i.done?"\u2713":d}</span><span class="rail-text">${i.action}</span><span class="rail-state">${l}</span></a></li>`}).join(`
+`),a=o===0?"":`
+    <details class="rail-disclosure" open>
+      <summary>${o} steps</summary>
+      <div class="rail-heading">Steps</div>
+      <ul class="rail-steps">
+${n}
+      </ul>
+    </details>`;return`  <nav class="plan-nav" aria-label="Plan sections">
+    <div class="scroll-rail" aria-hidden="true"></div>
+    <div class="nav-heading">On this page</div>
+    <ul>
+${r}
+    </ul>${a}
+  </nav>`}function He(e,t=""){let r=t?`
+${t}`:"";return`    <div class="objective-card" id="objective">
+      <div class="section-label">Objective</div>
+      <p>${e}</p>${r}
+    </div>`}function _e(e){return`      <section class="plan-glance" aria-labelledby="plan-glance-label">
+        <div class="plan-glance-label" id="plan-glance-label">At a glance</div>
+        <p>${e}</p>
+      </section>`}function qe(e){return`    <div class="plan-implement">
+      <span class="plan-implement-label">Implement</span>
+      <code id="implement-cmd" aria-label="Implement prompt">${e}</code>
+      <button class="copy-cmd-btn" type="button"
+              onclick="copyCmd(this)" aria-label="Copy implement prompt to clipboard">Copy</button>
+    </div>`}function We({goal:e,workflow:t,file:r,path:o,md:n,briefs:a=[]}){let i=a.map(d=>`
+        <div class="plan-workflow plan-lane-brief">
+          <div class="plan-workflow-label">Copy worker brief \u2014 lane ${d.name}</div>
+          <div class="plan-workflow-inner">
+            <code id="lane-brief-${d.name}" aria-label="Worker brief for lane ${d.name}">${d.text}</code>
+            <button class="copy-workflow-btn" type="button"
+                    onclick="copyPath(this, 'lane-brief-${d.name}')" aria-label="Copy worker brief \u2014 lane ${d.name}">Copy</button>
+          </div>
+        </div>
+`).join(""),m=t?`
+        <div class="plan-workflow">
+          <div class="plan-workflow-label">Run as workflow \u2014 launch parallel subagents</div>
+          <div class="plan-workflow-inner">
+            <code id="workflow-cmd" aria-label="Workflow prompt">${t}</code>
+            <button class="copy-workflow-btn" type="button"
+                    onclick="copyWorkflow(this)" aria-label="Copy workflow prompt to clipboard">Copy</button>
+          </div>
+        </div>
+`:"";return`    <details class="plan-more-ways">
+      <summary>More ways to run this plan <span class="more-ways-hint">\u2014 goal &amp; workflow prompts, file path</span></summary>
+      <div class="plan-more-ways-body">
+
+        <div class="plan-goal">
+          <div class="plan-goal-label">${t?kt:yt}</div>
+          <div class="plan-goal-inner">
+            <code id="goal-cmd" aria-label="Goal prompt">${e}</code>
+            <button class="copy-goal-btn" type="button"
+                    onclick="copyGoal(this)" aria-label="Copy goal prompt to clipboard">Copy</button>
+          </div>
+        </div>
+${m}${i}
+        <div class="plan-source">
+          <div class="plan-source-row">
+            <span class="plan-source-label">File</span>
+            <code id="plan-file" aria-label="Plan file name">${r}</code>
+            <button class="copy-src-btn" type="button"
+                    onclick="copyPath(this, 'plan-file')" aria-label="Copy plan file name to clipboard">Copy</button>
+          </div>
+          <div class="plan-source-row">
+            <span class="plan-source-label">Path</span>
+            <code id="plan-path" aria-label="Plan relative path">${o}</code>
+            <button class="copy-src-btn" type="button"
+                    onclick="copyPath(this, 'plan-path')" aria-label="Copy plan relative path to clipboard">Copy</button>
+          </div>
+          <div class="plan-source-row">
+            <span class="plan-source-label">Spec</span>
+            <code id="plan-md" aria-label="Plan spec markdown path">${n}</code>
+            <button class="copy-src-btn" type="button"
+                    onclick="copyPath(this, 'plan-md')" aria-label="Copy plan spec path to clipboard">Copy</button>
+          </div>
+        </div>
+
+      </div>
+    </details>`}function Ze(e,t){let r=t?Math.round(e/t*100):0;return`    <div class="progress-wrap" id="progress">
+      <div class="progress-header">
+        <span>Definition of done</span>
+        <span id="progress-label">${e} / ${t} done</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill${r>0?" has-progress":""}" id="progress-bar"
+             role="progressbar" aria-valuenow="${r}" aria-valuemin="0" aria-valuemax="100"
+             aria-label="Plan progress" style="width:${r}%"></div>
+      </div>
+    </div>`}function j(e,t){let{icon:r,heading:o,intro:n}=At[e];return`    <section class="section-card card-${e}" id="${e}" aria-labelledby="h-${e}">
+      <h2 id="h-${e}">
+        ${W(r)}
+        ${o}
+      </h2>
+      <p class="section-intro">${n}</p>
+${t}
+    </section>`}function Ue(e){return`      <div class="next-steps-list">
+${e.map(r=>{let o=r.desc?`
+            <p>${r.desc}</p>`:"";return r.prompt?`        <details class="next-step-item">
+          <summary>${r.summary}</summary>
+          <div class="next-step-prompt">${o}
+            <p>Paste this prompt into Claude to execute this follow-up:</p>
+            <pre>${r.prompt}</pre>
+            <button class="copy-prompt-btn" type="button"
+                    onclick="copyPrompt(this)" aria-label="Copy prompt to clipboard">Copy prompt</button>
+          </div>
+        </details>`:`        <details class="next-step-item">
+          <summary>${r.summary}</summary>
+          <div class="next-step-prompt">${o||`
+            <p>${r.summary}</p>`}
+          </div>
+        </details>`}).join(`
+
+`)}
+      </div>`}function Ge(e,t){return`      <div class="file-tree">
+        <div class="file-tree-root">${W("ic-folder")} ${e}/</div>
+        <ul class="file-list">
+${t}
+        </ul>
+      </div>`}function Ye(e,{action:t,why:r,verify:o,done:n=!1,lane:a="",previews:i=[]}){let m=a?`
+                <span class="step-chip lane-chip">lane ${a}</span>`:"",d=i.map(l=>`
+                <a class="step-chip preview-chip" href="#${l.id}" aria-label="Preview: ${l.label}" style="${Et}">preview</a>`).join("");return`        <div class="step-card${n?" completed":""}" id="step-${e}">
+          <div class="step-card-header">
+            <div class="step-number">${e}</div>
+            <div class="step-body">
+              <div class="step-action">
+                ${n?vt:bt}${m}${d}
+                <span class="step-chip-text">${t}</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">${r}</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body">${o}</div>
+              </div>
+            </div>
+          </div>
+        </div>`}var It="font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:0 0 .75rem;";function Je({name:e,heading:t,body:r}){return`        <div class="phase-group" data-phase="${e}" style="margin-top:1.5rem;">
+          <h3 class="phase-name" style="${It}">${t}</h3>
+${r}
+        </div>`}var Et="display:inline-flex;align-items:center;justify-content:center;min-height:24px;min-width:24px;box-sizing:border-box;text-decoration:none;color:var(--accent);background:var(--accent-soft);border-color:var(--accent-line);",Tt="data:text/html;charset=utf-8,",jt="display:block;width:100%;height:320px;resize:vertical;overflow:auto;border:1px solid var(--rule);border-radius:var(--radius);background:var(--panel);";function Ke(e){return`${e.map(r=>{let o=r.desc?`
+        <p class="preview-desc" style="font-size:.85rem;color:var(--ink-2);margin:0 0 .6rem;">${r.desc}</p>`:"";return`      <figure class="plan-preview" id="${r.id}" data-steps="${r.steps}" style="margin:0 0 1.75rem;scroll-margin-top:1.5rem;">
+        <figcaption style="font-weight:600;margin-bottom:.35rem;">${r.label}</figcaption>${o}
+        <iframe title="Preview: ${r.title}" style="${jt}" src="${r.src}"></iframe>
+      </figure>`}).join(`
+`)}
+      <script id="plan-preview-theme">
+(function () {
+  var root = document.documentElement;
+  var frames = document.querySelectorAll('figure.plan-preview iframe');
+  var prefix = '${Tt}';
+  var src = [];
+  for (var i = 0; i < frames.length; i++) src.push(frames[i].getAttribute('src'));
+  function sync() {
+    var t = root.getAttribute('data-theme');
+    var theme = t === 'dark' || t === 'light' ? ' data-theme="' + t + '"' : '';
+    for (var i = 0; i < frames.length; i++) {
+      var want = !theme ? src[i] : prefix + encodeURIComponent(decodeURIComponent(src[i].slice(prefix.length)).replace(${$e}, function (m, pre, attrs) {
+        return pre + '<html' + theme + attrs + '>';
+      }));
+      if (frames[i].getAttribute('src') !== want) frames[i].setAttribute('src', want);
+    }
+  }
+  sync();
+  if ('MutationObserver' in window) new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+      <\/script>`}function Qe(e){let t=o=>`            <li><code>${o}</code></li>`;return`      <ul class="lanes-list" style="list-style:none;padding-left:0;margin:0;">
+${e.map(o=>{let n=o.owns.length>0?`
+          <div class="lane-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-top:.35rem;">Owns</div>
+          <ul class="lane-owns" style="padding-left:1.15rem;margin:.2rem 0;">
+${o.owns.map(t).join(`
+`)}
+          </ul>`:`
+          <div class="lane-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-top:.35rem;">Runs in the main session \u2014 owns the shared files</div>`,a=o.after.length>0?`
+          <div class="lane-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-top:.35rem;">After</div>
+          <ul class="lane-after" style="padding-left:1.15rem;margin:.2rem 0;">
+${o.after.map(t).join(`
+`)}
+          </ul>`:"";return`        <li class="lane-item" style="margin-bottom:.9rem;">
+          <span class="step-chip lane-chip">lane ${o.name}</span> <span style="color:var(--ink-2);font-size:.85rem;">${o.range}</span>${n}${a}
+        </li>`}).join(`
+`)}
+      </ul>`}function Xe(e){return`      <ul class="decisions-list" style="padding-left:1.15rem;">
+${e.map(r=>`        <li style="margin-bottom:.5rem;">${r}</li>`).join(`
+`)}
+      </ul>`}function et(e){return`      <ul class="criteria-list" id="criteria-list">
+${e.map(({text:r,done:o},n)=>`        <li>
+          <input type="checkbox" id="ac${n+1}"${o?" checked":""}>
+          <label for="ac${n+1}">${r}</label>
+        </li>`).join(`
+`)}
+      </ul>
+      <span id="criteria-status" aria-live="polite" aria-atomic="true"
+            style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;"></span>`}function tt({allStepsDone:e=!1,allCriteriaDone:t=!1,statusCompleted:r=!1,reportHtml:o=""}={}){let n=e&&t&&r,a=(i,m,d)=>`          <li>
+            <input type="checkbox" id="${i}" disabled${m?" checked":""}>
+            <label for="${i}">${d}</label>
+          </li>`;return`      <div class="completion-checklist${n?" all-complete":""}" id="completion-checklist">
+        <div class="completion-header">
+          <span class="completion-badge" id="completion-badge">Required</span>
+        </div>
+        <ul class="completion-list" id="completion-list">
+${a("cc1",e,"All step TODOs marked as done")}
+${a("cc2",t,"All acceptance criteria verified and checked off")}
+${a("cc3",r,"Plan status updated to completed")}
+        </ul>
+        <div class="completion-report" id="completion-report">
+          <h3 class="report-heading">Completion Report</h3>
+${o||`          <p class="report-empty">${wt}</p>`}
+        </div>
+      </div>`}function rt({created:e,repo:t}){return`    <footer class="plan-footer">
+      ${W("ic-sparkles")}
+      Generated by plan-agent \xB7 ${e} \xB7 ${t}
+    </footer>`}function nt({status:e,effort:t,title:r,meta:o,headerHtml:n,navHtml:a,mainHtml:i}){return`<!DOCTYPE html>
+<html lang="en" data-status="${e}" data-effort="${t}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+/* Runs in <head> before the first paint, on purpose: a plan opened from
+   file:// has no server to stamp the attribute, and a flash of the wrong
+   theme on every load is worse than having no dark mode at all. Storage
+   throws in some sandboxed file:// contexts \u2014 fall through to
+   prefers-color-scheme rather than blocking the render. */
+try {
+  var t = localStorage.getItem('plan-theme');
+  if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+} catch (e) { /* no storage \u2014 prefers-color-scheme decides */ }
+<\/script>
+${o}
+<title>Plan: ${r}</title>
+<style>
+${xt}
+</style>
+<style id="plan-responsive-fix" data-version="1">
+${$t}
+</style>
+</head>
+<body>
+
+${St}
+
+<a href="#main" class="skip-link">Skip to content</a>
+
+${n}
+
+<div class="layout">
+
+${a}
+
+  <main id="main">
+
+${i}
+
+  </main>
+</div><!-- /.layout -->
+
+<script>
+${Ct}
+<\/script>
+</body>
+</html>
+`}var Yt={};function f(e){return String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function k(e){let t=[],r=String(e).replace(/\u0000/g,"");return f(r.replace(/`([^`]+)`/g,(o,n)=>`\0${t.push(n)-1}\0`)).replace(/\*\*([^*]+)\*\*/g,'<strong class="md">$1</strong>').replace(/(^|[\s([—])\*([^*/\s](?:[^*/]*[^*/\s])?)\*(?=$|[\s.,;:!?)\]—])/g,'$1<em class="md">$2</em>').replace(/\u0000(\d+)\u0000/g,(o,n)=>`<code class="md">${f(t[n])}</code>`)}function be(e,t="      "){return e.split(`
+
+`).map(r=>`${t}<p>${k(r).replace(/\n/g,"<br>")}</p>`).join(`
+`)}function Lt(e,t){return e>=7||t>=6?"high":e<=3&&t<=2?"low":"medium"}var zt=new Set(["new","modified","deleted","generated"]);function Mt(e){let t=a=>{let i=a.lastIndexOf("/");return i===-1?"":a.slice(0,i)},r=(a,i,m)=>{let d=zt.has(a.badge)?a.badge:"modified",l=a.note?` <span class="file-note">${k(a.note)}</span>`:"";return`${m}<li><code>${f(i)}</code> <span class="file-badge file-badge-${d}">${d}</span>${l}</li>`},o=[],n=0;for(;n<e.length;){let a=t(e[n].path),i=n;for(;i<e.length&&t(e[i].path)===a;)i+=1;let m=e[i],d=e.slice(n,i).every(l=>/^[^\s/][^/]*$/.test(l.path.slice(a.length+1)));if(a!==""&&i-n>=2&&d&&(!m||m.path.includes("/"))){let l=e.slice(n,i).map(s=>r(s,s.path.slice(a.length+1),"            ")).join(`
+`);o.push(`          <li class="file-dir"><svg class="icon" aria-hidden="true"><use href="#ic-folder"/></svg> ${f(a)}/
+            <ul class="file-list">
+${l}
+            </ul>
+          </li>`),n=i}else o.push(r(e[n],e[n].path,"          ")),n+=1}return o.join(`
+`)}function Rt(e){if(e.entries.length>0){let t=[];if(e.tier&&t.push(`      <div class="test-tier-label">${k(e.tier)}</div>`),t.push(`      <div class="objective-test-card">${k(e.entries[0])}</div>`),e.entries.length>1){let r=e.entries.slice(1).map(o=>`        <div class="test-card">${k(o)}</div>`).join(`
+`);t.push(`      <div class="test-list">
+${r}
+      </div>`)}return t.join(`
+`)}return be(e.prose)}function Bt(e,t){let r=a=>`      <div class="steps-list">
+
+${a.join(`
+
+`)}
+
+      </div>`;if(!t||t.length===0)return r(e);let o=[],n=0;for(let a of t){for(;n<a.firstStep-1;)o.push(e[n]),n+=1;o.push(Je({name:f(a.name),heading:k(a.name),body:e.slice(a.firstStep-1,a.lastStep).join(`
+
+`)})),n=a.lastStep}for(;n<e.length;)o.push(e[n]),n+=1;return r(o)}var ie="lead",Ce=(e,t)=>e===t||Oe(e,t),Ot=e=>e.split(/[*?[{]/,1)[0];function Nt(e){let t=e.lanes||[],r=[],o=[];if(t.length===0)return{errors:r,warnings:o};let n=new Map;for(let l of t)n.has(l.name)&&r.push(`lane "${l.name}" is declared twice`),n.set(l.name,l),l.name!==ie&&l.owns.length===0&&r.push(`lane "${l.name}" has no owns: clause (only ${ie} may omit it)`);let a=new Set;for(let l of t)for(let s=l.firstStep;s<=l.lastStep;s+=1)a.add(s);let i=e.steps.findIndex((l,s)=>!a.has(s+1));i!==-1&&r.push(`step ${i+1} is outside every lane \u2014 every step in a laned spec sits under a ### Lane: heading`);for(let l of t)for(let s of l.after)s===ie?r.push(`lane "${l.name}" after: ${ie} is not allowed \u2014 ${ie} runs last`):n.has(s)||r.push(`lane "${l.name}" after: names unknown lane "${s}"`);let m=new Map,d=(l,s)=>{if(m.get(l)!=="done"){if(m.get(l)==="open"){let c=s.slice(s.indexOf(l)).concat(l);r.push(`lane "${l}" is on an after: cycle: ${c.map(v=>`"${v}"`).join(" \u2192 ")}`);return}m.set(l,"open");for(let c of(n.get(l)||{after:[]}).after)n.has(c)&&d(c,s.concat(l));m.set(l,"done")}};for(let l of t)d(l.name,[]);for(let l of e.files||[]){let s=t.filter(c=>c.owns.some(v=>Ce(l.path,v))).map(c=>`"${c.name}"`);s.length>1&&r.push(`${l.path} is owned by lanes ${s.join(" and ")} \u2014 one file, one owner`)}for(let l of t)for(let s of l.owns){let c=Ot(s);for(let v of t)if(v!==l)for(let g of v.owns){let C=c===""?[""]:[c,c.replace(/\/$/,"")];(c===""||C.some(P=>Ce(P,g)))&&r.push(`lane "${l.name}" owns: ${s} nests inside lane "${v.name}" owns: ${g}`)}}if(e.files)for(let l of t)for(let s of l.owns)e.files.some(c=>Ce(c.path,s))||o.push(`lane "${l.name}" owns: ${s} matches no ## Files path`);return{errors:r,warnings:o}}function st(e){let t=e.progress&&e.progress.steps||[];return(e.sections.lanes||[]).map(r=>({...r,steps:e.sections.steps.slice(r.firstStep-1,r.lastStep).map((o,n)=>({n:r.firstStep+n,action:o.action,why:o.why,verify:o.verify,done:!!t[r.firstStep-1+n]}))}))}function Dt(e,{specPath:t,title:r}){let o=e.steps.map(n=>`   ${n.n}. ${n.action} Why: ${n.why} Verify: ${n.verify}`).join(`
+`);return[`You are implementing lane "${e.name}" of the plan at ${t} \u2014 ${r}.`,`You own ONLY these paths: ${e.owns.join(", ")}. Do not create, edit, or delete any file outside them; if a step needs one, stop and report it.`,"",`1. git checkout -b <plan-branch>--${e.name} <plan-branch>`,"2. Implement these steps in order, exactly as written:",o,"3. After each step run its Verify command and record pass or fail.",`4. Commit on your branch after the last step. Do not push. Do not edit ${t}.`,"5. End with exactly this block:","","LANE REPORT",`lane: ${e.name}`,`branch: <plan-branch>--${e.name}`,"steps_done: <comma-separated step numbers>","verify: <N: pass|fail, one per step>","files_changed: <paths>","blocked: <none | what and why>"].join(`
+`)}function Ft(e){return`          <dl class="report-list">
+${e.map(r=>`            <dt>${k(r.item)}</dt>
+            <dd>${k(r.reason)}</dd>`).join(`
+`)}
+          </dl>`}var ot={status:["todo","in-progress","completed"],type:["feature","fix","refactor","docs","chore"],effort:["low","medium","high"],workflow:["auto","always","never","true","false"]};function pe(e,t,r){let o=e[t];if(o===void 0)return r;let n=o.replace(/\s+#.*$/,"").trim();if(!ot[t].includes(n)){let a=n===""?"(empty)":o;throw new B(`${t}: ${a} \u2014 expected one of ${ot[t].join(", ")}`)}return n}function Ae({metadata:e={},sections:t,progress:r,nextSteps:o,previews:n},{fileName:a,planPath:i,mdPath:m,today:d,repo:l}={}){let s=e,c=t,v=r&&r.steps||[],g=r&&r.criteria||[],C=r&&r.report||[],w=pe(s,"status","todo"),P=pe(s,"type","feature"),$=s.created||d||new Date().toISOString().slice(0,10),Z=s.repo||l||"repo",U=a||"plan.html",A=i||U,K=new Set((c.files||[]).map(p=>p.path)).size,F=pe(s,"effort",null)||Lt(c.steps.length,K),O=F[0].toUpperCase()+F.slice(1),I=m||(/\.html$/i.test(A)?A.replace(/\.html$/i,".md"):`${A}.md`),V=s.prototype||"",se=V?ye.relative(ye.dirname(A.replace(/\\/g,"/")),V.replace(/\\/g,"/"))||D(V):"",Q=(s.issue||"").trim(),H=/^https?:\/\//i.test(Q)?Q:"";Q&&!H&&console.warn(`  ! ${D(A)}: ignoring non-http(s) issue: ${Q}`);let X=(H.match(/(\d+)\/?$/)||[,""])[1],ee=X?`Issue #${X}`:"Tracking issue",G=(s.design||"").trim(),_=/^https?:\/\//i.test(G)?G:"";G&&!_&&console.warn(`  ! ${D(A)}: ignoring non-http(s) design: ${G}`);let te=(s["artifact-url"]||"").trim(),Y="";try{let p=new URL(te);/^https?:$/i.test(p.protocol)&&p.host&&(Y=p.href)}catch{}te&&!Y&&console.warn(`  ! ${D(A)}: ignoring non-http(s) artifact-url: ${te}`);let de=Y?` This plan is published at ${Y} \u2014 after re-rendering, republish it to that same URL so the shared page matches the spec.`:"",re=`Verify against the plan's Tests, Verification, and Acceptance Criteria before reporting done. If everything passed, mark completion in ${I} \u2014 tick each step's [x] marker and each criterion's - [x], set status: completed \u2014 and re-render the HTML from the spec. If any check failed, leave status: in-progress and say which, with the command you ran and what it printed.${de}`,le=new Set((c.files||[]).map(p=>p.path.includes("/")?p.path.split("/")[0]:"")).size,u=pe(s,"workflow","auto"),h=st({sections:c,progress:r}),{errors:y,warnings:z}=Nt(c);if(y.length>0)throw new B(y.join("; "));for(let p of z)console.warn(`  ! ${D(A)}: ${p}`);let x=u==="always"||u==="true",L=h.length===0?x||u==="auto"&&K>=4&&le>=2:x||u==="auto"&&h.length>=2,E=[...c.objective.matchAll(/\bdone when\b[*_]*(:?)[*_]*\s*/gi)].filter(p=>{let b=c.objective.slice(0,p.index);return p[1]||/(^|[.!?])[*_\s]*$/.test(b)}),T=E.map((p,b)=>c.objective.slice(p.index+p[0].length,E[b+1]?.index).replace(E[b+1]?/[*_\s]+$/:/\s+$/,"").replace(/\s+/g," ").replace(/[.!?]+$/,"").trim()).filter(p=>/[\p{L}\p{N}]/u.test(p)).pop(),q=T||c.title,N=T?` Done when: ${q}.`:"",M=`Read and implement all steps in the plan at ${I} \u2014 ${c.title}.${N} ${re}`,Ie=`/goal ${q}. The plan at ${I} describes one approach \u2014 use it as reference, but optimize for the outcome.${L?" Fan out across parallel subagents where that serves the outcome.":""} ${re} This goal is met in any of three end states: every check passed and the plan is marked completed; or the only checks left are blocked on something the user must do (a permission, a decision, an external system, a failure that predates this plan), the plan stays in-progress, and each blocker is named; or a check has failed three fix attempts in a row, the plan stays in-progress, and the failure and what was tried are named.`,Ee=L?`Run a workflow to implement the plan at ${I} \u2014 ${c.title}.${N} Brief subagents with the plan file at ${I}. Reserve a final verification phase for the lead agent, not a subagent. ${re}`:"",S=[];S.push(He(k(c.objective),s.glance?_e(k(s.glance)):"")),S.push("",qe(f(M))),S.push("",We({goal:f(Ie),workflow:f(Ee),file:f(U),path:f(A),md:f(I),briefs:h.filter(p=>p.name!==ie).map(p=>({name:f(p.name),text:f(Dt(p,{specPath:I,title:c.title}))}))}));let Te=c.criteria.filter((p,b)=>!!g[b]).length;S.push("",Ze(Te,c.criteria.length)),c.context&&S.push("",j("context",be(c.context))),c.decisions&&S.push("",j("decisions",Xe(c.decisions.map(k)))),c.files&&S.push("",j("files",Ge(f(Z),Mt(c.files)))),h.length>0&&S.push("",j("lanes",Qe(h.map(p=>({name:f(p.name),owns:p.owns.map(f),after:p.after.map(f),range:p.firstStep===p.lastStep?`step ${p.firstStep}`:`steps ${p.firstStep}\u2013${p.lastStep}`})))));let dt=p=>{let b=h.find(me=>p>=me.firstStep&&p<=me.lastStep);return b?f(b.name):""},je=p=>f(p.replace(/`|\*/g,"")),Pe=n?n.items:[],mt=p=>Pe.map((b,me)=>({id:`preview-${me+1}`,label:je(b.label),tagged:b.steps.includes(p)})).filter(b=>b.tagged),ht=c.steps.map((p,b)=>Ye(b+1,{action:k(p.action),why:k(p.why),verify:k(p.verify),done:!!v[b],lane:dt(b+1),previews:mt(b+1)}));if(S.push("",j("steps",Bt(ht,c.phases))),n&&S.push("",j("previews",Ke(Pe.map((p,b)=>({id:`preview-${b+1}`,steps:p.steps.join(","),label:k(p.label),title:je(p.label),desc:p.desc?k(p.desc):"",src:`data:text/html;charset=utf-8,${encodeURIComponent(p.html)}`}))))),c.tests&&S.push("",j("tests",Rt(c.tests))),S.push("",j("criteria",et(c.criteria.map((p,b)=>({text:k(p),done:!!g[b]}))))),S.push("",j("verification",be(c.verification))),S.push("",j("completion",tt({allStepsDone:c.steps.length>0&&c.steps.every((p,b)=>!!v[b]),allCriteriaDone:c.criteria.length>0&&Te===c.criteria.length,statusCompleted:w==="completed",reportHtml:C.length>0?Ft(C):""}))),o){let p=[];o.prose&&p.push(be(o.prose)),o.items.length>0&&p.push(Ue(o.items.map(b=>({summary:k(b.summary),desc:b.desc?k(b.desc):"",prompt:b.prompt?f(b.prompt):""})))),S.push("",j("next-steps",p.join(`
+`)))}S.push("",rt({created:f($),repo:f(Z)}));let ut=Se.map(p=>p.id).filter(p=>p==="context"?!!c.context:p==="decisions"?!!c.decisions:p==="files"?!!c.files:p==="lanes"?h.length>0:p==="tests"?!!c.tests:p==="next-steps"?!!o:p==="previews"?!!n:!0);return nt({status:f(w),effort:f(F),title:f(c.title),meta:De({status:f(w),effort:f(F),type:f(P),created:f($),repo:f(Z),file:f(U),path:f(A),md:f(I),implement:f(M),goal:f(Ie),workflow:f(Ee),prototype:V?f(V):"",issue:H?f(H):"",design:_?f(_):"",lanes:h.length>0?f(JSON.stringify(h)):""}),headerHtml:Fe({title:f(c.title),status:f(w),effortLabel:f(O),created:f($),repo:f(Z),type:f(P),prototypeHref:se?f(se):"",issueHref:H?f(H):"",issueLabel:f(ee),designHref:_?f(_):""}),navHtml:Ve(ut,c.steps.map((p,b)=>({action:k(p.action),done:!!v[b]}))),mainHtml:S.join(`
+`)})}var at=["html","steps","criteria"],it=40,Vt=10;function Ht(e,t){let r=e.split(`
+`),o=t.split(`
+`);for(let n=0;n<Math.max(r.length,o.length);n+=1){if(r[n]===o[n])continue;let a=r[n]===void 0?"":r[n],i=o[n]===void 0?"":o[n],m=0;for(;m<a.length&&m<i.length&&a[m]===i[m];)m+=1;let d=Math.max(0,m-Vt),l=s=>{if(s==="")return"(no line \u2014 file ends here)";let c=d>0?"\u2026":"",v=s.length>d+it?"\u2026":"";return`${c}${s.slice(d,d+it)}${v}`};return{line:n+1,column:m+1,onDisk:l(a),rendered:l(i)}}return null}function _t(e){let t=pe(e.metadata||{},"status","todo");if(t!=="completed"){let d=`status: ${t} \u2014 consistency is asserted only for completed`;return{steps:{state:"SKIP",detail:d},criteria:{state:"SKIP",detail:d}}}let r=e.sections&&e.sections.steps||[],o=e.sections&&e.sections.criteria||[],n=e.progress&&e.progress.steps||[],a=e.progress&&e.progress.criteria||[],i=r.findIndex((d,l)=>!n[l]),m=o.findIndex((d,l)=>!a[l]);return{steps:i===-1?{state:"PASS",detail:`${r.length}/${r.length} steps marked [x]`}:{state:"FAIL",detail:`step ${i+1} is not marked [x]: "${r[i].action}"`},criteria:m===-1?{state:"PASS",detail:`${o.length}/${o.length} criteria marked - [x]`}:{state:"FAIL",detail:`criterion ${m+1} is not marked - [x]: "${o[m]}"`}}}function qt(e,t,r){let o;try{o=ue(t,"utf8")}catch{return{state:"FAIL",detail:`${t} does not exist \u2014 run: node "${R[1]}" "${e}" -o "${t}"`}}let n=Ht(o,r);return n===null?{state:"PASS",detail:`${t} matches a fresh render`}:{state:"FAIL",detail:`${t} is stale \u2014 first difference at line ${n.line}, column ${n.column}`,lines:[`on disk:  ${n.onDisk}`,`rendered: ${n.rendered}`]}}function Wt({specPath:e,outPath:t,parsed:r,rendered:o,log:n=console.log}){let a={html:qt(e,t,o),..._t(r)};n(`build-plan-html.mjs --check ${e}`);for(let d of at){let l=a[d];n(`  ${d.padEnd(8)} ${l.state}  ${l.detail}`);for(let s of l.lines||[])n(`             ${s}`)}let i=d=>at.filter(l=>a[l].state===d).length,m=i("FAIL");return n(`check: ${m===0?"PASS":"FAIL"} (${i("PASS")} passed, ${i("SKIP")} skipped, ${m} failed)`),m>0&&n("Fix the spec and re-render. Never hand-edit the HTML."),m===0?0:1}function Zt(){try{let e=Le("git",["config","--get","remote.origin.url"],{stdio:["ignore","pipe","ignore"]}).toString().trim();if(e)return e.replace(/\/+$/,"").split("/").pop().replace(/\.git$/,"")}catch{}return D(process.cwd())}function Ut(){let e=R.slice(2),t=null,r=null,o=!1,n=!1;for(let g=0;g<e.length;g+=1)if(e[g]==="-o"||e[g]==="--output")r=e[g+1],g+=1;else if(e[g]==="--check")o=!0;else if(e[g]==="--lanes")n=!0;else if(!t)t=e[g];else{t=null;break}(!t||r!==null&&!r)&&(console.error("Usage: node scripts/build-plan-html.mjs <spec.md> [-o <plan.html>] [--check] [--lanes]"),process.exit(2)),r||(r=t.replace(/\.md$/,"")+".html"),ce(r)===ce(t)&&(console.error("build-plan-html: output path must differ from the input spec"),process.exit(2));let a;try{a=ue(t,"utf8")}catch(g){console.error(`build-plan-html: cannot read ${t}: ${g.message}`),process.exit(1)}let i;try{i=ge(a)}catch(g){throw g instanceof B&&(console.error(`build-plan-html: ${t} is not a valid plan spec: ${g.message}`),console.error('A spec needs "# Plan: <title>" plus ## Objective, ## Steps (numbered, with Why:/Verify:), ## Acceptance Criteria, and ## Verification.'),process.exit(1)),g}let m=i.metadata.created||null;if(!m)try{let g=ue(r,"utf8").match(/<meta name="plan-created" content="([^"]+)">/);g&&(m=g[1])}catch{}let d=fe(process.cwd(),ce(t)),l=fe(process.cwd(),ce(r)),s=l===".."||/^\.\.[/\\]/.test(l),c=i.metadata.path||(s?d.replace(/\.md$/i,".html"):l),v;try{v=Ae(i,{fileName:D(r),planPath:c,mdPath:d,repo:Zt(),today:m||void 0})}catch(g){throw g instanceof B&&(console.error(`build-plan-html: ${t} has invalid frontmatter or lanes \u2014 ${g.message}`),process.exit(1)),g}n&&(console.log(JSON.stringify(st(i),null,2)),process.exit(0)),o&&process.exit(Wt({specPath:t,outPath:r,parsed:i,rendered:v})),Me(we(r),{recursive:!0}),ze(r,v),console.log(`build-plan-html: wrote ${r} (${v.length} bytes)`)}var Gt=(()=>{try{return R[1]?Be(Re(R[1])).href:null}catch{return null}})();Gt===Yt.url&&Ut();function Jt(e){return String(e).replace(/\\/g,"/").split("/").filter(Boolean).pop()||"plan.html"}function pt(e){let t=ge(e),r=t.metadata.path||"plan.html";return Ae(t,{fileName:Jt(r),planPath:r})}function lt(e){document.title="Plan could not be rendered",document.body.innerHTML=`<main style="font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:48px auto;padding:0 16px"><h1>Plan could not be rendered</h1><p>The plan's Markdown is not a valid plan spec:</p><pre id="plan-error" style="white-space:pre-wrap"></pre></main>`,document.getElementById("plan-error").textContent=e}async function Kt(){let e=document.getElementById("plan-spec");if(e){let r=JSON.parse(e.textContent||"null");if(typeof r=="string")return r}let t=await fetch("plan.md",{cache:"no-store"});if(!t.ok)throw new Error(`No inline plan and plan.md could not be loaded (HTTP ${t.status}).`);return t.text()}async function ct(){let e;try{e=await Kt()}catch(r){lt(r instanceof Error?r.message:String(r));return}let t;try{t=pt(e)}catch(r){lt(r instanceof B||r instanceof Error?r.message:String(r));return}Qt(t)}function Qt(e){let t=new DOMParser().parseFromString(e,"text/html"),r=o=>{if(o.nodeName!=="SCRIPT"){for(let a of o.querySelectorAll?.("script")??[])r(a);return o}let n=document.createElement("script");for(let{name:a,value:i}of o.attributes)n.setAttribute(a,i);return n.textContent=o.textContent,o.replaceWith?.(n),n};for(let{name:o,value:n}of t.documentElement.attributes)o!=="data-theme"&&document.documentElement.setAttribute(o,n);for(let o of document.querySelectorAll("[data-plan-template]"))o.remove();for(let o of[...t.head.childNodes])document.head.appendChild(document.adoptNode(o)),o.nodeName==="SCRIPT"&&r(o);for(let{name:o,value:n}of t.body.attributes)document.body.setAttribute(o,n);document.body.replaceChildren();for(let o of[...t.body.childNodes]){let n=document.adoptNode(o);if(n.nodeName==="SCRIPT")document.body.appendChild(r(n));else{let a=n.querySelectorAll?[...n.querySelectorAll("script")]:[];if(a.length===0){document.body.appendChild(n);continue}document.body.appendChild(n);for(let i of a)r(i)}}}typeof window<"u"&&(window.PlanRenderer={renderPlan:pt},document.readyState==="loading"?document.addEventListener("DOMContentLoaded",()=>{ct()}):ct());})();
+</script>
+</body>
+</html>

@@ -1,12 +1,13 @@
 # DevRelay marketplace
 
-Version 0.2.1 — fixes plugin installation metadata and rejects duplicate YAML keys.
+Version 0.3.0 — adds Implementation Plan, which writes goal-driven plans as Markdown and delivers them as self-rendering pages, as a Claude artifact where available.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
-DevRelay contains three independent, portable agent skills:
+DevRelay contains four independent, portable agent skills:
 
 - **Implementation Brief**: write a short, approval-gated development brief.
+- **Implementation Plan**: write a goal-driven plan as Markdown and deliver it as a page that renders itself, with no build step.
 - **Live Verification**: verify real runtime behavior and persisted outcomes.
 - **Repository Security**: read-only GitHub security audit, scoped change preview, explicit approval, and independent verification.
 
@@ -14,11 +15,12 @@ The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is 
 
 ## Plugin and slash commands
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing three independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
 | [Implementation Brief](plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
+| [Implementation Plan](plugins/devrelay/skills/implementation-plan/SKILL.md) | `/devrelay:implementation-plan` | Write a goal-driven implementation plan and publish it as a page. Plans only; does not implement. |
 | [Live Verification](plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
 
@@ -26,6 +28,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing three i
 
 ```text
 /devrelay:implementation-brief Scope a React dialog accessibility fix and wait for approval.
+/devrelay:implementation-plan Plan a dark-mode toggle that survives reloads; publish the plan, do not implement.
 /devrelay:live-verification Verify the dialog fix in an isolated browser; report evidence, do not merge.
 /devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
 ```
@@ -45,6 +48,12 @@ Once the skills are available in your agent, ask in plain language. Select the i
 > Use Implementation Brief to scope a keyboard accessibility fix for the React dialog. Preserve its public API, require focus restoration and Escape-key tests, and wait for my approval.
 
 Expected: a concise brief with goal, scope, constraints, acceptance criteria, delivery, and an approval request. No implementation starts yet.
+
+### Implementation Plan — for larger work
+
+> Use Implementation Plan to plan a dark-mode toggle that survives reloads. Publish the plan and stop before implementing.
+
+Expected: a Markdown plan with an outcome-based objective, steps with why and verify notes, falsifiable acceptance criteria and an end-to-end check, plus a rendered page (a Claude artifact where available, otherwise a single HTML file).
 
 ### Live Verification — before merging
 

@@ -30,7 +30,7 @@ Create a compact development brief that communicates the outcome, boundaries, an
 
 **Approval:** Awaiting approval. Ask: "Approve this brief for implementation, or request changes?"
 
-For a simple change, combine headings or omit empty constraints/delivery details; always retain the goal, scope, testable acceptance criteria, and approval gate. If a larger, high-risk, or multi-system request cannot be safely scoped this way, identify the specific risk and ask whether a deeper plan is needed; do not turn every task into a full plan.
+For a simple change, combine headings or omit empty constraints/delivery details; always retain the goal, scope, testable acceptance criteria, and approval gate. If a larger, high-risk, or multi-system request cannot be safely scoped this way, identify the specific risk and ask whether a deeper plan is needed (the Implementation Plan skill writes one); do not turn every task into a full plan.
 
 ## Example
 

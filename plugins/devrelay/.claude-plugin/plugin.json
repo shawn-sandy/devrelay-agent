@@ -1,7 +1,7 @@
 {
   "name": "devrelay",
-  "version": "0.2.1",
-  "description": "Approval-gated implementation briefs, evidence-based live verification, and repository security audits.",
+  "version": "0.3.0",
+  "description": "Approval-gated implementation briefs, goal-driven implementation plans, evidence-based live verification, and repository security audits.",
   "author": {
     "name": "Shawn Sandy"
   },
@@ -10,6 +10,7 @@
     "testing",
     "verification",
     "briefs",
+    "plans",
     "security"
   ]
 }
