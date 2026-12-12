@@ -3,6 +3,8 @@ import json
 import re
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -30,6 +32,19 @@ def validate(root):
         require(bool(re.search(r"^name: " + re.escape(name) + r"$", match[1], re.M)), f"{name}: name mismatch")
         require(bool(re.search(r"^description: \S", match[1], re.M)), f"{name}: missing description")
         meta = (file.parent / "agents/openai.yaml").read_text(encoding="utf-8")
+        try:
+            metadata = yaml.safe_load(meta)
+        except yaml.YAMLError as error:
+            raise ValueError(f"{name}: invalid agents/openai.yaml") from error
+        require(isinstance(metadata, dict), f"{name}: metadata must be a mapping")
+        if "policy" in metadata:
+            policy = metadata["policy"]
+            require(isinstance(policy, dict), f"{name}: policy must be a mapping")
+            require(set(policy) <= {"allow_implicit_invocation"},
+                    f"{name}: policy may contain only allow_implicit_invocation")
+            if "allow_implicit_invocation" in policy:
+                require(type(policy["allow_implicit_invocation"]) is bool,
+                        f"{name}: policy.allow_implicit_invocation must be a boolean")
         for key in ("icon_small", "icon_large"):
             icon = re.search(r"^\s+" + key + r": (.+?)$", meta, re.M)
             require(icon is not None, f"{name}: missing {key}")
