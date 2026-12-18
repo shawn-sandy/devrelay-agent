@@ -12,7 +12,8 @@ Create a compact development brief that communicates the outcome, boundaries, an
 1. Understand the request. Inspect relevant existing code, documentation, or prior decisions only as needed and when authorized. Separate verified facts from assumptions. Ask a concise question only if ambiguity materially affects scope or acceptance; otherwise state a reasonable assumption.
 2. Write the brief using the format below. Aim for one screen or approximately 150–350 words; shorter is better when the task is simple. Do not write a full implementation plan, detailed architecture, speculative file list, code, or step-by-step schedule.
 3. Present the brief for explicit approval. Do not implement, create files in the target project, commit, open a PR, deploy, or make external changes before approval. Read-only discovery is allowed. If the user requests revisions, revise the brief and request approval again.
-4. After approval, if asked to implement, use the approved brief as the working contract. Implement within scope, test against the acceptance criteria, and report evidence and limitations. Approval to implement does not automatically authorize a merge, release, production deployment, or other separate irreversible action. Follow the host's permissions. Pause for approval if a material scope change is needed.
+4. Once approved, save the final brief as a markdown record (see Record). Save only the approved version, never drafts or rejected revisions.
+5. After approval, if asked to implement, use the approved brief as the working contract. Implement within scope, test against the acceptance criteria, and report evidence and limitations. Approval to implement does not automatically authorize a merge, release, production deployment, or other separate irreversible action. Follow the host's permissions. Pause for approval if a material scope change is needed.
 
 ## Brief format
 
@@ -31,6 +32,16 @@ Create a compact development brief that communicates the outcome, boundaries, an
 **Approval:** Awaiting approval. Ask: "Approve this brief for implementation, or request changes?"
 
 For a simple change, combine headings or omit empty constraints/delivery details; always retain the goal, scope, testable acceptance criteria, and approval gate. If a larger, high-risk, or multi-system request cannot be safely scoped this way, identify the specific risk and ask whether a deeper plan is needed; do not turn every task into a full plan.
+
+## Record
+
+Save each approved brief as one markdown file. Use the same location rule as Build Task, so all DevRelay records end up in one place:
+
+1. If the host has a plans folder configured for this project (for example `plansDirectory` in Claude Code's project settings), save there.
+2. Otherwise save in `docs/devrelay/` at the repository root, creating it if needed.
+3. If the host cannot write files, say so and leave the brief in the conversation.
+
+Name the file `YYYY-MM-DD-<task-slug>-brief.md`; never overwrite an existing record. Saving the record does not commit it. Skip the record only if the developer says not to keep one.
 
 ## Example
 

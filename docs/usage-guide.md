@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.2.1 provides three independent agent skills for scoping, verification, and GitHub repository security. This guide also covers Build Team, a fourth skill that is not yet released; see the changelog's Unreleased section. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.2.1 provides three independent agent skills for scoping, verification, and GitHub repository security. This guide also covers Build Team and Build Task, which are not yet released; see the changelog's Unreleased section. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -13,7 +13,7 @@ Claude Code marketplace installation commands are in the README. In ChatGPT, use
 
 ## Plugin and command reference
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing five independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -21,6 +21,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four in
 | [Live Verification](../plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](../plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
 | [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Not for small jobs. |
+| [Build Task](../plugins/devrelay/skills/build-task/SKILL.md) | `/devrelay:build-task` | Build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -29,6 +30,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four in
 /devrelay:live-verification Verify the dialog fix in an isolated browser; report evidence, do not merge.
 /devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
 /devrelay:build-team Build out the full dashboard from docs/prototypes/dashboard.html; ask before building.
+/devrelay:build-task Add an empty state to the projects list; show me the spec before building.
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
@@ -45,7 +47,7 @@ Use this before coding when a concise agreement on scope is enough.
 
 > Write an implementation brief to align first-time guest counts across the dashboard and export. Preserve existing reporting windows and require cross-year regression tests. Do not implement yet.
 
-**Expected result:** a short goal, scope, constraints, acceptance criteria, delivery, and an explicit approval question. The brief is not a full technical specification. After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
+**Expected result:** a short goal, scope, constraints, acceptance criteria, delivery, and an explicit approval question. The brief is not a full technical specification. Once approved, the final brief is saved as a markdown record (see [Records](../README.md#records)). After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
 
 ## Live Verification
 
@@ -96,6 +98,16 @@ Use this when a large build with a prototype (a full dashboard, a home page, a m
 > Use Build Team to build out the whole dashboard from docs/prototypes/impact-dashboard.html into this repository. Follow the repo's conventions, recommend parallel or sequential building, and wait for my approval of the spec.
 
 Expected: one question covering the build strategy, open decisions, and any conventions it could not find; then a spec for approval. No part is built before approval, and nothing is committed without a separate request.
+
+## Build Task
+
+Use this for one small, one-off task: a component, a fix, a small feature. It keeps Build Team's rules (follow the repo's conventions, ask before building, record out-of-scope needs as follow-ups) without splitting the work or asking about strategy. For multi-part builds, use Build Team.
+
+**Example: small component change**
+
+> Use Build Task to add an empty state to the projects list. Follow the repo's conventions and show me the spec before building.
+
+Expected: at most one short round of questions, then a spec of a few lines (task, files, conventions, checks, follow-ups) for approval. After approval it builds in one pass, runs the checks, and saves a markdown record (see [Records](../README.md#records)). Nothing is committed without a separate request.
 
 ## End-to-end workflow
 

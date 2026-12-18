@@ -1,0 +1,9 @@
+interface:
+  display_name: Build Task
+  short_description: Build one small task from a short approved spec
+  default_prompt: Use $build-task to build this small task in my repository from
+    a short spec I approve first.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true
