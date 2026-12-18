@@ -13,6 +13,15 @@ DevRelay contains four independent, portable agent skills:
 
 The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is at `plugins/devrelay`; each skill has its own `SKILL.md`. Use the skills together or independently. No external tool is required by the manifests; live testing depends on the authorized capabilities of the host.
 
+## About the name
+
+The project is called **DevRelay agent skills**.
+
+- **DevRelay**: each skill hands work cleanly to the next stage, like a relay. A brief is handed to a build, a spec to a build team, and finished work to verification.
+- **Agent skills**: these are portable instructions for coding agents such as Claude Code and ChatGPT or Codex. "Skills" on its own is too vague, so we always say "agent skills".
+- **The repository keeps the name `devrelay-agent`**, so existing marketplace install paths and links keep working.
+- **Skill names describe the job.** For example, `build-team` means bringing in a team for a large build. More generic names such as `code-team` and `dev-team` were considered and rejected.
+
 ## Plugin and slash commands
 
 DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:

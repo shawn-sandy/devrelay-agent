@@ -1,6 +1,6 @@
-# DevRelay usage guide
+# DevRelay agent skills: usage guide
 
-DevRelay v0.2.1 provides three independent agent skills for scoping, verification, and GitHub repository security. This guide also covers Build Team, a fourth skill that is not yet released; see the changelog's Unreleased section. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.2.1 provides three independent agent skills for scoping, verification, and GitHub repository security. This guide also covers Build Team, a fourth skill that is not yet released; see the changelog's Unreleased section. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
