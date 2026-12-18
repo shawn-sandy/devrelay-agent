@@ -1,8 +1,8 @@
 interface:
   display_name: Build Team
-  short_description: Split a large prototyped build across parallel workers
-  default_prompt: Use $build-team to build this prototype into my repository with
-    a team of parallel workers.
+  short_description: Split a large prototyped build into parts from one contract
+  default_prompt: Use $build-team to build this prototype into my repository, in
+    parts from one shared contract.
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
 policy:

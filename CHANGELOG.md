@@ -6,7 +6,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
-- Build Team, a portable skill for large prototyped builds (a full dashboard, page or multi-part feature). It splits the work across parallel workers and produces code that follows the target repository's conventions. It records conventions from the repository (or asks when none are found), recommends parallel or sequential building, writes one shared contract for approval, builds each part from the contract and its own prototype excerpt, and runs one completion check with bounded retries.
+- Build Team, a portable skill for large prototyped builds (a full dashboard, page or multi-part feature). It splits the work into parts built from one shared contract, in parallel or one at a time, and produces code that follows the target repository's conventions. It records conventions from the repository (or asks when none are found), recommends parallel or sequential building, adds expert quality requirements without widening the prototype's scope, writes one shared contract with named pass/fail checks for approval before any code, builds each part from the contract and its own prototype excerpt, and runs one completion check with bounded retries.
 - Marketplace validation and tests updated for the fourth skill.
 
 ### Verification and limitations

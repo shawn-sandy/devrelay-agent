@@ -8,22 +8,23 @@ Keep it short. For each slot record:
 
 - Slot id and the file it lives in.
 - Props type name (from the shared types file).
-- States it must render.
+- States it must render, and its quality requirements.
+- Path of its prototype excerpt.
 - Components, design tokens, and conventions it must use, with the source of each convention.
 
-Add the locked decisions and the developer's answers about conventions at the top.
+Add the locked decisions, the developer's answers about conventions, and the checks with their pass conditions at the top.
 
 ## Handoff note for each part
 
 ```
 Build the <slot-id> part.
-Read: the contract, the shared types, the shared figures module, excerpts/<slot-id>.html, and these components: <list>.
+Read: the contract, the shared types, the shared figures module, <excerpt path from the contract>, and these components: <list>.
 Write: <component path> and its tests or stories.
 Follow the conventions listed in the contract.
 Props: <PropsType>. Leave shared files alone; if the contract is wrong, stop and say why.
-States: <list>.
+States and quality requirements: <list>.
 Budget: <time and tokens>; <finish quickly | use what is available>.
-Done when the type checks, linters, and this part's tests pass.
+Done when this part passes the contract's checks.
 Report in ten lines or fewer: files written, states covered, anything not done.
 ```
 

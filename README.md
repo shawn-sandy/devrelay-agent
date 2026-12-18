@@ -9,7 +9,7 @@ DevRelay contains four independent, portable agent skills:
 - **Implementation Brief**: write a short, approval-gated development brief.
 - **Live Verification**: verify real runtime behavior and persisted outcomes.
 - **Repository Security**: read-only GitHub security audit, scoped change preview, explicit approval, and independent verification.
-- **Build Team**: split a large prototyped build (a full dashboard or page) across parallel workers from one shared contract, following the repo's own conventions.
+- **Build Team**: split a large prototyped build (a full dashboard or page) into parts built from one shared contract, in parallel or one at a time, following the repo's own conventions.
 
 The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is at `plugins/devrelay`; each skill has its own `SKILL.md`. Use the skills together or independently. No external tool is required by the manifests; live testing depends on the authorized capabilities of the host.
 
@@ -22,7 +22,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four in
 | [Implementation Brief](plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
 | [Live Verification](plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
-| [Build Team](plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build across parallel workers from one shared contract, following the repo's conventions. Not for small jobs. |
+| [Build Team](plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared contract, in parallel or one at a time, following the repo's conventions. Not for small jobs. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 

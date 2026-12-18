@@ -1,11 +1,11 @@
 ---
 name: build-team
-description: Split a large, prototyped UI build (a full dashboard, home page or multi-panel feature) across a team of parallel workers from one shared contract, following the repo's own conventions. Use for "build out this whole dashboard", "send this to the build team" or "build this in parallel". Not for single components or small fixes.
+description: Split a large, prototyped UI build (a full dashboard, home page or multi-panel feature) into parts built from one shared contract, in parallel or one at a time, following the repo's own conventions. Use for "build out this whole dashboard", "send this to the build team" or "build this in parallel". Not for single components or small fixes.
 ---
 
 # Build Team
 
-Split a large build that already has a prototype across a team of workers, and turn it into production code in the target repository. The prototype decides **what** gets built; the repository's own conventions decide **how** it is written. Work with any coding agent or human developer; do not assume a particular model, host, IDE, or tool.
+Split a large build that already has a prototype into parts, build them in parallel or one at a time, and turn them into production code in the target repository. The prototype decides **what** gets built; the repository's own conventions decide **how** it is written. Work with any coding agent or human developer; do not assume a particular model, host, IDE, or tool.
 
 ## When to use
 
@@ -17,8 +17,9 @@ A multi-part UI (a dashboard, a settings page, a multi-panel screen) is cheapest
 
 ## Done when
 
-- Every region of the prototype exists in the repository as code that follows the recorded conventions.
-- The page builds, its type checks and linters pass, and its tests pass, including tests for the states the prototype shows (empty, missing data, no access, and so on).
+- Every region of the prototype exists in the repository as code that follows the recorded conventions, and nothing the prototype does not show was added.
+- Every quality requirement in the contract is met.
+- Every check named in the contract passes against its stated pass condition.
 - The developer approved the strategy, the open decisions, and the contract before any building started.
 - Nothing was committed, pushed, merged, or deployed without the developer's separate say-so.
 
@@ -30,17 +31,23 @@ Use your judgment about everything below except the order of the approval points
 
 Find the repository's conventions in the same pass: agent instruction files (for example AGENTS.md or CLAUDE.md), contributing and design documents, lint and format configuration, the component library and design tokens, the styling approach, type strictness, and test and story patterns. Record where each convention came from.
 
+Then ask what a senior frontend engineer would cover that the prototype does not show: accessibility, responsive layouts, loading, empty and error states, performance. These become quality requirements on the parts already in the prototype. Go deeper, not bigger: the prototype is the scope limit, so add no new parts, features, or deliverables.
+
+Use the repository's real data shapes and fixtures where they exist, not invented figures, and note the real commands for building, type checking, linting, testing, and stories.
+
 **Ask once, before building.** Put one combined question to the developer covering:
 
 - **Strategy.** Recommend parallel workers or building one part at a time, with a one-line reason. Parallel work pays off when there are several parts that share little beyond the contract and the host can run isolated workers; a small or tightly linked page is usually cheaper built in sequence. If the host cannot run parallel work, say so and plan to build in sequence.
 - **Open decisions** the prototype or its plan leaves unresolved, with the prototype's recommendation as the default.
 - **Missing conventions.** If you found no conventions, or the ones you found leave gaps that affect the code (styling approach, component source, type strictness, test style), ask rather than guess.
 
-**Write the contract, then get it approved.** One worker writes everything the parts share: the data and props types, one tested function per derived figure, the page shell with a named slot for each part, and a short contract file mapping each slot to its file, props, required states, and the components and conventions it must use. Save each part's own section of the prototype as a separate excerpt. See `references/handoff.md` for the handoff note and the token rules. Present the contract for approval; after approval it is frozen, and changes go back through the developer.
+**Draft the contract and get it approved.** Draft a short contract file that maps each slot to its file, props, required states, quality requirements, and the components and conventions it must use. It also names the checks the work must pass and each check's pass condition, for example: build, type checks, linters, and tests green with the repository's real commands; an accessibility scan with no serious issues; a screenshot of each part matching its prototype excerpt in layout and content. Present it for approval before writing any code. After approval the contract is frozen, and changes go back through the developer.
+
+**Write the shared code.** After approval, one worker writes everything the parts share: the data and props types, one tested function per derived figure, and the page shell with a named slot for each part. Save each part's own section of the prototype as a separate excerpt and record its path in the contract. See `references/handoff.md` for the handoff note and the token rules.
 
 **Build the parts.** Give each part only the contract, its own excerpt, and the components it names. In parallel, each worker writes only its own files on an isolated branch or workspace where the host supports one. In sequence, build the parts one at a time from the same contract.
 
-**Stitch and check once.** Wire each part into its slot, remove anything it replaces, then run the build, type checks, linters, and tests, and compare the result against the prototype. Send specific failures back to the part that owns them, up to two retries per part; report anything still failing rather than looping.
+**Stitch and check once.** Wire each part into its slot, remove anything it replaces, then run every check named in the contract against its pass condition. Send specific failures back to the part that owns them, up to two retries per part; report anything still failing rather than looping.
 
 ## Budget
 

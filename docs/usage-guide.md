@@ -1,6 +1,6 @@
 # DevRelay usage guide
 
-DevRelay v0.2.0 provides three independent agent skills for scoping, verification, and GitHub repository security. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay v0.2.1 provides three independent agent skills for scoping, verification, and GitHub repository security. This guide also covers Build Team, a fourth skill that is not yet released; see the changelog's Unreleased section. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -20,7 +20,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four in
 | [Implementation Brief](../plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
 | [Live Verification](../plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](../plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
-| [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build across parallel workers from one shared contract, following the repo's conventions. Not for small jobs. |
+| [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared contract, in parallel or one at a time, following the repo's conventions. Not for small jobs. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
