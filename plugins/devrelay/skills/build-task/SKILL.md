@@ -1,6 +1,6 @@
 ---
 name: build-task
-description: Build one small, one-off development task in a single pass from a short approved spec, following the repo's own conventions, and save a markdown record of it. Use for "build-task", "build out this task", "build this small task" or a quick fix or component. Not for multi-part builds; use build-team.
+description: Build one small, one-off development task in a single pass from a short approved spec, following the repo's own conventions, and save a markdown record of it. Use for "build-task", "build out this task", "can you build", "whip up" or "throw together" a quick fix or component, including rambling spoken requests. Not for multi-part builds; use build-team.
 ---
 
 # Build Task
@@ -27,7 +27,9 @@ Small tasks go wrong in the same ways big ones do, just faster: the agent guesse
 
 Use your judgment about everything below except that questions and approval come before any code.
 
-**Take stock.** Read the request and only the code it touches. Find the repository's conventions in the same pass: agent instruction files (for example AGENTS.md or CLAUDE.md), contributing documents, lint and format configuration, the component library and design tokens, type strictness, and test patterns. Note the real commands for building, type checking, linting, and testing.
+**Hear the request.** Requests are often spoken or typed in natural language, with filler, restarts, and mid-sentence corrections. Pull out the actual task: drop the filler, and when the developer corrects themselves, the last version wins. Do not ask them to rephrase; work from what they meant.
+
+**Take stock.** Read the code the task touches. Find the repository's conventions in the same pass: agent instruction files (for example AGENTS.md or CLAUDE.md), contributing documents, lint and format configuration, the component library and design tokens, type strictness, and test patterns. Note the real commands for building, type checking, linting, and testing, and run them once before building to see where the repository already stands. A check that already fails is recorded as the baseline, so the spec promises only "no new failures" for it, never a pass the repository cannot reach.
 
 Ask what a senior engineer would cover that the request does not say, such as accessibility, loading, empty and error states, or edge cases, and treat these as quality requirements on the task itself. Go deeper, not bigger: add no new features or deliverables.
 
@@ -35,15 +37,16 @@ Stay inside the task. Anything it depends on that the task does not include (for
 
 **Ask once, before building.** If anything affects scope or the code (an unclear requirement, missing conventions, a decision the request leaves open), ask it all in one short round, with your recommended default for each. If nothing is unclear, skip straight to the spec. Do not ask mid-build; if a real gap appears later, stop and ask rather than guess.
 
-**Show the spec and get it approved.** Write a short spec in the conversation, a few lines, not a document:
+**Show the spec and get it approved.** Write a short spec in the conversation, a few lines, not a document. It must read well out loud as well as on screen:
 
+- **Heard:** the task in one plain line, as you understood it, so the developer can catch a mishearing before anything is built.
 - **Task:** what will be built, in one or two sentences.
 - **Files:** the files to add or change.
 - **Conventions:** the ones this task must follow, and where each came from.
-- **Checks:** the real commands and the observable behavior that must pass.
+- **Checks:** the real commands and the observable behavior that must pass, with any baseline failures noted.
 - **Follow-ups:** out-of-scope needs and what the build used in their place.
 
-Ask "Approve this spec, or request changes?" and wait. After approval the spec is fixed; changes go back through the developer.
+Ask "Approve this spec, or request changes?" and wait. Treat any clear yes, including a short spoken "yeah" or "go ahead", as approval. After approval the spec is fixed; changes go back through the developer.
 
 **Build and check once.** Build within the spec, then run its checks. Fix specific failures up to two times; report anything still failing rather than looping.
 
