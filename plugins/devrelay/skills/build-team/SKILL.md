@@ -1,6 +1,6 @@
 ---
 name: build-team
-description: Split a large, prototyped UI build (a full dashboard, home page or multi-panel feature) into parts built from one shared spec, in parallel or one at a time, following the repo's own conventions. Use for "build out this whole dashboard", "send this to the build team" or "build this in parallel". Not for single components or small fixes.
+description: Split a large, prototyped UI build (a full dashboard, home page or multi-panel feature) into parts built from one shared spec, in parallel or one at a time, following the repo's own conventions. Use for "build out this whole dashboard", "send this to the build team" or "build this in parallel". Not for single components or small fixes; use build-task for those.
 ---
 
 # Build Team
@@ -9,7 +9,7 @@ Split a large build that already has a prototype into parts, build them in paral
 
 ## When to use
 
-Use this for builds too big to do well in one pass: a full dashboard, a home page, a feature with several independent parts. A single component or a small fix is cheaper as an ordinary request; if taking stock shows the job is that small, say so and suggest doing it directly instead.
+Use this for builds too big to do well in one pass: a full dashboard, a home page, a feature with several independent parts. A single component or a small fix is cheaper as an ordinary request; if taking stock shows the job is that small, say so and suggest Build Task instead.
 
 ## Goal and why
 
