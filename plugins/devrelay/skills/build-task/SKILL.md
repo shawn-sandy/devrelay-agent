@@ -1,6 +1,6 @@
 ---
 name: build-task
-description: Build one small, one-off development task in a single pass from a short approved spec, following the repo's own conventions, and save a markdown record of it. Use for "build-task", "build this small task" or a quick fix or component. Not for multi-part builds; use build-team.
+description: Build one small, one-off development task in a single pass from a short approved spec, following the repo's own conventions, and save a markdown record of it. Use for "build-task", "build out this task", "build this small task" or a quick fix or component. Not for multi-part builds; use build-team.
 ---
 
 # Build Task
