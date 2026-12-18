@@ -20,7 +20,8 @@ A multi-part UI (a dashboard, a settings page, a multi-panel screen) is cheapest
 - Every region of the prototype exists in the repository as code that follows the recorded conventions, and nothing the prototype does not show was added.
 - Every quality requirement in the contract is met.
 - Every check named in the contract passes against its stated pass condition.
-- The developer approved the strategy, the open decisions, and the contract before any building started.
+- The developer approved the strategy, the open decisions, and the contract, with no open questions left, before any code was written.
+- No personal or sensitive details the contract rules out reach the page.
 - Nothing was committed, pushed, merged, or deployed without the developer's separate say-so.
 
 ## How to work
@@ -35,19 +36,32 @@ Then ask what a senior frontend engineer would cover that the prototype does not
 
 Use the repository's real data shapes and fixtures where they exist, not invented figures, and note the real commands for building, type checking, linting, testing, and stories.
 
+Walk every part through the readiness checklist in `references/readiness.md`: data source and definitions, states, roles, privacy, layout, controls, shared files, what done means, and what is out of scope. Anything the prototype, its plan, or the repository does not answer becomes a question. Ask before building, as a developer clears up a ticket before picking it up.
+
 **Ask once, before building.** Put one combined question to the developer covering:
 
 - **Strategy.** Recommend parallel workers or building one part at a time, with a one-line reason. Parallel work pays off when there are several parts that share little beyond the contract and the host can run isolated workers; a small or tightly linked page is usually cheaper built in sequence. If the host cannot run parallel work, say so and plan to build in sequence.
 - **Open decisions** the prototype or its plan leaves unresolved, with the prototype's recommendation as the default.
 - **Missing conventions.** If you found no conventions, or the ones you found leave gaps that affect the code (styling approach, component source, type strictness, test style), ask rather than guess.
+- **Readiness questions** from the checklist that the prototype, its plan, or the repository did not answer.
 
-**Draft the contract and get it approved.** Draft a short contract file that maps each slot to its file, props, required states, quality requirements, and the components and conventions it must use. It also names the checks the work must pass and each check's pass condition, for example: build, type checks, linters, and tests green with the repository's real commands; an accessibility scan with no serious issues; a screenshot of each part matching its prototype excerpt in layout and content. Present it for approval before writing any code. After approval the contract is frozen, and changes go back through the developer.
+**Draft the contract and get it approved.** Draft a short contract file that maps each slot to its file, props, required states, quality requirements, prototype excerpt path, and the components and conventions it must use. It also records:
 
-**Write the shared code.** After approval, one worker writes everything the parts share: the data and props types, one tested function per derived figure, and the page shell with a named slot for each part. Save each part's own section of the prototype as a separate excerpt and record its path in the contract. See `references/handoff.md` for the handoff note and the token rules.
+- **Data.** The data types and the signature of every data call, and the definition of every derived figure, so a figure means one thing everywhere. Parts build against fixtures that match these types; real queries or backend changes are their own part.
+- **Privacy.** Which personal or sensitive details must never reach the page, with a check that proves they do not.
+- **Shared files.** Who owns each shared file (global styles, routes, navigation, package dependencies, configuration). Other parts request changes there instead of editing them.
+- **Checks.** Each check, its pass condition, and whether it runs per part or on the whole page, for example: build, type checks, linters, and tests green with the repository's real commands (per part and whole page); an accessibility scan with no serious issues (whole page); each part matching its prototype excerpt in layout and content (per part).
+- **Open questions.** Anything still unanswered. The contract cannot be approved while this list has entries.
+
+Present it for approval before writing any code. After approval the contract is frozen, and changes go back through the developer.
+
+**Write the shared code.** After approval, one worker writes everything the parts share: the data and props types, one tested function per derived figure, and the page shell with a named slot for each part. Save each part's own section of the prototype at the excerpt path the contract records. See `references/handoff.md` for the handoff note and the token rules.
 
 **Build the parts.** Give each part only the contract, its own excerpt, and the components it names. In parallel, each worker writes only its own files on an isolated branch or workspace where the host supports one. In sequence, build the parts one at a time from the same contract.
 
-**Stitch and check once.** Wire each part into its slot, remove anything it replaces, then run every check named in the contract against its pass condition. Send specific failures back to the part that owns them, up to two retries per part; report anything still failing rather than looping.
+If a worker hits a gap the contract does not answer, it pauses that part and sends the question to the coordinator instead of guessing; other parts keep going. The coordinator batches these questions for the developer, records each answer in the contract as an approved change, and resumes the paused parts. Frequent mid-build questions mean the readiness pass missed something; note it in the report.
+
+**Stitch and check once.** Wire each part into its slot, remove anything it replaces, swap fixtures for the real data calls, then run every check named in the contract, per part and whole page, against its pass condition. Send specific failures back to the part that owns them, up to two retries per part; report anything still failing rather than looping.
 
 ## Budget
 
