@@ -1,0 +1,9 @@
+interface:
+  display_name: Build Team
+  short_description: Split a large prototyped build across parallel workers
+  default_prompt: Use $build-team to build this prototype into my repository with
+    a team of parallel workers.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true

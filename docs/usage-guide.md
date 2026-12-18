@@ -13,13 +13,14 @@ Claude Code marketplace installation commands are in the README. In ChatGPT, use
 
 ## Plugin and command reference
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing three independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
 | [Implementation Brief](../plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
 | [Live Verification](../plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](../plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
+| [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build across parallel workers from one shared contract, following the repo's conventions. Not for small jobs. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -27,6 +28,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing three i
 /devrelay:implementation-brief Scope a React dialog accessibility fix and wait for approval.
 /devrelay:live-verification Verify the dialog fix in an isolated browser; report evidence, do not merge.
 /devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
+/devrelay:build-team Build out the full dashboard from docs/prototypes/dashboard.html; ask before building.
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
@@ -84,6 +86,16 @@ python3 scripts/audit.py OWNER/REPO
 ```
 
 Requires Python 3 and authenticated GitHub CLI. The script accepts an explicit repository argument and performs GET requests only. Repository detection is handled by the agent, not the script. The helper reports bounded alert samples and does not retrieve raw secret-scanning alerts. Unsupported, unavailable or denied checks are unknown, not a pass. The agent uses a connector or other authorized tools for additional checks where supported. The skill does not substitute for a source-code vulnerability audit.
+
+## Build Team
+
+Use this when a large build with a prototype (a full dashboard, a home page, a multi-part feature) is ready to become production code. The prototype decides what gets built; the repository's conventions decide how. For a single component or small fix, use an ordinary request instead.
+
+**Example: dashboard from a prototype**
+
+> Use Build Team to build out the whole dashboard from docs/prototypes/impact-dashboard.html into this repository. Follow the repo's conventions, recommend parallel or sequential building, and wait for my approval of the contract.
+
+Expected: one question covering the build strategy, open decisions, and any conventions it could not find; then a contract for approval. No part is built before approval, and nothing is committed without a separate request.
 
 ## End-to-end workflow
 
