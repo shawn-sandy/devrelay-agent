@@ -1,0 +1,9 @@
+interface:
+  display_name: Build Team
+  short_description: Split a large prototyped build into parts from one spec
+  default_prompt: Use $build-team to build this prototype into my repository, in
+    parts from one shared spec.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true

@@ -4,7 +4,15 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
-No changes recorded.
+### Added
+
+- Build Team, a portable skill for large prototyped builds (a full dashboard, page or multi-part feature). It splits the work into parts built from one shared spec, in parallel or one at a time, and produces code that follows the target repository's conventions. It records conventions from the repository (or asks when none are found), recommends parallel or sequential building, walks each part through a readiness checklist and asks every open question before building, records out-of-scope dependencies as follow-ups, adds expert quality requirements without widening the prototype's scope, locks data shapes, a privacy rule, and shared-file ownership, writes one shared spec with named pass/fail checks for approval before any code, builds each part from the spec and its own prototype excerpt, and runs one completion check with bounded retries.
+- Marketplace validation and tests updated for the fourth skill.
+- The README is titled "DevRelay agent skills" and explains the naming. The repository name is unchanged.
+
+### Verification and limitations
+
+- Structural validation and automated tests only; live use on a real project has not been verified.
 
 ## [0.2.1] — 2026-12-11
 

@@ -1,26 +1,37 @@
-# DevRelay marketplace
+# DevRelay agent skills
 
 Version 0.2.1 — fixes plugin installation metadata and rejects duplicate YAML keys.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
-DevRelay contains three independent, portable agent skills:
+DevRelay contains four independent, portable agent skills:
 
 - **Implementation Brief**: write a short, approval-gated development brief.
 - **Live Verification**: verify real runtime behavior and persisted outcomes.
 - **Repository Security**: read-only GitHub security audit, scoped change preview, explicit approval, and independent verification.
+- **Build Team**: split a large prototyped build (a full dashboard or page) into parts built from one shared spec, in parallel or one at a time, following the repo's own conventions.
 
 The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is at `plugins/devrelay`; each skill has its own `SKILL.md`. Use the skills together or independently. No external tool is required by the manifests; live testing depends on the authorized capabilities of the host.
 
+## About the name
+
+The project is called **DevRelay agent skills**.
+
+- **DevRelay**: each skill hands work cleanly to the next stage, like a relay. A brief is handed to a build, a spec to a build team, and finished work to verification.
+- **Agent skills**: these are portable instructions for coding agents such as Claude Code and ChatGPT or Codex. "Skills" on its own is too vague, so we always say "agent skills".
+- **The repository keeps the name `devrelay-agent`**, so existing marketplace install paths and links keep working.
+- **Skill names describe the job.** For example, `build-team` means bringing in a team for a large build. More generic names such as `code-team` and `dev-team` were considered and rejected.
+
 ## Plugin and slash commands
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing three independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
 | [Implementation Brief](plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
 | [Live Verification](plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
+| [Build Team](plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Not for small jobs. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -28,6 +39,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing three i
 /devrelay:implementation-brief Scope a React dialog accessibility fix and wait for approval.
 /devrelay:live-verification Verify the dialog fix in an isolated browser; report evidence, do not merge.
 /devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
+/devrelay:build-team Build out the full dashboard from docs/prototypes/dashboard.html; ask before building.
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
