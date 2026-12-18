@@ -1,4 +1,4 @@
-# DevRelay marketplace
+# DevRelay agent skills
 
 Version 0.2.1 — fixes plugin installation metadata and rejects duplicate YAML keys.
 
