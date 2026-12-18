@@ -20,7 +20,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing five in
 | [Implementation Brief](../plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
 | [Live Verification](../plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](../plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
-| [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Not for small jobs. |
+| [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. For small jobs, use Build Task. |
 | [Build Task](../plugins/devrelay/skills/build-task/SKILL.md) | `/devrelay:build-task` | Build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record. |
 
 **Example commands** (enter each in an interactive Claude Code session):
@@ -91,7 +91,7 @@ Requires Python 3 and authenticated GitHub CLI. The script accepts an explicit r
 
 ## Build Team
 
-Use this when a large build with a prototype (a full dashboard, a home page, a multi-part feature) is ready to become production code. The prototype decides what gets built; the repository's conventions decide how. For a single component or small fix, use an ordinary request instead.
+Use this when a large build with a prototype (a full dashboard, a home page, a multi-part feature) is ready to become production code. The prototype decides what gets built; the repository's conventions decide how. For a single component or small fix, use Build Task instead.
 
 **Example: dashboard from a prototype**
 
