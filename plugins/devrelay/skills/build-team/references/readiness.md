@@ -10,6 +10,8 @@ Load this file while taking stock. Walk each part of the prototype through these
 - **Controls.** Which controls drive this part (date ranges, pickers, filters), and what is the default?
 - **Shared files.** Which shared files does it need to change (global styles, routes, navigation, package dependencies, configuration)?
 - **Done.** What does finished mean for this part, and which checks prove it?
-- **Out of scope.** What does the prototype show that is not part of this build (placeholders, future work, review-only notes)?
+- **Out of scope.** What does the prototype show that is not part of this build (placeholders, future work, review-only notes)? What does the page depend on that this task does not include, such as login or roles?
 
-List every unanswered item in the contract's **Open questions** section. The contract cannot be approved while that section has entries, and no part starts building with an open question.
+Ask only about what this build needs. Record work outside the task in the spec's **Follow-ups** section instead of asking about it or building it.
+
+List every unanswered item in the spec's **Open questions** section. The spec cannot be approved while that section has entries, and no part starts building with an open question.

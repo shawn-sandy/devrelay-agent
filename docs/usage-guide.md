@@ -20,7 +20,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing four in
 | [Implementation Brief](../plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
 | [Live Verification](../plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](../plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
-| [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared contract, in parallel or one at a time, following the repo's conventions. Not for small jobs. |
+| [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Not for small jobs. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -93,9 +93,9 @@ Use this when a large build with a prototype (a full dashboard, a home page, a m
 
 **Example: dashboard from a prototype**
 
-> Use Build Team to build out the whole dashboard from docs/prototypes/impact-dashboard.html into this repository. Follow the repo's conventions, recommend parallel or sequential building, and wait for my approval of the contract.
+> Use Build Team to build out the whole dashboard from docs/prototypes/impact-dashboard.html into this repository. Follow the repo's conventions, recommend parallel or sequential building, and wait for my approval of the spec.
 
-Expected: one question covering the build strategy, open decisions, and any conventions it could not find; then a contract for approval. No part is built before approval, and nothing is committed without a separate request.
+Expected: one question covering the build strategy, open decisions, and any conventions it could not find; then a spec for approval. No part is built before approval, and nothing is committed without a separate request.
 
 ## End-to-end workflow
 
