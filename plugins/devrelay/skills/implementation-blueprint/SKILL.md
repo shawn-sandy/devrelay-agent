@@ -33,6 +33,8 @@ Use your judgment about the order and depth of everything below, except that que
 
 **Ask once, before drafting.** Ask only what changes scope, approach or acceptance, all in one short round, each with your recommended default. If nothing is unclear, skip straight to the draft.
 
+**Aim higher.** Before sizing, ask what should be true after this ships, beyond the task as asked: "fix this crash" usually means "keep the app crash-free". Let that sharpen the objective and its `Done when:`, not the scope. Plan the work the way a top expert in the field would, from the rawest data, with their methods and tools, and set the bar they would set. Make every check one the builder can run outside its own judgment. Then try to break the plan as a skeptic would (a missing case, a weak check, an assumption the data contradicts) and fix what you find. Anything bigger than the request goes to `## Follow-ups` or becomes a question.
+
 **Size it.** Match depth to the work: a few steps and two or three criteria for a contained change; Context, Decisions and Files for a feature; a decision story, phases or lanes for cross-cutting work. Plan only what was requested. Worthwhile extras go under `## Follow-ups`, never into the steps.
 
 **Draft from `assets/skeleton.md`.** `references/spec-format.md` has the exact syntax and the writing rules; read it the first time you write a blueprint in a session. Load the other references only when the plan needs them:
