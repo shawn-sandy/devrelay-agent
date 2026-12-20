@@ -54,7 +54,7 @@ def parse(text):
                 for line in lines[1:index]:
                     if ":" in line and not line.lstrip().startswith("#"):
                         key, value = line.split(":", 1)
-                        meta[key.strip()] = value.strip()
+                        meta[key.strip()] = re.sub(r"(^|\s)#.*$", "", value).strip()
                 lines = lines[index + 1:]
                 break
 
@@ -196,40 +196,68 @@ def _parse_previews(lines):
     return previews
 
 
-def _glob_re(pattern):
-    out = []
-    index = 0
-    while index < len(pattern):
-        char = pattern[index]
-        if pattern.startswith("**", index):
-            out.append(".*")
-            index += 2
-            continue
-        out.append("[^/]*" if char == "*" else "[^/]" if char == "?" else re.escape(char))
-        index += 1
-    return re.compile("".join(out))
+WILD = "*?["
 
 
-def _static(pattern):
-    cut = len(pattern)
-    for char in "*?[":
-        found = pattern.find(char)
-        if found >= 0:
-            cut = min(cut, found)
-    return pattern[:cut].rstrip("/")
+def _seg_re(segment):
+    return re.compile("".join("[^/]*" if c == "*" else "[^/]" if c == "?" else re.escape(c)
+                              for c in segment.replace("**", "*")))
+
+
+def _seg_meet(first, second):
+    """True when two path segments could name the same folder or file (conservative)."""
+    wild_first = any(c in first for c in WILD)
+    wild_second = any(c in second for c in WILD)
+    if not wild_first and not wild_second:
+        return first == second
+    if not wild_first:
+        return bool(_seg_re(second).fullmatch(first))
+    if not wild_second:
+        return bool(_seg_re(first).fullmatch(second))
+    cut = lambda seg: min(seg.find(c) for c in WILD if c in seg)
+    tail = lambda seg: max(seg.rfind(c) for c in WILD if c in seg) + 1
+    pre_a, pre_b = first[:cut(first)], second[:cut(second)]
+    suf_a, suf_b = first[tail(first):], second[tail(second):]
+    return ((pre_a.startswith(pre_b) or pre_b.startswith(pre_a))
+            and (suf_a.endswith(suf_b) or suf_b.endswith(suf_a)))
+
+
+def _meet(first, second):
+    """True when two lists of segments could match the same path. `**` spans any number of folders."""
+    seen = {}
+
+    def walk(i, j):
+        if (i, j) in seen:
+            return seen[i, j]
+        if i == len(first) or j == len(second):
+            rest = first[i:] or second[j:]
+            result = all(seg == "**" for seg in rest)
+        elif first[i] == "**":
+            result = walk(i + 1, j) or walk(i, j + 1)
+        elif second[j] == "**":
+            result = walk(i, j + 1) or walk(i + 1, j)
+        else:
+            result = _seg_meet(first[i], second[j]) and walk(i + 1, j + 1)
+        seen[i, j] = result
+        return result
+
+    return walk(0, 0)
 
 
 def _overlap(first, second):
-    """True when two owns: patterns could claim the same path (conservative)."""
-    first = first[2:] if first.startswith("./") else first
-    second = second[2:] if second.startswith("./") else second
+    """True when two owns: entries could claim the same file.
+
+    A plain entry whose last part has no extension (such as `docs`) is a folder and owns everything under it.
+    """
+    first, second = (p[2:] if p.startswith("./") else p for p in (first, second))
+    first, second = first.rstrip("/"), second.rstrip("/")
     if first == second:
         return True
-    static_first, static_second = _static(first), _static(second)
-    if static_first != first and static_second != second and static_first == static_second:
-        return True
-    return any(_glob_re(pattern).fullmatch(path) for pattern, path in (
-        (first, static_second), (second, static_first), (first, second), (second, first)))
+    a, b = first.split("/"), second.split("/")
+    for text, plain, other in ((first, a, b), (second, b, a)):
+        if not any(c in text for c in WILD) and "." not in plain[-1] and _meet(plain + ["**"], other):
+            return True
+    return _meet(a, b)
 
 
 def check(spec):
@@ -346,7 +374,7 @@ def _check_lanes(spec, add):
     if lead is not None:
         missing = [w["name"] for w in workers if w["name"] not in lead["after"]]
         if missing:
-            add("warning", "lead-after", "lead should run after every lane; missing: " + ", ".join(missing))
+            add("error", "lead-after", "lead must run after every lane; missing: " + ", ".join(missing))
 
 
 def progress(spec):
@@ -359,7 +387,7 @@ def progress(spec):
         "status": status,
         "steps": {"done": steps_done, "total": len(spec["steps"])},
         "criteria": {"done": criteria_done, "total": len(spec["criteria"])},
-        "percent": round(100 * (steps_done + criteria_done) / total) if total else 0,
+        "percent": (200 * (steps_done + criteria_done) + total) // (2 * total) if total else 0,
         "complete": bool(spec["criteria"]) and criteria_done == len(spec["criteria"]),
     }
 
@@ -368,7 +396,9 @@ def embed(spec_text, shell_text):
     """Put the spec into the HTML shell so the page opens anywhere."""
     if PLACEHOLDER not in shell_text:
         raise ValueError("HTML shell has no spec placeholder")
-    safe = re.sub(r"</(script)", r"<\\/\1", spec_text, flags=re.I).replace("<!--", "<\\!--")
+    # Add one backslash after any "<" that leads (through backslashes) to "/script" or "!--".
+    # The view removes exactly one, so text that already had backslashes survives the round trip.
+    safe = re.sub(r"<(\\*)(/script|!--)", r"<\\\1\2", spec_text, flags=re.I)
     return shell_text.replace(PLACEHOLDER, safe, 1)
 
 
@@ -400,6 +430,9 @@ def main(argv=None):
         print("not rendered: fix the errors above in the markdown spec", file=sys.stderr)
         return 1
     output = args.output or args.spec.with_suffix(".html")
+    if output.resolve() == args.spec.resolve() or (output.exists() and output.samefile(args.spec)):
+        print("not rendered: the output path is the markdown spec itself; choose an .html path", file=sys.stderr)
+        return 1
     output.write_text(embed(text, args.shell.read_text(encoding="utf-8")), encoding="utf-8")
     print(f"rendered: {output}")
     return 0

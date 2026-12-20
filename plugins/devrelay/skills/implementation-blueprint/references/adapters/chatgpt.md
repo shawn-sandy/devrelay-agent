@@ -12,7 +12,7 @@ Ask in plain text in one round, each question with your recommended default. In 
 ## Showing the view
 
 1. Where Python is available (for example in a code environment), render the view: `python3 scripts/blueprint.py render <spec> -o <name>.html`. Hand over the HTML file with the `.md` file.
-2. Without Python, copy `assets/blueprint.html` and replace the `__BLUEPRINT_SPEC__` placeholder with the spec text, writing any `</script` as `<\/script` and any `<!--` as `<\!--`. Hand that file over.
+2. Without Python, copy `assets/blueprint.html` and replace the `__BLUEPRINT_SPEC__` placeholder with the spec text, adding one backslash after any `<` that is followed by `/script` or `!--` (so `</script` becomes `<\/script` and `<!--` becomes `<\!--`), including where backslashes are already there. Hand that file over.
 3. Where canvas is available, you can also show the rendered HTML there for preview, but the downloadable `.md` remains the record.
 4. The person can also open an unfilled `assets/blueprint.html` in any browser and choose the `.md` file. Nothing is uploaded.
 

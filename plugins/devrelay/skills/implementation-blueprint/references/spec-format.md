@@ -12,7 +12,7 @@ created: 2026-12-19  # YYYY-MM-DD (optional)
 ---
 ```
 
-One `key: value` per line. Other keys (such as `issue:` or `priority:`) are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
+One `key: value` per line; a `#` comment after a value is ignored. Other keys (such as `issue:` or `priority:`) are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
 
 ## Required sections
 
@@ -76,12 +76,12 @@ Write for someone who was not in the planning session. Use plain language, expan
 
 Errors, all of which block handoff:
 
-- A missing or invalid `status` or `type` value, or a missing title line.
+- An invalid `status` (a missing one means `draft`; an empty one is invalid), an invalid `type` (it is optional), or a missing title line.
 - No `## Objective`, or no `Done when:` in it.
 - No numbered steps, or a step without `Why:` or `Verify:`.
 - No acceptance-criteria checklist items, or an empty `## Verification`.
 - A phase with no steps.
-- Lane problems: see `lanes.md`.
+- Lane problems: see `lanes.md`, including a `lead` lane that does not run after every other lane.
 - A preview without exactly one html block containing a full document.
 - `status: done` while any acceptance criterion is unticked.
 
@@ -89,4 +89,4 @@ Warnings, worth fixing:
 
 - Step numbers that skip or restart.
 - `status: done` with unticked steps, or `status: draft` with ticked steps.
-- A `lead` lane that does not run after every other lane.
+- Lanes that each wait for the one before, so nothing runs in parallel.

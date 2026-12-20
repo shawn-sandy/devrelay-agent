@@ -33,13 +33,15 @@ Never force lanes on a chain: if every lane would wait for the one before it, no
 
 ## Rules
 
-1. **Disjoint ownership.** No path or glob appears in two lanes, and no glob nests inside another lane's (`scripts/**` beside `scripts/lib/**` overlaps). The check is deliberately cautious: two globs with the same fixed folder, such as `src/*.ts` and `src/*.tsx`, count as overlapping. Give the files to one lane or name them exactly.
+1. **Disjoint ownership.** No file may be claimed by two lanes. The check flags any two entries that could match the same path: the same path twice, nested globs (`scripts/**` beside `scripts/lib/**`), crossing globs (`src/*/foo.ts` beside `src/bar/*`), and a plain folder beside anything under it (`docs` beside `docs/guide.md`; an entry whose last part has no file extension counts as a folder). When in doubt it reports an overlap, so give the files to one lane or name them exactly.
 2. **Every step sits in a lane** once any lane heading exists.
 3. **Steps touching the same file stay in one lane.**
-4. **Shared files belong to `lead`.** CHANGELOG, README, version and manifest files, and generated indexes go in a final `lead` lane. It owns nothing else, may omit `owns:`, lists every lane in `after:`, and runs last in the coordinating session, never as a parallel worker. No lane may run after `lead`.
+4. **Shared files belong to `lead`.** CHANGELOG, README, version and manifest files, and generated indexes go in a final `lead` lane. It owns nothing else, may omit `owns:`, must list every lane in `after:` (the check fails otherwise), and runs last in the coordinating session, never as a parallel worker. No lane may run after `lead`.
 5. **A lane is a deliverable.** Its last `Verify:` holds on that lane's branch before anything else merges. "Passes once the other lane lands" is an `after:` edge, not a separate lane.
 6. **Real dependencies are declared.** An undeclared dependency shows up as a merge conflict or a lane that fails on its own. `after:` must name existing lanes and must not form a cycle.
 
 ## Handing off to Build Team
 
-Build Team takes an approved blueprint as its spec: lane = part, `owns:` = the part's files, `after:` = merge order, and the lane's steps and verifies are the part's checks. If Build Team's readiness pass finds a question the blueprint did not answer, the answer goes back into the blueprint as an approved change, so the record stays true.
+Build Team today builds prototyped UI work. For a blueprint whose lanes build UI from a prototype, give Build Team the blueprint with the prototype: lane = part, `owns:` = the part's files, `after:` = merge order, and the lane's steps and verifies are the part's checks. If its readiness pass finds a question the blueprint did not answer, the answer goes back into the blueprint as an approved change, so the record stays true.
+
+For other blueprints (a parser, a migration, tooling), Build Team has no intake yet. Run each lane as its own task, in `after:` order, with any agent or person, ticking the blueprint as each lane's verify passes.

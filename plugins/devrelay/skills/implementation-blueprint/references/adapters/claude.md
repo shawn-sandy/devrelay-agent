@@ -15,7 +15,7 @@ Claude Code's plan mode is read-only. If you are in it, draft the blueprint in t
 
 ## Showing the view
 
-1. Render the view: `python3 scripts/blueprint.py render <spec> -o <name>.html`. Without Python, copy `assets/blueprint.html` and replace the `__BLUEPRINT_SPEC__` placeholder with the spec text, writing any `</script` as `<\/script` and any `<!--` as `<\!--`.
+1. Render the view: `python3 scripts/blueprint.py render <spec> -o <name>.html`. Without Python, copy `assets/blueprint.html` and replace the `__BLUEPRINT_SPEC__` placeholder with the spec text, adding one backslash after any `<` that is followed by `/script` or `!--` (so `</script` becomes `<\/script` and `<!--` becomes `<\!--`), including where backslashes are already there.
 2. Where an artifact tool is available, publish the rendered HTML as an artifact so the developer gets a link. Republish to the same artifact after each progress update instead of creating a new one.
 3. Without artifacts, hand over the HTML file and the `.md` file. In Claude Code, the developer can open the HTML file locally in a browser.
 

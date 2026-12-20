@@ -70,7 +70,7 @@ Name it `YYYY-MM-DD-<slug>-blueprint.md` and never overwrite an existing record;
 
 ## Handing off to Build Team
 
-An approved blueprint with lanes is Build Team's spec: each lane is one part, its `owns:` list is the part's files, and `after:` is the merge order. Build Team still records conventions and asks its readiness questions; it does not re-plan what the blueprint settled.
+For prototyped UI work, an approved blueprint with lanes goes to Build Team with its prototype: each lane is one part, its `owns:` list is the part's files, and `after:` is the merge order. Build Team still records conventions and asks its readiness questions. Other blueprints are built lane by lane in `after:` order (see `references/lanes.md`).
 
 ## Report
 

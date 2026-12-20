@@ -122,7 +122,35 @@ CASES = {
     "no-steps": ("# Blueprint: X\n\n## Objective\n\nA. Done when: B.\n\n## Steps\n\nNone yet.\n\n"
                  "## Acceptance Criteria\n\n- [ ] C\n\n## Verification\n\nD\n", {"steps"}),
     "crlf": (VALID.replace("\n", "\r\n"), set()),
+    "empty-status": (mutate("status: in-progress", "status:"), {"status"}),
+    "missing-status": (mutate("status: in-progress\n", ""), {"draft-ticked"}),
+    "constructor-names": (mutate("## Previews", "## Constructor\n\nA note.\n\n## Previews")
+                          .replace("### Lane: app (owns", "### Lane: constructor (owns")
+                          .replace("after: theme, app", "after: theme, constructor"), set()),
+    "constructor-cycle": (mutate("### Lane: app (owns: src/App.tsx)", "### Lane: constructor (owns: src/App.tsx; after: constructor)")
+                          .replace("after: theme, app", "after: theme, constructor"), {"lane-cycle"}),
+    "rounding": ("# Blueprint: R\n\n## Objective\n\nA. Done when: B.\n\n## Steps\n\n"
+                 "1. [x] a Why: b Verify: c\n2. a Why: b Verify: c\n3. a Why: b Verify: c\n4. a Why: b Verify: c\n\n"
+                 "## Acceptance Criteria\n\n- [ ] w\n- [ ] x\n- [ ] y\n- [ ] z\n\n## Verification\n\nV\n",
+                 {"draft-ticked"}),
+    "front-matter-comments": (mutate("status: in-progress\ntype: feature", "status: in-progress  # draft | approved\ntype: feature # kind"), set()),
+    "crossing-globs": (mutate("owns: src/theme/**", "owns: src/*/foo.ts").replace("owns: src/App.tsx", "owns: src/bar/*"),
+                       {"lane-overlap"}),
+    "folder-and-file": (mutate("owns: src/theme/**", "owns: src").replace("owns: src/App.tsx", "owns: src/App.tsx"),
+                        {"lane-overlap"}),
 }
+
+
+OVERLAPS = [
+    ("scripts/**", "scripts/lib/**", True), ("x/**", "x/**/y.md", True), ("a/*", "a/b.ts", True),
+    ("README.md", "README.md", True), ("./README.md", "README.md", True), ("docs/", "docs", True),
+    ("README.md", "CHANGELOG.md", False), ("src/*.ts", "src/a/x.ts", False),
+    ("src/theme/**", "src/App.tsx", False), (".github/**", ".github/workflows/ci.yml", True),
+    ("src/*/foo.ts", "src/bar/*", True), ("src/*.ts", "src/*.tsx", False), ("docs", "docs/guide.md", True),
+    ("src", "*/x.ts", True), ("*.md", "README.md", True), ("src/**/*.ts", "src/a/b.js", False),
+    ("src/**/*.test.ts", "src/*/x.test.ts", True), ("src/**/*.test.ts", "src/*/x.ts", False), ("lib/a?.py", "lib/ab.py", True), ("lib/a?.py", "lib/abc.py", False),
+    ("src/*/test.ts", "src/lib/*.ts", True), ("src/a/b.js", "src/**/*.js", True),
+]
 
 
 def codes(text):
@@ -145,6 +173,9 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(spec["lanes"][2]["after"], ["theme", "app"])
         self.assertIn("follow-ups", spec["sections"])
 
+    def test_rounding_is_half_up(self):
+        self.assertEqual(blueprint.progress(blueprint.parse(CASES["rounding"][0]))["percent"], 13)
+
     def test_progress(self):
         result = blueprint.progress(blueprint.parse(VALID))
         self.assertEqual(result, {"status": "in-progress", "steps": {"done": 2, "total": 4},
@@ -153,12 +184,7 @@ class CheckTests(unittest.TestCase):
         self.assertTrue(blueprint.progress(blueprint.parse(done))["complete"])
 
     def test_overlap_rules(self):
-        for first, second, expected in [
-            ("scripts/**", "scripts/lib/**", True), ("x/**", "x/**/y.md", True), ("a/*", "a/b.ts", True),
-            ("README.md", "README.md", True), ("./README.md", "README.md", True),
-            ("README.md", "CHANGELOG.md", False), ("src/*.ts", "src/a/x.ts", False),
-            ("src/theme/**", "src/App.tsx", False), (".github/**", ".github/workflows/ci.yml", True),
-        ]:
+        for first, second, expected in OVERLAPS:
             with self.subTest(first=first, second=second):
                 self.assertEqual(blueprint._overlap(first, second), expected)
                 self.assertEqual(blueprint._overlap(second, first), expected)
@@ -191,8 +217,29 @@ class RenderTests(unittest.TestCase):
         block = re.search(r'<script type="text/markdown" id="blueprint-spec">(.*?)</script>', html, re.S)[1]
         self.assertNotIn("</script", block.lower())
         self.assertNotIn("<!--", block)
-        restored = re.sub(r"<\\/(script)", r"</\1", block, flags=re.I).replace("<\\!--", "<!--")
+        restored = re.sub(r"<\\(\\*)(/script|!--)", r"<\1\2", block, flags=re.I)
         self.assertEqual(restored, VALID)
+
+    def test_embed_keeps_existing_backslashes(self):
+        text = "a <\\/script> b <\\!-- c </SCRIPT> d <!-- e <\\\\/script>"
+        block = re.search(r"X(.*)Y", blueprint.embed(text, "X" + blueprint.PLACEHOLDER + "Y"), re.S)[1]
+        self.assertNotIn("</script", block.lower())
+        self.assertNotIn("<!--", block)
+        self.assertEqual(re.sub(r"<\\(\\*)(/script|!--)", r"<\1\2", block, flags=re.I), text)
+
+    def test_render_never_overwrites_the_spec(self):
+        spec = self.dir / "plan.md"
+        spec.write_text(VALID, encoding="utf-8")
+        link = self.dir / "link.html"
+        link.symlink_to(spec)
+        for target in (spec, link):
+            with self.subTest(target=target.name):
+                self.assertEqual(self.run_cli("render", spec, "-o", target)[0], 1)
+                self.assertEqual(spec.read_text(encoding="utf-8"), VALID)
+
+    def test_previews_cannot_reach_the_network(self):
+        self.assertIn("default-src 'none'", SHELL)
+        self.assertIn("encodeURIComponent(lockDown(p.html))", SHELL)
 
     def test_cli_check_status_render(self):
         good = self.dir / "good.md"
@@ -240,6 +287,8 @@ class BrowserParityTests(unittest.TestCase):
                               "for (const [k, t] of Object.entries(cases)) { const s = module.exports.parse(t);"
                               " out[k] = { issues: module.exports.check(s).map(i => [i.level, i.code, i.message]),"
                               " progress: module.exports.progress(s) }; }\n"
+                              "out.__overlaps = " + json.dumps([[a, b] for a, b, _ in OVERLAPS]) +
+                              ".map(([a, b]) => [module.exports.overlap(a, b), module.exports.overlap(b, a)]);\n"
                               "process.stdout.write(JSON.stringify(out));\n", encoding="utf-8")
             texts = {name: text for name, (text, _) in CASES.items()}
             texts["skeleton"] = (SKILL / "assets/skeleton.md").read_text(encoding="utf-8")
@@ -247,6 +296,7 @@ class BrowserParityTests(unittest.TestCase):
                                     text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         browser = json.loads(result.stdout)
+        self.assertEqual(browser.pop("__overlaps"), [[e, e] for _, _, e in OVERLAPS])
         for name, text in texts.items():
             with self.subTest(case=name):
                 spec = blueprint.parse(text)
