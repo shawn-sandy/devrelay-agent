@@ -361,6 +361,8 @@ const BlueprintCore = (() => {
     /** @param {'error'|'warning'} level @param {string} code @param {string} message */
     const add = (level, code, message) => { issues.push({ level, code, message }); };
     const sections = spec.sections;
+    const raw = (spec.meta.status === undefined ? 'draft' : spec.meta.status).toLowerCase();
+    if (Object.hasOwn(LEGACY_STATUS, raw)) add('warning', 'status-legacy', `status '${raw}' is a legacy word; write '${LEGACY_STATUS[raw]}'`);
     const status = statusOf(spec.meta.status);
     if (!STATUSES.includes(status)) add('error', 'status', 'status must be one of ' + STATUSES.join(', '));
     const kind = spec.meta.type;
