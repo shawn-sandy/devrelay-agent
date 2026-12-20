@@ -134,7 +134,9 @@ const BlueprintCore = (() => {
   const STEP_RE = /^(\d+)\.\s+(?:\[([ xX])\]\s+)?(.*)$/;
   const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
   const LANE_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
-  const PREVIEW_OUTSIDE_RE = /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]|\blocation\s*(?:\.|=|\[)|window\.open\s*\(/i;
+  // Best-effort: common outside addresses (including protocol-relative ones such as //localhost:3000 or
+  // //127.0.0.1) and common navigation. Indirect navigation can still slip past it.
+  const PREVIEW_OUTSIDE_RE = /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]|["'=(]\s*\/\/[\w[]|\blocation\s*(?:\.|=|\[)|window\.open\s*\(/i;
 
   /** @param {string} name */
   const norm = (name) => { const key = name.trim().toLowerCase(); return Object.hasOwn(ALIASES, key) ? ALIASES[key] : key; };
@@ -377,7 +379,7 @@ const BlueprintCore = (() => {
     checkLanes(spec, add);
     for (const p of spec.previews) {
       if (p.html === null || !p.html.toLowerCase().includes('<html')) add('error', 'preview-html', `preview '${p.label}' needs one \`\`\`html block with a full document`);
-      else if (PREVIEW_OUTSIDE_RE.test(p.html)) add('warning', 'preview-outside', `preview '${p.label}' names an outside address or navigates; ` +
+      else if (PREVIEW_OUTSIDE_RE.test(p.html)) add('warning', 'preview-outside', `preview '${p.label}' seems to name an outside address or navigate; ` +
         'previews must work offline and stay on their own page');
     }
     const openCriteria = spec.criteria.filter((c) => !c.done);

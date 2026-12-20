@@ -32,7 +32,10 @@ PHASE_RE = re.compile(r"^### Phase:\s*(.+?)\s*$")
 STEP_RE = re.compile(r"^(\d+)\.\s+(?:\[([ xX])\]\s+)?(.*)$")
 CHECK_RE = re.compile(r"^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$")
 LANE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-PREVIEW_OUTSIDE_RE = re.compile(r"https?://|//[a-z0-9-]+\.[a-z]|\blocation\s*(?:\.|=|\[)|window\.open\s*\(", re.I)
+# Best-effort: common outside addresses (including protocol-relative ones such as //localhost:3000 or
+# //127.0.0.1) and common navigation. Indirect navigation can still slip past it.
+PREVIEW_OUTSIDE_RE = re.compile(
+    r"https?://|//[a-z0-9-]+\.[a-z]|[\"'=(]\s*//[\w\[]|\blocation\s*(?:\.|=|\[)|window\.open\s*\(", re.I)
 
 # Accepted alternative headings, so older plan-agent specs still open.
 ALIASES = {"next steps": "follow-ups", "out of scope": "follow-ups",
@@ -320,7 +323,7 @@ def check(spec):
         if preview["html"] is None or "<html" not in preview["html"].lower():
             add("error", "preview-html", f"preview '{preview['label']}' needs one ```html block with a full document")
         elif PREVIEW_OUTSIDE_RE.search(preview["html"]):
-            add("warning", "preview-outside", f"preview '{preview['label']}' names an outside address or navigates; "
+            add("warning", "preview-outside", f"preview '{preview['label']}' seems to name an outside address or navigate; "
                 "previews must work offline and stay on their own page")
     open_criteria = [c for c in spec["criteria"] if not c["done"]]
     open_steps = [s for s in spec["steps"] if not s["done"]]

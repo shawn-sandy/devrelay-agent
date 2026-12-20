@@ -124,6 +124,10 @@ CASES = {
     "crlf": (VALID.replace("\n", "\r\n"), set()),
     "preview-outside": (mutate("<button>Dark</button>", "<a href=\"https://example.com\">Dark</a>"), {"preview-outside"}),
     "preview-navigates": (mutate("<button>Dark</button>", "<script>location.href = 'x'</script>"), {"preview-outside"}),
+    "preview-localhost": (mutate("<button>Dark</button>", "<a href=\"//localhost:3000\">Dark</a>"), {"preview-outside"}),
+    "preview-ip": (mutate("<button>Dark</button>", "<a href='//127.0.0.1:8000'>Dark</a>"), {"preview-outside"}),
+    "preview-ipv6": (mutate("<button>Dark</button>", "<img src=\"//[::1]/x.png\">"), {"preview-outside"}),
+    "preview-comment-ok": (mutate("<button>Dark</button>", "<button>Dark</button><script>// toggles the theme\n</script>"), set()),
     "empty-status": (mutate("status: in-progress", "status:"), {"status"}),
     "missing-status": (mutate("status: in-progress\n", ""), {"draft-ticked"}),
     "constructor-names": (mutate("## Previews", "## Constructor\n\nA note.\n\n## Previews")
