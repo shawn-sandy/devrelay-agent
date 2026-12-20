@@ -72,7 +72,7 @@ Name it `YYYY-MM-DD-<slug>-blueprint.md` and never overwrite an existing record;
 
 ## Handing off to Build Team
 
-An approved blueprint can go to Build Team, front end or back end, with or without a prototype: each lane is one part, its `owns:` list is the part's files, and `after:` is the merge order. Build Team still records conventions and asks its readiness questions. Without Build Team, build lane by lane in `after:` order (see `references/lanes.md`).
+An approved blueprint can go to Build Team, front end or back end, with or without a prototype: each lane is one part, its `owns:` list is the part's files, and `after:` is the merge order. Build Team still records conventions and asks its readiness questions. Without Build Team, build lane by lane in `after:` order (see `references/lanes.md`). The view's Build prompt section gives a paste-ready prompt, assembled from the spec, that points any coding agent at the file and says how to build it.
 
 ## Report
 

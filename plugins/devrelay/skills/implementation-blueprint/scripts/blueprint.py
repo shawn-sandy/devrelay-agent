@@ -6,7 +6,7 @@ truth; this script never edits it.
 
   python3 blueprint.py check  plan.md            # exit 1 if any error
   python3 blueprint.py status plan.md            # progress as JSON
-  python3 blueprint.py render plan.md [-o out]   # embed the spec in the HTML shell
+  python3 blueprint.py render plan.md [-o out]   # embed the spec (and its repo path) in the HTML shell
 
 The same parsing and checking rules run in the browser inside
 assets/blueprint.html (the `blueprint-core` script). Keep the two in step:
@@ -20,6 +20,7 @@ from pathlib import Path
 
 SHELL = Path(__file__).resolve().parents[1] / "assets" / "blueprint.html"
 PLACEHOLDER = "__BLUEPRINT_SPEC__"
+PATH_PLACEHOLDER = "__BLUEPRINT_PATH__"
 
 STATUSES = ("draft", "approved", "in-progress", "done")
 LEGACY_STATUS = {"todo": "draft", "in_progress": "in-progress", "completed": "done"}
@@ -414,14 +415,40 @@ def progress(spec):
     }
 
 
-def embed(spec_text, shell_text):
-    """Put the spec into the HTML shell so the page opens anywhere."""
+def repo_path(spec_path):
+    """The spec's path from the root of the git repository holding it, or "" outside a repository."""
+    spec_path = Path(spec_path).resolve()
+    for folder in spec_path.parents:
+        if (folder / ".git").exists():
+            return spec_path.relative_to(folder).as_posix()
+    return ""
+
+
+def embed(spec_text, shell_text, path=""):
+    """Put the spec, and its repository path for the build prompt, into the HTML shell."""
     if PLACEHOLDER not in shell_text:
         raise ValueError("HTML shell has no spec placeholder")
-    # Add one backslash after any "<" that leads (through backslashes) to "/script" or "!--".
-    # The view removes exactly one, so text that already had backslashes survives the round trip.
-    safe = re.sub(r"<(\\*)(/script|!--)", r"<\\\1\2", spec_text, flags=re.I)
-    return shell_text.replace(PLACEHOLDER, safe, 1)
+    # Both placeholders are replaced in one pass over the original shell, so text that was just inserted
+    # (a path or a spec that happens to contain a placeholder) is never searched again.
+    # An unknown path stays as the placeholder, which the view reads as "no path".
+    attribute = path.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+    values = {PLACEHOLDER: safe_spec(spec_text), PATH_PLACEHOLDER: attribute or PATH_PLACEHOLDER}
+    done = set()
+
+    def swap(match):
+        token = match.group(0)
+        if token in done:
+            return token
+        done.add(token)
+        return values[token]
+
+    return re.sub(re.escape(PLACEHOLDER) + "|" + re.escape(PATH_PLACEHOLDER), swap, shell_text)
+
+
+def safe_spec(spec_text):
+    """Add one backslash after any "<" that leads (through backslashes) to "/script" or "!--".
+    The view removes exactly one, so text that already had backslashes survives the round trip."""
+    return re.sub(r"<(\\*)(/script|!--)", r"<\\\1\2", spec_text, flags=re.I)
 
 
 def _report(issues, out):
@@ -455,7 +482,7 @@ def main(argv=None):
     if output.resolve() == args.spec.resolve() or (output.exists() and output.samefile(args.spec)):
         print("not rendered: the output path is the markdown spec itself; choose an .html path", file=sys.stderr)
         return 1
-    output.write_text(embed(text, args.shell.read_text(encoding="utf-8")), encoding="utf-8")
+    output.write_text(embed(text, args.shell.read_text(encoding="utf-8"), repo_path(args.spec)), encoding="utf-8")
     print(f"rendered: {output}")
     return 0
 
