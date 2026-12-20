@@ -46,6 +46,7 @@ def _body(text):
 
 def parse(text):
     """Parse a brief into a plain dict: meta, title, sections (by lower-case label) and criteria."""
+    text = text.lstrip("\ufeff")  # a UTF-8 byte order mark, as some editors write, must not hide the front matter
     raw = {}
     title = ""
     current = None

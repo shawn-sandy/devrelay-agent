@@ -66,6 +66,7 @@ CASES = {
     "done-open": (SAMPLE.replace("in-progress", "done"), ["done-open"]),
     "no-title": (SAMPLE.replace("# Implementation brief: Dialog restores focus", ""), ["title"]),
     "plain-bullets": (re.sub(r"\[[ x]\] ", "", SAMPLE), []),
+    "bom": ("\ufeff" + SAMPLE.replace("in-progress", "done"), ["done-open"]),
     "no-front-matter": (SAMPLE.split("---\n\n", 1)[1], []),
 }
 
