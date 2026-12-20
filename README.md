@@ -77,7 +77,7 @@ Expected: a concise brief with goal, scope, constraints, acceptance criteria, de
 
 > Blueprint the move of our settings pages to the new design system. Split it into lanes Build Team can run, and wait for my approval.
 
-Expected: one round of questions, then a markdown blueprint that passes its check, with an HTML view showing status and progress. Delivered as a Claude artifact where the host has artifacts, otherwise as `.md` and `.html` files.
+Expected: one round of questions, then a markdown blueprint that passes its check, with an HTML view showing status and progress and a copy-ready build prompt for your coding agent. Delivered as a Claude artifact where the host has artifacts, otherwise as `.md` and `.html` files.
 
 To make blueprints your default for planning, opt in by adding one line to your own `CLAUDE.md` or `AGENTS.md`: `When I ask you to plan work, use the implementation-blueprint skill.` Nothing changes your setup automatically.
 

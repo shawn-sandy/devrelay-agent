@@ -266,6 +266,20 @@ class RenderTests(unittest.TestCase):
                       """content="${PREVIEW_CSP}">` + doc;""", SHELL)
         self.assertNotIn("DOMParser", SHELL)
 
+    def test_render_records_the_repository_path(self):
+        repo = self.dir / "repo"
+        (repo / ".git").mkdir(parents=True)
+        (repo / "docs" / "devrelay").mkdir(parents=True)
+        spec = repo / "docs" / "devrelay" / "plan & more.md"
+        spec.write_text(VALID, encoding="utf-8")
+        self.assertEqual(self.run_cli("render", spec, "-o", self.dir / "in.html")[0], 0)
+        html = (self.dir / "in.html").read_text(encoding="utf-8")
+        self.assertIn('<meta name="blueprint-path" content="docs/devrelay/plan &amp; more.md">', html)
+        outside = self.dir / "plan.md"
+        outside.write_text(VALID, encoding="utf-8")
+        self.assertEqual(blueprint.repo_path(outside), "")
+        self.assertIn(blueprint.PATH_PLACEHOLDER, blueprint.embed(VALID, SHELL))
+
     def test_cli_check_status_render(self):
         good = self.dir / "good.md"
         good.write_text(VALID, encoding="utf-8")
@@ -331,3 +345,67 @@ class BrowserParityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed; the build prompt check needs it")
+class BuildPromptTests(unittest.TestCase):
+    """The view's copy-ready build prompt is assembled from the spec alone."""
+
+    QUESTIONS = "\n## Open Questions\n\n- Which theme is the default? Default: the system setting.\n"
+
+    def prompts(self, cases):
+        core = re.search(r'<script id="blueprint-core">(.*?)</script>', SHELL, re.S)[1]
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "prompt.cjs"
+            script.write_text(core +
+                              "\nconst cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
+                              "const out = {};\n"
+                              "for (const [k, [t, p]] of Object.entries(cases)) out[k] = module.exports.buildPrompt("
+                              "module.exports.parse(t), p);\n"
+                              "process.stdout.write(JSON.stringify(out));\n", encoding="utf-8")
+            result = subprocess.run(["node", str(script)], input=json.dumps(cases), capture_output=True,
+                                    text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_prompt_follows_the_spec(self):
+        no_lanes = re.sub(r"^### Lane:.*\n", "", VALID, flags=re.M)
+        all_ticked = VALID.replace("- [ ] Ship gates", "- [x] Ship gates")
+        out = self.prompts({
+            "lanes": [VALID + self.QUESTIONS, "docs/devrelay/plan.md"],
+            "chain": [no_lanes, "docs/devrelay/plan.md"],
+            "draft": [VALID.replace("status: in-progress", "status: draft"), "docs/devrelay/plan.md"],
+            "done": [all_ticked.replace("status: in-progress", "status: done"), "docs/devrelay/plan.md"],
+            "broken": [CASES["no-why"][0], "docs/devrelay/plan.md"],
+            "no-path": [VALID, ""],
+        })
+        lanes = out["lanes"]
+        self.assertTrue(lanes.startswith('Build the implementation blueprint at `docs/devrelay/plan.md`: '
+                                         '"Readers keep dark mode on every page".'))
+        self.assertIn("Build Team skill", lanes)
+        self.assertIn("merged in this order: theme, app, lead.", lanes)
+        self.assertIn("Done when: toggling once and reloading any page renders dark.", lanes)
+        self.assertIn("only after its Verify passes", lanes)
+        self.assertIn("- Which theme is the default? Default: the system setting.", lanes)
+        self.assertTrue(lanes.endswith("Stop before committing, pushing or merging, and report what passed and what did not."))
+        self.assertNotIn("draft", lanes)
+        self.assertIn("Build steps 1 to 4 in order", out["chain"])
+        self.assertNotIn("Build Team", out["chain"])
+        self.assertIn("It is still a draft: summarize it and get my approval before changing any code.", out["draft"])
+        self.assertIsNone(out["done"])
+        self.assertIsNone(out["broken"])
+        self.assertIn("<path to this blueprint's .md file>", out["no-path"])
+        for name, prompt in out.items():
+            if prompt is not None:
+                with self.subTest(case=name):
+                    body = prompt.split("Settle these open questions")[0]
+                    self.assertLessEqual(len(body.split()), 120)
+
+    def test_lanes_merge_in_dependency_order(self):
+        spec = VALID.replace("### Lane: theme (owns: src/theme/**)", "### Lane: theme (owns: src/theme/**; after: app)")
+        self.assertIn("merged in this order: app, theme, lead.", self.prompts({"x": [spec, "p.md"]})["x"])
+
+    def test_view_shows_and_copies_the_prompt(self):
+        self.assertIn('id="copy-prompt"', SHELL)
+        self.assertIn("navigator.clipboard.writeText(prompt)", SHELL)
+        self.assertIn("'__BLUEPRINT' + '_PATH__'", SHELL)

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="DevRelay implementation-blueprint">
+<meta name="blueprint-path" content="__BLUEPRINT_PATH__">
 <title>Implementation blueprint</title>
 <meta name="claude:search" content="An implementation blueprint: a build plan shown from its markdown spec, with an objective, numbered steps that each have a why and a verify, acceptance criteria as checkboxes, and a status chip with a progress bar. Lanes and phases group the steps. Also called a project plan or implementation plan.">
 <style>
@@ -40,6 +41,7 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; back
   padding: .05em .3em; border-radius: 4px; overflow-wrap: anywhere; }
 pre { background: var(--code); padding: .75rem; border-radius: 8px; overflow: auto; }
 pre code { background: none; padding: 0; }
+pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .6rem; padding: 0; list-style: none; }
 .chip { background: var(--chip); border-radius: 999px; padding: .1rem .65rem; font-size: .85rem; }
 .chip.status-done { color: var(--ok); font-weight: 600; }
@@ -463,7 +465,55 @@ const BlueprintCore = (() => {
     };
   }
 
-  return { parse, check, progress, overlap };
+  /** Lane names in a merge order that respects every `after:`, keeping written order between equals. @param {Lane[]} lanes */
+  function mergeOrder(lanes) {
+    /** @type {string[]} */
+    const done = [];
+    const left = lanes.slice();
+    while (left.length) {
+      const next = left.findIndex((l) => l.after.every((a) => done.includes(a) || !lanes.some((o) => o.name === a)));
+      done.push(left.splice(next === -1 ? 0 : next, 1)[0].name);
+    }
+    return done;
+  }
+
+  /** @param {string} text */
+  const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
+
+  /**
+   * The paste-ready prompt that hands this blueprint to a coding agent, assembled from the spec alone.
+   * Returns null when there is nothing to build: the spec has errors or its status is done.
+   * @param {Spec} spec @param {string} path the spec's path from the repository root, or '' when unknown
+   * @returns {string|null}
+   */
+  function buildPrompt(spec, path) {
+    const status = statusOf(spec.meta.status);
+    if (status === 'done' || check(spec).some((i) => i.level === 'error')) return null;
+    const where = path ? '`' + path + '`' : "<path to this blueprint's .md file>";
+    const lines = [`Build the implementation blueprint at ${where}: "${spec.title}".`];
+    if (status === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
+    lines.push('Read it all first: it is both the plan and the progress record.');
+    const objective = spec.sections['objective'] || '';
+    const doneWhen = /Done when:\s*([\s\S]*?)(?:\n\s*\n|$)/.exec(objective);
+    const finish = doneWhen ? oneLine(doneWhen[1]) : '';
+    if (finish && finish.split(' ').length <= 40) lines.push(`Done when: ${finish}`);
+    else lines.push("Aim for the Objective's \"Done when\" check.");
+    if (spec.lanes.length) {
+      lines.push(`Use the Build Team skill with one part per lane, merged in this order: ${mergeOrder(spec.lanes).join(', ')}. ` +
+        "Each part changes only its lane's files; the lead lane runs last.");
+    } else {
+      const last = spec.steps.length ? spec.steps[spec.steps.length - 1].number : 0;
+      lines.push(`Build steps 1 to ${last} in order, one at a time.`);
+    }
+    lines.push('Set `status: in-progress` when you start. Tick a step (`3. [x]`) or a criterion (`- [x]`) in the markdown only after its Verify passes.');
+    const questions = (spec.sections['open questions'] || '').split('\n')
+      .filter((l) => /^[-*]\s+/.test(l)).map((l) => oneLine(l.replace(/^[-*]\s+/, '')));
+    if (questions.length) lines.push('Settle these open questions with me first:\n' + questions.map((q) => '- ' + q).join('\n'));
+    lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
+    return lines.join('\n');
+  }
+
+  return { parse, check, progress, overlap, buildPrompt };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BlueprintCore;
@@ -636,6 +686,15 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
       else body = blocks(spec.sections[key]);
       html += `<section aria-labelledby="${id}"><h2 id="${id}">${esc(label)}</h2>${body}</section>`;
     }
+    const meta = document.querySelector('meta[name="blueprint-path"]');
+    const path = meta ? meta.getAttribute('content') || '' : '';
+    const prompt = core.buildPrompt(spec, path === '__BLUEPRINT' + '_PATH__' ? '' : path);
+    if (prompt !== null) {
+      html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
+        '<p class="hint">Paste this into your coding agent to build the blueprint. It is assembled from the spec above.</p>' +
+        `<pre class="prompt"><code id="build-prompt">${esc(prompt)}</code></pre>` +
+        '<p><button type="button" id="copy-prompt">Copy build prompt</button></p></section>';
+    }
     // Framed viewers (such as artifact pages) refuse downloads, so offer Copy only there.
     const framed = window.self !== window.top;
     html += '<div class="tools"><button type="button" id="copy">Copy markdown</button>' +
@@ -644,6 +703,9 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     byId('content').innerHTML = html;
     byId('copy').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(text); byId('copy').textContent = 'Copied'; } catch { byId('copy').textContent = 'Copy failed'; }
+    });
+    if (prompt !== null) byId('copy-prompt').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(prompt); byId('copy-prompt').textContent = 'Copied'; } catch { byId('copy-prompt').textContent = 'Copy failed'; }
     });
     if (!framed) byId('download').addEventListener('click', () => {
       const a = document.createElement('a');
