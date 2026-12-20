@@ -280,6 +280,13 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(blueprint.repo_path(outside), "")
         self.assertIn(blueprint.PATH_PLACEHOLDER, blueprint.embed(VALID, SHELL))
 
+    def test_placeholders_in_the_path_or_spec_are_not_expanded(self):
+        spec = VALID + '\nA note: " onload="x" <b>bold</b> __BLUEPRINT_PATH__ and __BLUEPRINT_SPEC__.\n'
+        html = blueprint.embed(spec, SHELL, "docs/__BLUEPRINT_SPEC__.md")
+        self.assertIn('<meta name="blueprint-path" content="docs/__BLUEPRINT_SPEC__.md">', html)
+        block = re.search(r'<script type="text/markdown" id="blueprint-spec">(.*?)</script>', html, re.S)[1]
+        self.assertEqual(re.sub(r"<\\(\\*)(/script|!--)", r"<\1\2", block, flags=re.I), spec)
+
     def test_cli_check_status_render(self):
         good = self.dir / "good.md"
         good.write_text(VALID, encoding="utf-8")
@@ -389,7 +396,7 @@ class BuildPromptTests(unittest.TestCase):
         self.assertIn("- Which theme is the default? Default: the system setting.", lanes)
         self.assertTrue(lanes.endswith("Stop before committing, pushing or merging, and report what passed and what did not."))
         self.assertNotIn("draft", lanes)
-        self.assertIn("Build steps 1 to 4 in order", out["chain"])
+        self.assertIn("Build the steps in their written order, one at a time.", out["chain"])
         self.assertNotIn("Build Team", out["chain"])
         self.assertIn("It is still a draft: summarize it and get my approval before changing any code.", out["draft"])
         self.assertIsNone(out["done"])

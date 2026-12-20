@@ -523,8 +523,7 @@ const BlueprintCore = (() => {
       lines.push(`Use the Build Team skill with one part per lane, merged in this order: ${mergeOrder(spec.lanes).join(', ')}. ` +
         "Each part changes only its lane's files; the lead lane runs last.");
     } else {
-      const last = spec.steps.length ? spec.steps[spec.steps.length - 1].number : 0;
-      lines.push(`Build steps 1 to ${last} in order, one at a time.`);
+      lines.push('Build the steps in their written order, one at a time.');
     }
     lines.push('Set `status: in-progress` when you start. Tick a step (`3. [x]`) or a criterion (`- [x]`) in the markdown only after its Verify passes.');
     const questions = openQuestions(spec.sections['open questions'] || '');

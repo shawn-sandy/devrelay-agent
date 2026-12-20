@@ -428,14 +428,27 @@ def embed(spec_text, shell_text, path=""):
     """Put the spec, and its repository path for the build prompt, into the HTML shell."""
     if PLACEHOLDER not in shell_text:
         raise ValueError("HTML shell has no spec placeholder")
+    # Both placeholders are replaced in one pass over the original shell, so text that was just inserted
+    # (a path or a spec that happens to contain a placeholder) is never searched again.
     # An unknown path stays as the placeholder, which the view reads as "no path".
-    if path:
-        attribute = path.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
-        shell_text = shell_text.replace(PATH_PLACEHOLDER, attribute, 1)
-    # Add one backslash after any "<" that leads (through backslashes) to "/script" or "!--".
-    # The view removes exactly one, so text that already had backslashes survives the round trip.
-    safe = re.sub(r"<(\\*)(/script|!--)", r"<\\\1\2", spec_text, flags=re.I)
-    return shell_text.replace(PLACEHOLDER, safe, 1)
+    attribute = path.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+    values = {PLACEHOLDER: safe_spec(spec_text), PATH_PLACEHOLDER: attribute or PATH_PLACEHOLDER}
+    done = set()
+
+    def swap(match):
+        token = match.group(0)
+        if token in done:
+            return token
+        done.add(token)
+        return values[token]
+
+    return re.sub(re.escape(PLACEHOLDER) + "|" + re.escape(PATH_PLACEHOLDER), swap, shell_text)
+
+
+def safe_spec(spec_text):
+    """Add one backslash after any "<" that leads (through backslashes) to "/script" or "!--".
+    The view removes exactly one, so text that already had backslashes survives the round trip."""
+    return re.sub(r"<(\\*)(/script|!--)", r"<\\\1\2", spec_text, flags=re.I)
 
 
 def _report(issues, out):
