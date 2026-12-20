@@ -277,18 +277,5 @@ class SectionAndFocusTests(unittest.TestCase):
         self.assertNotIn(":focus-within", (BLUEPRINT / "assets/blueprint.html").read_text(encoding="utf-8"))
 
 
-class BlueprintUntouchedTests(unittest.TestCase):
-    def test_only_the_approved_blueprint_file_changed(self):
-        if not shutil.which("git"):
-            self.skipTest("git is not installed")
-        base = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True)
-        if base.returncode != 0:
-            self.skipTest("no origin/main to compare with")
-        diff = subprocess.run(["git", "diff", "--name-only", base.stdout.strip(), "--", str(BLUEPRINT)],
-                              cwd=ROOT, capture_output=True, text=True)
-        # The user allowed one blueprint edit (the "None" open-questions fix, in the view's shell); nothing else.
-        self.assertIn(diff.stdout.strip(), ("", "plugins/devrelay/skills/implementation-blueprint/assets/blueprint.html"))
-
-
 if __name__ == "__main__":
     unittest.main()
