@@ -240,6 +240,10 @@ class RenderTests(unittest.TestCase):
     def test_previews_cannot_reach_the_network(self):
         self.assertIn("default-src 'none'", SHELL)
         self.assertIn("encodeURIComponent(lockDown(p.html))", SHELL)
+        # The policy is placed by the browser's parser, not by matching the preview's text,
+        # so a commented-out <html> tag cannot move it (checked in headless Chrome for the PR).
+        self.assertIn("new DOMParser().parseFromString(doc, 'text/html')", SHELL)
+        self.assertIn("parsed.head.prepend(meta)", SHELL)
 
     def test_cli_check_status_render(self):
         good = self.dir / "good.md"
