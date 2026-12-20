@@ -46,7 +46,10 @@ def stale(project):
                 continue
             if not text.startswith("---") or "artifact:" not in text:
                 continue
-            meta = blueprint.parse(text)["meta"]
+            spec = blueprint.parse(text)
+            if not spec["title"]:  # not a blueprint (a published brief, for example)
+                continue
+            meta = spec["meta"]
             slug = meta.get("artifact", "")
             if not (SAFE.fullmatch(slug) and SAFE.fullmatch(path.name)):
                 continue

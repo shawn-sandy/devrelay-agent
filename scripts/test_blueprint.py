@@ -475,6 +475,11 @@ class RepublishTests(unittest.TestCase):
         self.spec("stale-blueprint.md", VALID.replace("---\n\n#", "artifact: slug-stale\n---\n\n#", 1), published=False)
         self.assertEqual(self.hook("git status && gh pr view 12"), "")
 
+    def test_hook_skips_published_briefs(self):
+        brief = "---\nstatus: approved\nartifact: slug-brief\n---\n\n# Implementation brief: Dialog restores focus\n\n## Goal\n\nX.\n"
+        (self.project / "docs/devrelay/2026-12-20-dialog-brief.md").write_text(brief, encoding="utf-8")
+        self.assertEqual(self.hook("gh pr merge 3"), "")
+
     def test_hook_reads_the_configured_plans_folder(self):
         (self.project / ".claude").mkdir()
         (self.project / ".claude/settings.json").write_text('{"plansDirectory": "./plans"}', encoding="utf-8")
@@ -522,6 +527,7 @@ class RepublishTests(unittest.TestCase):
             self.assertIn("When the work is finished", (skills / path).read_text(encoding="utf-8"), path)
         self.assertNotIn("None: publish a new one", sync)
         self.assertIn("never publishes a page nobody published before", sync)
+        self.assertIn("A regenerated local file alone leaves `published:` as it was", sync)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed; the browser parity check needs it")
