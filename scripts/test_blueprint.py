@@ -401,6 +401,16 @@ class BuildPromptTests(unittest.TestCase):
                     body = prompt.split("Settle these open questions")[0]
                     self.assertLessEqual(len(body.split()), 120)
 
+    def test_every_open_question_is_kept(self):
+        numbered = "\n## Open Questions\n\n1. Which tenant gets the migration?\n   Default: staging only.\n2) Keep the old API?\n"
+        prose = "\n## Open Questions\n\nWhich tenant gets the migration?\nDefault: staging only.\n\nKeep the old API?\n"
+        out = self.prompts({"numbered": [VALID + numbered, "p.md"], "prose": [VALID + prose, "p.md"]})
+        for name in ("numbered", "prose"):
+            with self.subTest(case=name):
+                self.assertIn("Settle these open questions with me first:\n"
+                              "- Which tenant gets the migration? Default: staging only.\n"
+                              "- Keep the old API?\n", out[name])
+
     def test_lanes_merge_in_dependency_order(self):
         spec = VALID.replace("### Lane: theme (owns: src/theme/**)", "### Lane: theme (owns: src/theme/**; after: app)")
         self.assertIn("merged in this order: app, theme, lead.", self.prompts({"x": [spec, "p.md"]})["x"])

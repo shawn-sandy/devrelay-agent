@@ -481,6 +481,27 @@ const BlueprintCore = (() => {
   const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
 
   /**
+   * Every open question, whole: bulleted or numbered items with their continuation lines, or the prose
+   * paragraphs of a section written without a list. @param {string} section @returns {string[]}
+   */
+  function openQuestions(section) {
+    /** @type {string[]} */
+    const items = [];
+    let listed = false;
+    let gap = true;
+    for (const line of section.split('\n')) {
+      const item = /^(?:[-*]|\d+[.)])\s+(.*)$/.exec(line);
+      if (item) { items.push(item[1]); listed = true; }
+      else if (!line.trim()) { gap = true; continue; }
+      // A continuation joins the item above: indented under a list item, or the next line of a prose paragraph.
+      else if (items.length && (indented(line) || (!listed && !gap))) items[items.length - 1] += ' ' + line;
+      else items.push(line);
+      gap = false;
+    }
+    return items.map(oneLine).filter(Boolean);
+  }
+
+  /**
    * The paste-ready prompt that hands this blueprint to a coding agent, assembled from the spec alone.
    * Returns null when there is nothing to build: the spec has errors or its status is done.
    * @param {Spec} spec @param {string} path the spec's path from the repository root, or '' when unknown
@@ -506,8 +527,7 @@ const BlueprintCore = (() => {
       lines.push(`Build steps 1 to ${last} in order, one at a time.`);
     }
     lines.push('Set `status: in-progress` when you start. Tick a step (`3. [x]`) or a criterion (`- [x]`) in the markdown only after its Verify passes.');
-    const questions = (spec.sections['open questions'] || '').split('\n')
-      .filter((l) => /^[-*]\s+/.test(l)).map((l) => oneLine(l.replace(/^[-*]\s+/, '')));
+    const questions = openQuestions(spec.sections['open questions'] || '');
     if (questions.length) lines.push('Settle these open questions with me first:\n' + questions.map((q) => '- ' + q).join('\n'));
     lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
     return lines.join('\n');
