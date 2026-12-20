@@ -4,6 +4,16 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-20
+
+### Added
+
+- Blueprint views stay in step while a blueprint is built. When Implementation Blueprint first publishes the view as an artifact, it records the artifact's slug in the spec's front matter (`artifact: <slug>`); the check accepts the key and the render ignores it. Build Task and Build Team follow a new `references/sync.md` after each passing step: tick the step and the criteria it proves, set `status: in-progress` on the first tick and `done` when every criterion is ticked, re-render, and update the named artifact (or regenerate the HTML file where there is no artifact tool). A rejected update is retried once after re-reading the artifact, and a page not regenerated from the spec is never published. In Build Team only the coordinating session ticks and updates, once per integrated lane, never the parallel workers. A blueprint with no `artifact:` key and no rendered HTML beside it is built as before.
+
+### Verification and limitations
+
+- Structural validation and automated tests only; live use on a real project has not been verified.
+
 ## [0.3.0] — 2026-12-20
 
 ### Added

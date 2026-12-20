@@ -12,7 +12,7 @@ created: 2026-12-19  # YYYY-MM-DD (optional)
 ---
 ```
 
-One `key: value` per line; a `#` comment after a value is ignored. Other keys (such as `issue:` or `priority:`) are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
+One `key: value` per line; a `#` comment after a value is ignored. `artifact: <slug>` (optional) names the published copy of the view; the Claude adapter writes it and builders read it (see `sync.md`). Other keys (such as `issue:` or `priority:`) are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
 
 ## Required sections
 

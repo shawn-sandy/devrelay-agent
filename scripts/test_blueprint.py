@@ -319,6 +319,78 @@ class SkillSizeTests(unittest.TestCase):
             self.assertTrue((SKILL / "references/adapters" / adapter).is_file())
 
 
+TWO_STEP = """---
+status: approved
+---
+
+# Blueprint: Sample
+
+## Objective
+
+Readers see it. Done when: the page loads.
+
+## Steps
+
+1. {a}Add one. Why: moves "one". Verify: `true` exits 0.
+2. {b}Add two. Why: moves "two". Verify: `true` exits 0.
+
+## Acceptance Criteria
+
+- {c}One works.
+- {d}Two works.
+
+## Verification
+
+Run `true`.
+"""
+
+
+class SyncTests(unittest.TestCase):
+    def sample(self, a=" ", b=" ", c=" ", d=" ", status=None, artifact=None):
+        text = TWO_STEP.format(a=f"[{a}] ", b=f"[{b}] ", c=f"[{c}] ", d=f"[{d}] ")
+        if status:
+            text = text.replace("status: approved", f"status: {status}")
+        if artifact:
+            text = text.replace("---\n\n#", f"artifact: {artifact}\n---\n\n#", 1)
+        return blueprint.parse(text)
+
+    def test_two_step_progress_and_status(self):
+        first = blueprint.progress(self.sample("x", " ", "x", " ", "in-progress"))
+        last = blueprint.progress(self.sample("x", "x", "x", "x", "done"))
+        self.assertEqual((first["percent"], first["status"]), (50, "in-progress"))
+        self.assertEqual((last["percent"], last["status"], last["complete"]), (100, "done", True))
+
+    def test_artifact_key_changes_no_check_or_progress(self):
+        for ticks in (("x", " ", "x", " "), ("x", "x", "x", "x"), (" ", " ", " ", " ")):
+            with self.subTest(ticks=ticks):
+                plain, keyed = self.sample(*ticks), self.sample(*ticks, artifact="abc-123")
+                self.assertEqual(blueprint.check(plain), blueprint.check(keyed))
+                self.assertEqual(blueprint.progress(plain), blueprint.progress(keyed))
+                self.assertEqual(keyed["meta"]["artifact"], "abc-123")
+                self.assertEqual([i for i in blueprint.check(keyed) if i[0] == "error"], [])
+
+    def test_view_does_not_show_the_key(self):
+        self.assertNotIn("meta.artifact", SHELL)
+
+    def test_builders_follow_the_sync_rules(self):
+        skills = ROOT / "plugins/devrelay/skills"
+        sync = (SKILL / "references/sync.md").read_text(encoding="utf-8")
+        for rule in ("`artifact:`", "retry once", "Never publish a page that was not regenerated",
+                     "Workers never tick", "regenerated HTML file", "in-progress", "touch nothing else"):
+            self.assertIn(rule, sync)
+        for path in ("build-task/SKILL.md", "build-team/references/sources/blueprint.md"):
+            text = (skills / path).read_text(encoding="utf-8")
+            self.assertIn("sync.md", text, path)
+            self.assertIn("artifact:", text, path)
+        self.assertIn("only the coordinator ticks", (skills / "build-team/SKILL.md").read_text(encoding="utf-8"))
+
+    def test_version_is_bumped_and_matches_readme(self):
+        version = json.loads((ROOT / "plugins/devrelay/.claude-plugin/plugin.json").read_text())["version"]
+        self.assertNotEqual(version, "0.2.1")
+        self.assertIn(f"Version {version}", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn(f"## [{version}]", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+
+
 @unittest.skipUnless(shutil.which("node"), "node is not installed; the browser parity check needs it")
 class BrowserParityTests(unittest.TestCase):
     """The HTML view must apply exactly the same rules as blueprint.py."""

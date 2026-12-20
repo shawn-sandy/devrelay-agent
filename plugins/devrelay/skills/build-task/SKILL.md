@@ -50,6 +50,10 @@ Ask "Approve this spec, or request changes?" and wait. Treat any clear yes, incl
 
 **Build and check once.** Build within the spec, then run its checks. Fix specific failures up to two times; report anything still failing rather than looping.
 
+## Building from a blueprint
+
+If the spec is a step of an approved implementation blueprint, tick it in the blueprint once its `Verify:` passes, then keep the view in step as the blueprint skill's `references/sync.md` says: set `status: in-progress` on the first tick and `done` when every criterion is ticked, re-render, and update the artifact named by `artifact:` in the front matter, or regenerate the HTML file where there is no artifact tool. With no `artifact:` key and no rendered HTML, update nothing.
+
 ## Record
 
 After the build, save one markdown record of the task. Use the same location rule as Implementation Brief, so all DevRelay records end up in one place:
