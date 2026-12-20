@@ -31,7 +31,7 @@ _spec.loader.exec_module(blueprint)
 
 STATUSES = ("draft", "approved", "in-progress", "done")
 TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
-LABEL_RE = re.compile(r"^\*\*(Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$", re.I)
+LABEL_RE = re.compile(r"^\*\*(Goal and Scope|Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$", re.I)
 
 
 def _body(text):
@@ -86,9 +86,10 @@ def check(spec):
         issues.append(("error", "status", f"status must be one of {', '.join(STATUSES)}"))
     if not spec["title"]:
         issues.append(("error", "title", "missing the '# Implementation brief: <title>' line"))
-    if not spec["sections"].get("goal", "").strip():
+    both = spec["sections"].get("goal and scope", "").strip()  # SKILL.md lets a simple brief combine the two
+    if not both and not spec["sections"].get("goal", "").strip():
         issues.append(("error", "goal", "missing Goal (a '**Goal:**' paragraph)"))
-    if not spec["sections"].get("scope", "").strip():
+    if not both and not spec["sections"].get("scope", "").strip():
         issues.append(("error", "scope", "missing Scope (a '**Scope:**' list)"))
     if not spec["criteria"]:
         issues.append(("error", "criteria", "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)"))
@@ -116,6 +117,8 @@ def build_shell():
         raise ValueError("blueprint shell has no view script to replace")
     script = '<script id="brief-view">\n' + VIEW_JS.read_text(encoding="utf-8") + "</script>"
     shell = shell[: view.start()] + script + shell[view.end():]
+    # The file chooser is visually hidden, so show its focus on the drop area (brief view only).
+    shell = shell.replace("</style>", ".drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }\n</style>", 1)
     for old, new in (
         ('content="DevRelay implementation-blueprint"', 'content="DevRelay implementation-brief"'),
         ("<title>Implementation blueprint</title>", "<title>Implementation brief</title>"),

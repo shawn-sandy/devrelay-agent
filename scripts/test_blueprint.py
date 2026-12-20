@@ -432,6 +432,12 @@ class BuildPromptTests(unittest.TestCase):
                 prompt = self.prompts({"x": [spec, "p.md"]})["x"]
                 self.assertNotIn("Settle these open questions", prompt)
                 self.assertNotIn("None", prompt)
+        # Entries that only look like "nothing to settle" are still open items, even without a question mark.
+        for name, section in {"none-of": "None of the tenants has an answer yet.",
+                              "not-all": "Not all questions have been answered."}.items():
+            with self.subTest(case=name):
+                prompt = self.prompts({"x": [VALID + "\n## Open Questions\n\n" + section + "\n", "p.md"]})["x"]
+                self.assertIn("Settle these open questions with me first:\n- " + section, prompt)
         # A real question that merely starts with "None" or mentions "answered" is still asked.
         real = "\n## Open Questions\n\n- None of the tenants has an answer yet. Which one goes first?\n- Was the old API answered by the vendor?\n"
         prompt = self.prompts({"x": [VALID + real, "p.md"]})["x"]

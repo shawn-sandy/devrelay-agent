@@ -10,7 +10,7 @@
 const BriefCore = (() => {
   const STATUSES = ['draft', 'approved', 'in-progress', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
-  const LABEL_RE = /^\*\*(Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
+  const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
   const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
 
   /** @param {string} input @returns {Brief} */
@@ -58,8 +58,9 @@ const BriefCore = (() => {
     const status = statusOf(brief);
     if (!STATUSES.includes(status)) issues.push({ level: 'error', code: 'status', message: 'status must be one of ' + STATUSES.join(', ') });
     if (!brief.title) issues.push({ level: 'error', code: 'title', message: "missing the '# Implementation brief: <title>' line" });
-    if (!(brief.sections['goal'] || '').trim()) issues.push({ level: 'error', code: 'goal', message: "missing Goal (a '**Goal:**' paragraph)" });
-    if (!(brief.sections['scope'] || '').trim()) issues.push({ level: 'error', code: 'scope', message: "missing Scope (a '**Scope:**' list)" });
+    const both = (brief.sections['goal and scope'] || '').trim(); // SKILL.md lets a simple brief combine the two
+    if (!both && !(brief.sections['goal'] || '').trim()) issues.push({ level: 'error', code: 'goal', message: "missing Goal (a '**Goal:**' paragraph)" });
+    if (!both && !(brief.sections['scope'] || '').trim()) issues.push({ level: 'error', code: 'scope', message: "missing Scope (a '**Scope:**' list)" });
     if (!brief.criteria.length) issues.push({ level: 'error', code: 'criteria', message: "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)" });
     const open = brief.criteria.filter((c) => !c.done).length;
     if (status === 'done' && open) issues.push({ level: 'error', code: 'done-open', message: `status is done but ${open} acceptance criteria are not ticked` });
@@ -75,6 +76,31 @@ const BriefCore = (() => {
       percent: total ? Math.floor((200 * done + total) / (2 * total)) : 0, complete: total > 0 && done === total };
   }
 
+  /** @param {string} s */
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
+
+  /** Bold and italics on text that is already escaped. @param {string} s */
+  const emphasis = (s) => s
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])[*_](?!\s)(.+?)(?<!\s)[*_](?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
+
+  /**
+   * Inline markdown: code, bold, italics and http(s) links. Everything else is escaped.
+   * Code and link destinations are set aside first, so emphasis never rewrites a URL.
+   * @param {string} text
+   */
+  function inline(text) {
+    /** @type {string[]} */ const codes = [];
+    /** @type {string[][]} */ const links = [];
+    let s = text.replace(/[\u0000\u0001]/g, '').replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => { links.push([label, url]); return '\u0001' + (links.length - 1) + '\u0001'; });
+    s = emphasis(esc(s)).replace(/\u0001(\d+)\u0001/g, (_, i) => {
+      const [label, url] = links[Number(i)];
+      return `<a href="${esc(url)}" rel="noopener noreferrer">${emphasis(esc(label))}</a>`;
+    });
+    return s.replace(/\u0000(\d+)\u0000/g, (_, i) => '<code>' + esc(codes[Number(i)]) + '</code>');
+  }
+
   /** @param {string} text */
   const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
 
@@ -87,7 +113,7 @@ const BriefCore = (() => {
   function buildPrompt(brief, path) {
     if (!path || statusOf(brief) === 'done' || check(brief).some((i) => i.level === 'error')) return null;
     const lines = [`Build the implementation brief at \`${path}\`: "${brief.title}".`];
-    const goal = oneLine(brief.sections['goal'] || '');
+    const goal = oneLine(brief.sections['goal'] || brief.sections['goal and scope'] || '');
     if (goal.split(' ').length <= 60) lines.push(`Goal: ${goal}`);
     lines.push('Read it all first; it is the working contract.');
     if (statusOf(brief) === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
@@ -96,31 +122,18 @@ const BriefCore = (() => {
     return lines.join('\n');
   }
 
-  return { parse, check, progress, buildPrompt };
+  return { parse, check, progress, buildPrompt, esc, inline };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BriefCore;
 
 if (typeof document !== 'undefined') (() => {
-  const SHOWN = ['goal', 'scope', 'constraints', 'acceptance criteria', 'delivery', 'approval'];
+  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'acceptance criteria', 'delivery', 'approval'];
   /** @type {Record<string, string>} */
-  const LABELS = { goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'acceptance criteria': 'Acceptance criteria', delivery: 'Delivery', approval: 'Approval' };
+  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'acceptance criteria': 'Acceptance criteria', delivery: 'Delivery', approval: 'Approval' };
+  const { esc, inline } = BriefCore;
   /** @param {string} id */
   const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-  /** @param {string} s */
-  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
-
-  /** Inline markdown: code, bold, italics and http(s) links. Everything else is escaped. @param {string} text */
-  function inline(text) {
-    /** @type {string[]} */ const codes = [];
-    let s = text.replace(/\u0000/g, '').replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
-    s = esc(s)
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/(^|[\s(])[*_](?!\s)(.+?)(?<!\s)[*_](?=[\s).,;:!?]|$)/g, '$1<em>$2</em>')
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" rel="noopener noreferrer">$1</a>');
-    return s.replace(/\u0000(\d+)\u0000/g, (_, i) => '<code>' + esc(codes[Number(i)]) + '</code>');
-  }
-
   /** @param {boolean} on */
   const box = (on) => `<span class="box${on ? ' on' : ''}" role="img" aria-label="${on ? 'done' : 'not done'}">${on ? '✓' : ''}</span>`;
 
