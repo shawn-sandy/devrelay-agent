@@ -7,11 +7,15 @@ Silent (no output, exit 0) whenever nothing applies.
 """
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/implementation-blueprint/scripts"))
 import blueprint  # noqa: E402
+
+# Spec text reaches the session as hook context, so only a plain slug and file name are passed on.
+SAFE = re.compile(r"[A-Za-z0-9._-]{1,100}")
 
 
 def plans_folders(project):
@@ -27,7 +31,8 @@ def plans_folders(project):
             folders.append(project / Path(value).expanduser())
             break
     folders.append(project / "docs/devrelay")
-    return list(dict.fromkeys(f.resolve() for f in folders))
+    root = project.resolve()
+    return [f for f in dict.fromkeys(f.resolve() for f in folders) if f.is_relative_to(root)]
 
 
 def stale(project):
@@ -40,8 +45,11 @@ def stale(project):
             if not text.startswith("---") or "artifact:" not in text:
                 continue
             meta = blueprint.parse(text)["meta"]
-            if meta.get("artifact") and meta.get("published") != blueprint.fingerprint(text):
-                yield path, meta["artifact"]
+            slug = meta.get("artifact", "")
+            if not (SAFE.fullmatch(slug) and SAFE.fullmatch(path.name)):
+                continue
+            if meta.get("published") != blueprint.fingerprint(text):
+                yield path, slug
 
 
 def main():
@@ -56,8 +64,7 @@ def main():
     found = list(stale(project))
     if not found:
         return 0
-    lines = [f"- {path.relative_to(project.resolve()) if path.is_relative_to(project.resolve()) else path}"
-             f" (artifact {slug})" for path, slug in found]
+    lines = [f"- {path.relative_to(project.resolve())} (artifact {slug})" for path, slug in found]
     message = ("A pull request was merged. These blueprint specs changed since their published page was built:\n"
                + "\n".join(lines) + "\nRepublish each one as the implementation-blueprint skill's "
                "references/sync.md says under 'When the work is finished': check, render, update the artifact, "
