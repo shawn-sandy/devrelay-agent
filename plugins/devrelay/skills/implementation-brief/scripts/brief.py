@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Check, measure and render an implementation brief.
+
+Standard library only (Python 3.9+). The markdown brief is the source of truth; this script never edits it.
+It reuses the implementation-blueprint skill's front matter parser, checkbox parser, embedding and HTML shell
+(both skills ship in the same plugin), so there is one copy of each.
+
+  python3 brief.py check  brief.md            # exit 1 if any error
+  python3 brief.py status brief.md            # progress as JSON
+  python3 brief.py render brief.md [-o out]   # embed the brief in the HTML shell
+  python3 brief.py shell  [-o assets/brief.html]   # rebuild the shell from the blueprint shell and assets/brief.js
+
+The same rules run in the browser inside assets/brief.html (the `brief-view` script). Keep the two in step:
+scripts/test_brief.py at the repository root compares them.
+"""
+import argparse
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]
+SHELL = HERE / "assets" / "brief.html"
+VIEW_JS = HERE / "assets" / "brief.js"
+
+_path = HERE.parent / "implementation-blueprint" / "scripts" / "blueprint.py"
+_spec = importlib.util.spec_from_file_location("blueprint", _path)
+blueprint = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(blueprint)
+
+STATUSES = ("draft", "approved", "in-progress", "done")
+TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
+LABEL_RE = re.compile(r"^\*\*(Goal and Scope|Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$", re.I)
+
+
+def _body(text):
+    """The lines after the front matter block, if there is one."""
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if lines and lines[0].strip() == "---":
+        for index in range(1, len(lines)):
+            if lines[index].strip() == "---":
+                return lines[index + 1:]
+    return lines
+
+
+def parse(text):
+    """Parse a brief into a plain dict: meta, title, sections (by lower-case label) and criteria."""
+    text = text.lstrip("\ufeff")  # a UTF-8 byte order mark, as some editors write, must not hide the front matter
+    raw = {}
+    title = ""
+    current = None
+    fence = None
+    for line in _body(text):
+        stripped = line.strip()
+        if fence is None and stripped.startswith("```"):
+            fence = stripped[: len(stripped) - len(stripped.lstrip("`"))]
+        elif fence is not None and stripped.startswith(fence) and stripped.strip("`") == "":
+            fence = None
+        elif fence is None:
+            match = TITLE_RE.match(line)
+            if match and not title and current is None:
+                title = match[1]
+                continue
+            match = LABEL_RE.match(line)
+            if match:
+                current = match[1].lower()
+                raw.setdefault(current, []).append(match[2])
+                continue
+        if current is not None:
+            raw[current].append(line)
+    sections = {key: "\n".join(lines).strip("\n") for key, lines in raw.items()}
+    return {"meta": blueprint.parse(text)["meta"], "title": title, "sections": sections,
+            "criteria": blueprint._parse_checks(raw.get("acceptance criteria", []))}
+
+
+def _status(spec):
+    return spec["meta"].get("status", "draft").lower()
+
+
+def check(spec):
+    """Return a list of (level, code, message). Level is 'error' or 'warning'."""
+    issues = []
+    status = _status(spec)
+    if status not in STATUSES:
+        issues.append(("error", "status", f"status must be one of {', '.join(STATUSES)}"))
+    if not spec["title"]:
+        issues.append(("error", "title", "missing the '# Implementation brief: <title>' line"))
+    both = spec["sections"].get("goal and scope", "").strip()  # SKILL.md lets a simple brief combine the two
+    if not both and not spec["sections"].get("goal", "").strip():
+        issues.append(("error", "goal", "missing Goal (a '**Goal:**' paragraph)"))
+    if not both and not spec["sections"].get("scope", "").strip():
+        issues.append(("error", "scope", "missing Scope (a '**Scope:**' list)"))
+    if not spec["criteria"]:
+        issues.append(("error", "criteria", "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)"))
+    open_criteria = [c for c in spec["criteria"] if not c["done"]]
+    if status == "done" and open_criteria:
+        issues.append(("error", "done-open", f"status is done but {len(open_criteria)} acceptance criteria are not ticked"))
+    if status == "draft" and any(c["done"] for c in spec["criteria"]):
+        issues.append(("warning", "draft-ticked", "status is draft but some criteria are ticked; set in-progress"))
+    return issues
+
+
+def progress(spec):
+    done = sum(c["done"] for c in spec["criteria"])
+    total = len(spec["criteria"])
+    return {"status": _status(spec), "criteria": {"done": done, "total": total},
+            "percent": (200 * done + total) // (2 * total) if total else 0,
+            "complete": bool(total) and done == total}
+
+
+def build_shell():
+    """The blueprint's HTML shell (styles, layout, core script) with the brief view in place of the blueprint view."""
+    shell = blueprint.SHELL.read_text(encoding="utf-8")
+    view = re.search(r'<script id="blueprint-view">.*?</script>', shell, re.S)
+    if view is None:
+        raise ValueError("blueprint shell has no view script to replace")
+    script = '<script id="brief-view">\n' + VIEW_JS.read_text(encoding="utf-8") + "</script>"
+    shell = shell[: view.start()] + script + shell[view.end():]
+    # The file chooser is visually hidden, so show its focus on the drop area (brief view only).
+    shell = shell.replace("</style>", ".drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }\n</style>", 1)
+    for old, new in (
+        ('content="DevRelay implementation-blueprint"', 'content="DevRelay implementation-brief"'),
+        ("<title>Implementation blueprint</title>", "<title>Implementation brief</title>"),
+        ("An implementation blueprint: a build plan shown from its markdown spec, with an objective, numbered steps that each "
+         "have a why and a verify, acceptance criteria as checkboxes, and a status chip with a progress bar. Lanes and phases "
+         "group the steps. Also called a project plan or implementation plan.",
+         "An implementation brief: a short development request shown from its markdown, with a goal, scope, constraints, "
+         "acceptance criteria as checkboxes, delivery, and a status chip with a progress bar."),
+        ("Open an implementation blueprint", "Open an implementation brief"),
+        ("This page shows a blueprint's markdown spec.", "This page shows a brief's markdown."),
+        ("Show blueprint", "Show brief"),
+    ):
+        if old not in shell:
+            raise ValueError(f"blueprint shell changed: {old[:40]!r} not found")
+        shell = shell.replace(old, new)
+    return shell
+
+
+def embed(text, shell_text, path=""):
+    return blueprint.embed(text, shell_text, path)
+
+
+def _report(issues, out):
+    for level, code, message in issues:
+        print(f"{level}: {message} [{code}]", file=out)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("command", choices=("check", "status", "render", "shell"))
+    parser.add_argument("brief", type=Path, nargs="?")
+    parser.add_argument("-o", "--output", type=Path)
+    args = parser.parse_args(argv)
+    if args.command == "shell":
+        (args.output or SHELL).write_text(build_shell(), encoding="utf-8")
+        return 0
+    if args.brief is None:
+        parser.error("a brief path is required")
+    text = args.brief.read_text(encoding="utf-8")
+    spec = parse(text)
+    issues = check(spec)
+    errors = [i for i in issues if i[0] == "error"]
+    if args.command == "status":
+        print(json.dumps(progress(spec), indent=2))
+        return 0
+    _report(issues, sys.stderr)
+    if args.command == "check":
+        if not errors:
+            print(f"ok: {args.brief} ({len(issues)} warnings)")
+        return 1 if errors else 0
+    if errors:
+        print("not rendered: fix the errors above in the markdown brief", file=sys.stderr)
+        return 1
+    output = args.output or args.brief.with_suffix(".html")
+    if output.resolve() == args.brief.resolve() or (output.exists() and output.samefile(args.brief)):
+        print("not rendered: the output path is the markdown brief itself; choose an .html path", file=sys.stderr)
+        return 1
+    output.write_text(embed(text, SHELL.read_text(encoding="utf-8"), blueprint.repo_path(args.brief)), encoding="utf-8")
+    print(f"rendered: {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -21,7 +21,7 @@ If the tool says the artifact is out of date, read the artifact again to get its
 
 ## Parallel lanes
 
-Workers never tick, render or update the artifact. The coordinating session does all three, once per lane, after that lane's last Verify passes and its branch merges, so two workers can never update the artifact at once.
+Workers never tick, render or update the artifact. The coordinating session does all three, once per lane, after that lane's last Verify passes and the coordinator has integrated its changes into the build workspace (no Git commit or merge is needed or implied), so two workers can never update the artifact at once.
 
 ## First publish
 

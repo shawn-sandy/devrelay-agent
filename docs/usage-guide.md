@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.2.1 provides three independent agent skills for scoping, verification, and GitHub repository security. This guide also covers Implementation Blueprint, Build Team and Build Task, which are not yet released; see the changelog's Unreleased section. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.3.0 provides six independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification and Repository Security. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -49,7 +49,7 @@ Use this before coding when a concise agreement on scope is enough.
 
 > Write an implementation brief to align first-time guest counts across the dashboard and export. Preserve existing reporting windows and require cross-year regression tests. Do not implement yet.
 
-**Expected result:** a short goal, scope, constraints, acceptance criteria, delivery, and an explicit approval question. The brief is not a full technical specification. Once approved, the final brief is saved as a markdown record (see [Records](../README.md#records)). After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
+**Expected result:** a short goal, scope, constraints, acceptance criteria, delivery, and an explicit approval question. The brief is not a full technical specification. It is also shown as an HTML page with its status (draft, approved, in-progress, done) and a progress bar from its ticked acceptance criteria; in Claude that page is one artifact that is updated after each revision and status change, and elsewhere the HTML file is handed over beside the markdown. The markdown is the only source of truth. Once approved, the final brief is saved as a markdown record (see [Records](../README.md#records)). After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
 
 ## Live Verification
 

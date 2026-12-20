@@ -6,7 +6,7 @@ See the [changelog](CHANGELOG.md) for version history and verification limitatio
 
 DevRelay contains six independent, portable agent skills:
 
-- **Implementation Brief**: write a short, approval-gated development brief, saved as a markdown record once approved.
+- **Implementation Brief**: write a short, approval-gated development brief, saved as a markdown record once approved, with an HTML view showing its status and progress.
 - **Implementation Blueprint**: plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
 - **Live Verification**: verify real runtime behavior and persisted outcomes.
 - **Repository Security**: read-only GitHub security audit, scoped change preview, explicit approval, and independent verification.
