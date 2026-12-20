@@ -10,7 +10,7 @@ DevRelay contains six independent, portable agent skills:
 - **Implementation Blueprint**: plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
 - **Live Verification**: verify real runtime behavior and persisted outcomes.
 - **Repository Security**: read-only GitHub security audit, scoped change preview, explicit approval, and independent verification.
-- **Build Team**: split a large prototyped build (a full dashboard or page) into parts built from one shared spec, in parallel or one at a time, following the repo's own conventions.
+- **Build Team**: split a large build (a full dashboard, page, or front-end or back-end feature) into parts built from one shared spec, in parallel or one at a time, following the repo's own conventions. It starts from a prototype, an approved blueprint, a design or a web page.
 - **Build Task**: build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record of it.
 
 The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is at `plugins/devrelay`; each skill has its own `SKILL.md`. Use the skills together or independently. No external tool is required by the manifests; live testing depends on the authorized capabilities of the host.
@@ -34,7 +34,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing six ind
 | [Implementation Blueprint](plugins/devrelay/skills/implementation-blueprint/SKILL.md) | `/devrelay:implementation-blueprint` | Plan a large or multi-part build as a checked markdown blueprint with lanes for Build Team and a status and progress view. For small or medium jobs, use Implementation Brief. |
 | [Live Verification](plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
-| [Build Team](plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. For small jobs, use Build Task. |
+| [Build Team](plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Starts from a prototype, an approved blueprint, a design or a web page. For small jobs, use Build Task. |
 | [Build Task](plugins/devrelay/skills/build-task/SKILL.md) | `/devrelay:build-task` | Build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record. |
 
 **Example commands** (enter each in an interactive Claude Code session):

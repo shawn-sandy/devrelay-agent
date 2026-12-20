@@ -42,6 +42,6 @@ Never force lanes on a chain: if every lane would wait for the one before it, no
 
 ## Handing off to Build Team
 
-Build Team today builds prototyped UI work. For a blueprint whose lanes build UI from a prototype, give Build Team the blueprint with the prototype: lane = part, `owns:` = the part's files, `after:` = merge order, and the lane's steps and verifies are the part's checks. If its readiness pass finds a question the blueprint did not answer, the answer goes back into the blueprint as an approved change, so the record stays true.
+Give Build Team the approved blueprint, with its prototype if it has one: lane = part, `owns:` = the part's files, `after:` = merge order, and the lane's steps and verifies are the part's checks. If its readiness pass finds a question the blueprint did not answer, the answer goes back into the blueprint as an approved change, so the record stays true.
 
-For other blueprints (a parser, a migration, tooling), Build Team has no intake yet. Run each lane as its own task, in `after:` order, with any agent or person, ticking the blueprint as each lane's verify passes.
+Back-end lanes (a parser, a migration, tooling) work the same way and are checked by the repository's own tests. Without Build Team, run each lane as its own task, in `after:` order, with any agent or person, ticking the blueprint as each lane's verify passes.

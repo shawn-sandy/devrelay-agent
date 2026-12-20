@@ -1,0 +1,37 @@
+# Source: an approved implementation blueprint
+
+Load this file when the source is an implementation blueprint (a markdown file with `# Blueprint:` or `# Plan:`, steps that carry `Why:` and `Verify:`, and acceptance criteria), usually written with the implementation-blueprint skill. It can describe front-end work, back-end work or both, with or without a prototype.
+
+## Read it
+
+Check the front matter first. Build only a blueprint whose `status` is `approved` or `in-progress`. If it is `draft`, stop and ask the developer to approve it; do not approve it yourself. If the blueprint skill's checker is available, run it and treat its errors as blockers.
+
+The blueprint already made the plan. Do not re-plan it: the readiness pass fills gaps the blueprint leaves; it does not replace its decisions.
+
+## Map it to the spec
+
+| Blueprint | Shared spec |
+|---|---|
+| `### Lane: name` | one part, named after the lane |
+| `owns:` paths | the files that part may write; a path two lanes share is a shared file with one owner |
+| `after:` | merge and build order; a lane starts only after the lanes it names are done |
+| Steps in the lane | the part's task list, in order |
+| each step's `Verify:` | that part's per-part checks, with the pass condition the step states |
+| Acceptance Criteria and Verification | whole-build checks |
+| Follow-ups | the spec's follow-ups, unchanged |
+| Open Questions | the spec's open questions; the spec cannot be approved while any remain |
+| Previews | the part's reference excerpt, when a lane has one |
+
+A blueprint with no lanes is one part, or split along its phases if the developer agrees. Lanes with `after:` chains build in sequence even when the strategy is parallel.
+
+## Gaps go back to the blueprint
+
+If the blueprint is wrong or silent on something the build needs (a missing owner, a step with no runnable `Verify:`, a lane that collides with another), do not patch it in the spec alone. Put it to the developer as a change to the blueprint, update the blueprint once they agree, and carry the change into the spec.
+
+## Keep it current
+
+As each step is done and its `Verify:` passes, tick it (`[x]`) in the blueprint. Set `status: in-progress` when the build starts. Set `status: done` only when every acceptance criterion is ticked, and only with the developer's say-so.
+
+## Front end or back end
+
+A lane with a prototype or previews gets the prototype's checks from `references/sources/prototype.md`. A back-end lane (APIs, jobs, data, migrations, scripts) asks no prototype or layout questions: its checks are the repository's own tests and commands, plus each step's `Verify:`.

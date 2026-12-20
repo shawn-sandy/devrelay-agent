@@ -9,7 +9,7 @@ Keep it short. For each slot record:
 - Slot id and the file it lives in.
 - Props type name (from the shared types file).
 - States it must render, and its quality requirements.
-- Path of its prototype excerpt, chosen before approval.
+- Path of its reference excerpt (from the source's reference file), chosen before approval.
 - Data calls and fixtures it uses.
 - Checks that apply to it alone.
 - Components, design tokens, and conventions it must use, with the source of each convention.
@@ -34,7 +34,7 @@ Report in ten lines or fewer: files written, states covered, anything not done.
 
 ## Token rules
 
-- Only the take-stock step reads the whole prototype and searches the repository for conventions. Workers get excerpts and the spec.
+- Only the take-stock step reads the whole source and searches the repository for conventions. Workers get excerpts and the spec.
 - Workers do not read each other's output; they meet only through the spec.
 - Reports are short summaries, not code. Read files at stitch time only when needed.
 - Reuse existing components and tokens instead of restyling from scratch.
