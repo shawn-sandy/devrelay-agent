@@ -35,4 +35,5 @@ The bullet line is the label, with an optional `(step N)` or `(steps N, M)` tag.
 - **Accessible markup:** real buttons, labels and inputs; errors wired with `aria-invalid` and `aria-describedby`; a visible focus style; contrast of at least 4.5:1 for text, measured and recorded in the description.
 - **Reduced motion:** stop animations under `@media (prefers-reduced-motion: reduce)`.
 - **Small:** about 4 KB or less. A preview that needs more is a prototype.
-- **No form reloads:** use `type="button"`, or prevent the default submit.
+- **No form reloads:** use `type="button"`, or prevent the default submit. The view blocks form submissions anyway.
+- **Stay on the page:** no links to other sites and no script that changes `location` or opens windows. The view blocks outside loads and form submissions, but it cannot stop a script from navigating its own frame, so the check warns when a preview looks like it names an outside address or navigates. That check is best-effort: it catches common patterns, such as links to other sites or to `//localhost`, and setting `location`, but indirect navigation can slip past it. Review previews that run scripts.

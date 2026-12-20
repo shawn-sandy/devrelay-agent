@@ -32,6 +32,10 @@ PHASE_RE = re.compile(r"^### Phase:\s*(.+?)\s*$")
 STEP_RE = re.compile(r"^(\d+)\.\s+(?:\[([ xX])\]\s+)?(.*)$")
 CHECK_RE = re.compile(r"^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$")
 LANE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+# Best-effort: common outside addresses (including protocol-relative ones such as //localhost:3000 or
+# //127.0.0.1) and common navigation. Indirect navigation can still slip past it.
+PREVIEW_OUTSIDE_RE = re.compile(
+    r"https?://|//[a-z0-9-]+\.[a-z]|[\"'=(]\s*//[\w\[]|\blocation\s*(?:\.|=|\[)|window\.open\s*\(", re.I)
 
 # Accepted alternative headings, so older plan-agent specs still open.
 ALIASES = {"next steps": "follow-ups", "out of scope": "follow-ups",
@@ -199,9 +203,24 @@ def _parse_previews(lines):
 WILD = "*?["
 
 
-def _seg_re(segment):
-    return re.compile("".join("[^/]*" if c == "*" else "[^/]" if c == "?" else re.escape(c)
-                              for c in segment.replace("**", "*")))
+def _seg_match(pattern, text):
+    """Match one path segment against a pattern with * and ? in linear time (no regex backtracking)."""
+    pattern = re.sub(r"\*+", "*", pattern)
+    p = t = 0
+    star, mark = -1, 0
+    while t < len(text):
+        if p < len(pattern) and pattern[p] != "*" and (pattern[p] == "?" or pattern[p] == text[t]):
+            p, t = p + 1, t + 1
+        elif p < len(pattern) and pattern[p] == "*":
+            star, mark, p = p, t, p + 1
+        elif star >= 0:
+            mark += 1
+            p, t = star + 1, mark
+        else:
+            return False
+    while p < len(pattern) and pattern[p] == "*":
+        p += 1
+    return p == len(pattern)
 
 
 def _seg_meet(first, second):
@@ -211,9 +230,9 @@ def _seg_meet(first, second):
     if not wild_first and not wild_second:
         return first == second
     if not wild_first:
-        return bool(_seg_re(second).fullmatch(first))
+        return _seg_match(second, first)
     if not wild_second:
-        return bool(_seg_re(first).fullmatch(second))
+        return _seg_match(first, second)
     cut = lambda seg: min(seg.find(c) for c in WILD if c in seg)
     tail = lambda seg: max(seg.rfind(c) for c in WILD if c in seg) + 1
     pre_a, pre_b = first[:cut(first)], second[:cut(second)]
@@ -303,6 +322,9 @@ def check(spec):
     for preview in spec["previews"]:
         if preview["html"] is None or "<html" not in preview["html"].lower():
             add("error", "preview-html", f"preview '{preview['label']}' needs one ```html block with a full document")
+        elif PREVIEW_OUTSIDE_RE.search(preview["html"]):
+            add("warning", "preview-outside", f"preview '{preview['label']}' seems to name an outside address or navigate; "
+                "previews must work offline and stay on their own page")
     open_criteria = [c for c in spec["criteria"] if not c["done"]]
     open_steps = [s for s in spec["steps"] if not s["done"]]
     if status == "done" and open_criteria:
