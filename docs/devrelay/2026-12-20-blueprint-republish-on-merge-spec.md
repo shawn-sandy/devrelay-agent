@@ -33,8 +33,9 @@ Target: `shawn-sandy/devrelay-agent` (confirmed source of installed `devrelay@de
 
 - Ship `plugins/devrelay/hooks/hooks.json`: `PostToolUse`, matcher `Bash`, command
   `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/republish_reminder.py`.
-- Script: read the hook JSON from stdin; exit 0 silently unless `tool_input.command` contains
-  `gh pr merge`. Then resolve the plans folder the way the adapter does (`plansDirectory` from
+- Script: read the hook JSON from stdin; exit 0 silently unless `tool_input.command` runs
+  `gh pr merge` at the start of a command or after `;`, `&`, `|` or a new line (text that only
+  mentions it, a subshell or a `GH_TOKEN=x` prefix does not match). Then resolve the plans folder the way the adapter does (`plansDirectory` from
   `.claude/settings.local.json`, `.claude/settings.json`, `~/.claude/settings.json`, else
   `docs/devrelay/`) under `CLAUDE_PROJECT_DIR`, and scan its `*.md` files for front matter with
   `artifact:`. A spec is **out of date** when `published:` is missing or differs from its
@@ -52,7 +53,8 @@ Target: `shawn-sandy/devrelay-agent` (confirmed source of installed `devrelay@de
 
 The hook sees only `gh pr merge` run inside a Claude Code session that has the plugin. A merge
 clicked on GitHub, run from a terminal, or by a session without the plugin is not seen; the
-next build session's closing step, or running `fingerprint`/`check` by hand, catches it.
+next build session's closing step catches it. By hand: run `fingerprint` on the spec and compare it
+with `published:`; a different or missing value means the page is out of date.
 No GitHub Action: CI cannot reach the artifact tool, so at best it could fail a check on a
 stale `published:` value, which would block merges for a page problem. Not worth it.
 

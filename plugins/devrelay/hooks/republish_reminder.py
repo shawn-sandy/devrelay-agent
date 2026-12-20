@@ -69,7 +69,7 @@ def main():
     found = list(stale(project))
     if not found:
         return 0
-    lines = [f"- {path.relative_to(project.resolve())} (artifact {slug})" for path, slug in found]
+    lines = [f"- {path.name} (artifact {slug})" for path, slug in found]
     message = ("A pull request was merged. These blueprint specs changed since their published page was built:\n"
                + "\n".join(lines) + "\nRepublish each one as the implementation-blueprint skill's "
                "references/sync.md says under 'When the work is finished': check, render, update the artifact, "

@@ -468,6 +468,7 @@ class RepublishTests(unittest.TestCase):
         self.assertNotIn("slug-fresh", context)
         self.assertNotIn("local-blueprint", context)
         self.assertIn("sync.md", context)
+        self.assertNotIn("docs/devrelay", context)
 
     def test_hook_is_silent_when_nothing_applies(self):
         self.spec("fresh-blueprint.md", VALID.replace("---\n\n#", "artifact: slug-fresh\n---\n\n#", 1))
@@ -528,6 +529,8 @@ class RepublishTests(unittest.TestCase):
         self.assertNotIn("None: publish a new one", sync)
         self.assertIn("never publishes a page nobody published before", sync)
         self.assertIn("A regenerated local file alone leaves `published:` as it was", sync)
+        finished = sync.split("## When the work is finished", 1)[1]
+        self.assertLess(finished.index("by its title"), finished.index("Run `check`, `render`"))
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed; the browser parity check needs it")
