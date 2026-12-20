@@ -240,10 +240,11 @@ class RenderTests(unittest.TestCase):
     def test_previews_cannot_reach_the_network(self):
         self.assertIn("default-src 'none'", SHELL)
         self.assertIn("encodeURIComponent(lockDown(p.html))", SHELL)
-        # The policy is placed by the browser's parser, not by matching the preview's text,
-        # so a commented-out <html> tag cannot move it (checked in headless Chrome for the PR).
-        self.assertIn("new DOMParser().parseFromString(doc, 'text/html')", SHELL)
-        self.assertIn("parsed.head.prepend(meta)", SHELL)
+        # The doctype and policy come before the preview's own text, so the frame reads them first and
+        # the parent page never parses the preview (checked in headless Chrome for the PR).
+        self.assertIn("""const lockDown = (doc) => `<!doctype html><meta http-equiv="Content-Security-Policy" """
+                      """content="${PREVIEW_CSP}">` + doc;""", SHELL)
+        self.assertNotIn("DOMParser", SHELL)
 
     def test_cli_check_status_render(self):
         good = self.dir / "good.md"
