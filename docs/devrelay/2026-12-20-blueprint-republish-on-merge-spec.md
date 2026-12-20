@@ -34,8 +34,9 @@ Target: `shawn-sandy/devrelay-agent` (confirmed source of installed `devrelay@de
 - Ship `plugins/devrelay/hooks/hooks.json`: `PostToolUse`, matcher `Bash`, command
   `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/republish_reminder.py`.
 - Script: read the hook JSON from stdin; exit 0 silently unless `tool_input.command` runs
-  `gh pr merge` at the start of a command or after `;`, `&`, `|` or a new line (text that only
-  mentions it, a subshell or a `GH_TOKEN=x` prefix does not match). Then resolve the plans folder the way the adapter does (`plansDirectory` from
+  `gh pr merge` at the start of a command or after `;`, `&`, `|` or a new line (a text pattern,
+  not a shell parser: most mentions do not match, a mention after a quoted `;` does, and a
+  subshell or a `GH_TOKEN=x` prefix does not). Then resolve the plans folder the way the adapter does (`plansDirectory` from
   `.claude/settings.local.json`, `.claude/settings.json`, `~/.claude/settings.json`, else
   `docs/devrelay/`) under `CLAUDE_PROJECT_DIR`, and scan its `*.md` files for front matter with
   `artifact:`. A spec is **out of date** when `published:` is missing or differs from its
