@@ -11,13 +11,22 @@ Create a compact development brief that communicates the outcome, boundaries, an
 
 1. Understand the request. Inspect relevant existing code, documentation, or prior decisions only as needed and when authorized. Separate verified facts from assumptions. Ask a concise question only if ambiguity materially affects scope or acceptance; otherwise state a reasonable assumption.
 2. Write the brief using the format below. Aim for one screen or approximately 150–350 words; shorter is better when the task is simple. Do not write a full implementation plan, detailed architecture, speculative file list, code, or step-by-step schedule.
-3. Present the brief for explicit approval. Do not implement, create files in the target project, commit, open a PR, deploy, or make external changes before approval. Read-only discovery is allowed. If the user requests revisions, revise the brief and request approval again.
-4. Once approved, save the final brief as a markdown record (see Record). Save only the approved version, never drafts or rejected revisions.
-5. After approval, if asked to implement, use the approved brief as the working contract. Implement within scope, test against the acceptance criteria, and report evidence and limitations. Approval to implement does not automatically authorize a merge, release, production deployment, or other separate irreversible action. Follow the host's permissions. Pause for approval if a material scope change is needed.
+3. Present the brief for explicit approval, with its view (see View). Do not implement, create files in the target project, commit, open a PR, deploy, or make external changes before approval. Read-only discovery is allowed. If the user requests revisions, revise the brief, refresh the view, and request approval again.
+4. Once approved, set `status: approved`, save the final brief as a markdown record (see Record), and refresh the view. Save only the approved version, never drafts or rejected revisions.
+5. After approval, if asked to implement, use the approved brief as the working contract. Implement within scope, test against the acceptance criteria, and report evidence and limitations. Approval to implement does not automatically authorize a merge, release, production deployment, or other separate irreversible action. Follow the host's permissions. Pause for approval if a material scope change is needed. As work proceeds, set `status: in-progress`, tick each acceptance criterion (`- [x]`) only after its check passes, set `status: done` when all are ticked, and refresh the view.
 
 ## Brief format
 
+Start the markdown with a front matter block, then the sections below. Write each acceptance criterion as a checkbox (`- [ ]`); the view computes progress from the ticks.
+
+```markdown
+---
+status: draft            # draft, approved, in-progress or done
+created: YYYY-MM-DD
+---
+
 # Implementation brief: [short task name]
+```
 
 **Goal:** One or two sentences explaining the outcome and why it matters.
 
@@ -25,7 +34,7 @@ Create a compact development brief that communicates the outcome, boundaries, an
 
 **Constraints:** What must remain unchanged, the important boundaries, dependencies, or assumptions. Include compatibility, security, accessibility, data integrity, or performance only when relevant. Identify explicit non-goals to prevent scope creep.
 
-**Acceptance criteria:** Three to six observable pass/fail checks, including appropriate regression coverage and how to verify the outcome. Include a negative or edge case when relevant. Distinguish live verification from static or automated checks if tools or a real runtime matter.
+**Acceptance criteria:** Three to six observable pass/fail checks, each a `- [ ]` item, including appropriate regression coverage and how to verify the outcome. Include a negative or edge case when relevant. Distinguish live verification from static or automated checks if tools or a real runtime matter.
 
 **Delivery:** State the expected handoff (for example, working changes, test evidence, and a PR if requested). Mention any decision requiring approval.
 
@@ -42,6 +51,14 @@ Save each approved brief as one markdown file. Use the same location rule as Bui
 3. If the host cannot write files, say so and leave the brief in the conversation.
 
 Name the file `YYYY-MM-DD-<task-slug>-brief.md`; never overwrite an existing record. Saving the record does not commit it. Skip the record only if the developer says not to keep one.
+
+## View
+
+The markdown is the only source of truth. A self-contained HTML view (goal, scope, constraints, acceptance criteria, delivery, status chip, and a progress bar from the ticked criteria) is generated from it and never edited by hand. It loads nothing from the network.
+
+- Check and render: `python3 scripts/brief.py check <brief>` then `python3 scripts/brief.py render <brief> -o <name>.html`, run from this skill's folder. The check fails, naming the section, when the goal, scope or acceptance criteria are missing. Without Python, embed the markdown in `assets/brief.html` by hand (see `references/delivery.md`).
+- Show the view when the brief is first presented for approval, and again after every revision and status change, as the host's delivery rules in `references/delivery.md` describe (Claude: one artifact, republished; others: an HTML file beside the markdown).
+- Before approval, write drafts and their HTML outside the project (a temp or scratch folder), so nothing is created in the target project. Commit the markdown record only; the HTML does not need to be committed.
 
 ## Example
 

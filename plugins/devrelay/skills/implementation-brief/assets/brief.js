@@ -1,0 +1,213 @@
+// @ts-check
+// Source of the brief view. `python3 scripts/brief.py shell` splices this into the implementation-blueprint
+// shell (its styles, layout and `blueprint-core` script) to make assets/brief.html. Do not edit brief.html.
+// BriefCore must not touch the DOM: scripts/test_brief.py runs it on its own and compares it with scripts/brief.py.
+
+/** @typedef {{done: boolean, text: string}} Check */
+/** @typedef {{meta: Record<string, string>, title: string, sections: Record<string, string>, criteria: Check[]}} Brief */
+/** @typedef {{level: 'error'|'warning', code: string, message: string}} Issue */
+
+const BriefCore = (() => {
+  const STATUSES = ['draft', 'approved', 'in-progress', 'done'];
+  const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
+  const LABEL_RE = /^\*\*(Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
+  const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
+
+  /** @param {string} input @returns {Brief} */
+  function parse(input) {
+    // Front matter comes from the blueprint's parser; the body starts after its closing line.
+    const meta = BlueprintCore.parse(input).meta;
+    let lines = input.replace(/\r\n?/g, '\n').split('\n');
+    if (lines[0].trim() === '---') {
+      const end = lines.findIndex((l, i) => i > 0 && l.trim() === '---');
+      if (end > 0) lines = lines.slice(end + 1);
+    }
+    let title = '';
+    /** @type {Record<string, string[]>} */ const raw = Object.create(null);
+    /** @type {string|null} */ let current = null;
+    /** @type {string|null} */ let fence = null;
+    for (const line of lines) {
+      const s = line.trim();
+      if (fence === null && s.startsWith('```')) fence = s.slice(0, s.length - s.replace(/^`+/, '').length);
+      else if (fence !== null && s.startsWith(fence) && s.replace(/`/g, '') === '') fence = null;
+      else if (fence === null) {
+        const t = TITLE_RE.exec(line);
+        if (t && !title && current === null) { title = t[1]; continue; }
+        const m = LABEL_RE.exec(line);
+        if (m) { current = m[1].toLowerCase(); (raw[current] = raw[current] || []).push(m[2]); continue; }
+      }
+      if (current !== null) raw[current].push(line);
+    }
+    /** @type {Record<string, string>} */ const sections = Object.create(null);
+    for (const key of Object.keys(raw)) sections[key] = raw[key].join('\n').replace(/^\n+|\n+$/g, '');
+    /** @type {Check[]} */ const criteria = [];
+    for (const line of raw['acceptance criteria'] || []) {
+      if (line.startsWith(' ') || line.startsWith('\t')) { if (criteria.length && line.trim()) criteria[criteria.length - 1].text += ' ' + line.trim(); continue; }
+      const m = CHECK_RE.exec(line.trim());
+      if (m) criteria.push({ done: (m[1] || ' ').toLowerCase() === 'x', text: m[2].trim() });
+    }
+    return { meta, title, sections, criteria };
+  }
+
+  /** @param {Brief} brief */
+  const statusOf = (brief) => (brief.meta.status === undefined ? 'draft' : brief.meta.status).toLowerCase();
+
+  /** @param {Brief} brief @returns {Issue[]} */
+  function check(brief) {
+    /** @type {Issue[]} */ const issues = [];
+    const status = statusOf(brief);
+    if (!STATUSES.includes(status)) issues.push({ level: 'error', code: 'status', message: 'status must be one of ' + STATUSES.join(', ') });
+    if (!brief.title) issues.push({ level: 'error', code: 'title', message: "missing the '# Implementation brief: <title>' line" });
+    if (!(brief.sections['goal'] || '').trim()) issues.push({ level: 'error', code: 'goal', message: "missing Goal (a '**Goal:**' paragraph)" });
+    if (!(brief.sections['scope'] || '').trim()) issues.push({ level: 'error', code: 'scope', message: "missing Scope (a '**Scope:**' list)" });
+    if (!brief.criteria.length) issues.push({ level: 'error', code: 'criteria', message: "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)" });
+    const open = brief.criteria.filter((c) => !c.done).length;
+    if (status === 'done' && open) issues.push({ level: 'error', code: 'done-open', message: `status is done but ${open} acceptance criteria are not ticked` });
+    if (status === 'draft' && brief.criteria.some((c) => c.done)) issues.push({ level: 'warning', code: 'draft-ticked', message: 'status is draft but some criteria are ticked; set in-progress' });
+    return issues;
+  }
+
+  /** @param {Brief} brief */
+  function progress(brief) {
+    const done = brief.criteria.filter((c) => c.done).length;
+    const total = brief.criteria.length;
+    return { status: statusOf(brief), criteria: { done, total },
+      percent: total ? Math.floor((200 * done + total) / (2 * total)) : 0, complete: total > 0 && done === total };
+  }
+
+  return { parse, check, progress };
+})();
+// @ts-ignore -- CommonJS export so the parity test can load this script in Node.
+if (typeof module !== 'undefined') module.exports = BriefCore;
+
+if (typeof document !== 'undefined') (() => {
+  const SHOWN = ['goal', 'scope', 'constraints', 'acceptance criteria', 'delivery', 'approval'];
+  /** @type {Record<string, string>} */
+  const LABELS = { goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'acceptance criteria': 'Acceptance criteria', delivery: 'Delivery', approval: 'Approval' };
+  /** @param {string} id */
+  const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+  /** @param {string} s */
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
+
+  /** Inline markdown: code, bold, italics and http(s) links. Everything else is escaped. @param {string} text */
+  function inline(text) {
+    /** @type {string[]} */ const codes = [];
+    let s = text.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
+    s = esc(s)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[\s(])[*_](?!\s)(.+?)(?<!\s)[*_](?=[\s).,;:!?]|$)/g, '$1<em>$2</em>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" rel="noopener noreferrer">$1</a>');
+    return s.replace(/\u0000(\d+)\u0000/g, (_, i) => '<code>' + esc(codes[Number(i)]) + '</code>');
+  }
+
+  /** @param {boolean} on */
+  const box = (on) => `<span class="box${on ? ' on' : ''}" role="img" aria-label="${on ? 'done' : 'not done'}">${on ? '✓' : ''}</span>`;
+
+  /** Paragraphs, bullet or numbered lists and code blocks. @param {string} text */
+  function blocks(text) {
+    const lines = text.split('\n');
+    let html = '';
+    /** @type {string[]} */ let para = [];
+    /** @type {{tag: string, items: string[]}|null} */ let list = null;
+    const flush = () => {
+      if (para.length) { html += '<p>' + inline(para.join(' ')) + '</p>'; para = []; }
+      if (list) { html += `<${list.tag}>` + list.items.map((i) => '<li>' + i + '</li>').join('') + `</${list.tag}>`; list = null; }
+    };
+    for (let i = 0; i < lines.length; i++) {
+      const s = lines[i].trim();
+      if (s.startsWith('```')) {
+        flush();
+        const fence = s.slice(0, s.length - s.replace(/^`+/, '').length);
+        /** @type {string[]} */ const body = [];
+        for (i++; i < lines.length && !(lines[i].trim().startsWith(fence) && lines[i].trim().replace(/`/g, '') === ''); i++) body.push(lines[i]);
+        html += '<pre><code>' + esc(body.join('\n')) + '</code></pre>';
+        continue;
+      }
+      if (!s) { flush(); continue; }
+      const b = /^[-*]\s+(.*)$/.exec(s);
+      const n = /^\d+\.\s+(.*)$/.exec(s);
+      if ((b || n) && !lines[i].startsWith('  ')) {
+        if (para.length) { html += '<p>' + inline(para.join(' ')) + '</p>'; para = []; }
+        const tag = b ? 'ul' : 'ol';
+        if (!list || list.tag !== tag) { if (list) flush(); list = { tag, items: [] }; }
+        list.items.push(inline(b ? b[1] : /** @type {RegExpExecArray} */ (n)[1]));
+      } else if (list && lines[i].startsWith('  ')) list.items[list.items.length - 1] += ' ' + inline(s);
+      else para.push(s);
+    }
+    flush();
+    return html;
+  }
+
+  /** @param {string} text */
+  function show(text) {
+    const brief = BriefCore.parse(text);
+    const issues = BriefCore.check(brief);
+    const prog = BriefCore.progress(brief);
+    document.title = (brief.title || 'Implementation brief') + ' · brief';
+    byId('open-panel').hidden = true;
+    byId('top').hidden = false;
+    byId('title').textContent = brief.title || 'Untitled brief';
+    const chips = [`<li class="chip status-${esc(prog.status)}">Status: ${esc(prog.status)}</li>`];
+    if (brief.meta.created) chips.push(`<li class="chip">Created: ${esc(brief.meta.created)}</li>`);
+    byId('chips').innerHTML = chips.join('');
+    const bar = byId('bar');
+    bar.setAttribute('aria-valuenow', String(prog.percent));
+    bar.classList.toggle('complete', prog.complete);
+    /** @type {HTMLElement} */ (bar.firstElementChild).style.width = prog.percent + '%';
+    byId('progress-label').textContent = `${prog.percent}% · ${prog.criteria.done}/${prog.criteria.total} criteria`;
+
+    let html = '';
+    if (issues.length) {
+      const errors = issues.filter((i) => i.level === 'error').length;
+      html += `<section class="card issues${errors ? ' has-errors' : ''}" aria-labelledby="issues-title"><h2 id="issues-title" style="border:0;margin-top:0">` +
+        `${errors ? errors + ' problem' + (errors > 1 ? 's' : '') + ' to fix in the brief' : 'Notes on this brief'}</h2><ul>` +
+        issues.map((i) => `<li class="${i.level}">${esc(i.message)}</li>`).join('') + '</ul></section>';
+    }
+    if (prog.complete && prog.status !== 'done') html += '<p class="card hint">Every acceptance criterion is ticked. Set <code>status: done</code> in the brief to close it.</p>';
+    for (const key of SHOWN) {
+      if (!Object.hasOwn(brief.sections, key) || !brief.sections[key].trim()) continue;
+      const body = key === 'acceptance criteria'
+        ? '<ul class="checks">' + brief.criteria.map((c) => `<li>${box(c.done)}<span>${inline(c.text)}</span></li>`).join('') + '</ul>'
+        : blocks(brief.sections[key]);
+      html += `<section aria-labelledby="section-${key.replace(/ /g, '-')}"><h2 id="section-${key.replace(/ /g, '-')}">${LABELS[key]}</h2>${body}</section>`;
+    }
+    // Framed viewers (such as artifact pages) refuse downloads, so offer Copy only there.
+    const framed = window.self !== window.top;
+    html += '<div class="tools"><button type="button" id="copy">Copy markdown</button>' +
+      (framed ? '' : '<button type="button" id="download">Download .md</button>') + '</div>' +
+      '<p class="hint">This page is a view of the markdown brief. Edit the <code>.md</code> file, not this page.</p>';
+    byId('content').innerHTML = html;
+    byId('copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(text); byId('copy').textContent = 'Copied'; } catch { byId('copy').textContent = 'Copy failed'; }
+    });
+    if (!framed) byId('download').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+      a.download = (brief.title || 'brief').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.md';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+  }
+
+  function openPanel() {
+    byId('open-panel').hidden = false;
+    const file = /** @type {HTMLInputElement} */ (byId('file'));
+    /** @param {File|undefined} f */
+    const read = (f) => { if (f) f.text().then(show); };
+    file.addEventListener('change', () => read(file.files ? file.files[0] : undefined));
+    const drop = byId('drop');
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); read(e.dataTransfer ? e.dataTransfer.files[0] : undefined); });
+    byId('show').addEventListener('click', () => {
+      const text = /** @type {HTMLTextAreaElement} */ (byId('paste')).value;
+      if (text.trim()) show(text);
+    });
+  }
+
+  const embedded = byId('blueprint-spec').textContent || '';
+  // Undo the embedding's one added backslash after "<" before "/script" or "!--".
+  const unescaped = embedded.replace(/<\\(\\*)(\/script|!--)/gi, '<$1$2');
+  if (unescaped.trim() && unescaped.trim() !== '__BLUEPRINT' + '_SPEC__') show(unescaped.replace(/^\n/, ''));
+  else openPanel();
+})();

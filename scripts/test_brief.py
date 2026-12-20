@@ -1,0 +1,198 @@
+"""Tests for the implementation-brief checker, renderer and HTML view."""
+import contextlib
+import importlib.util
+import io
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from validate_marketplace import ROOT
+
+SKILL = ROOT / "plugins/devrelay/skills/implementation-brief"
+BLUEPRINT = ROOT / "plugins/devrelay/skills/implementation-blueprint"
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+brief = load("brief", SKILL / "scripts/brief.py")
+SHELL = (SKILL / "assets/brief.html").read_text(encoding="utf-8")
+
+SAMPLE = """---
+status: in-progress
+created: 2026-12-20
+---
+
+# Implementation brief: Dialog restores focus
+
+**Goal:** Closing the dialog returns focus to the button that opened it.
+
+**Scope:**
+- Restore focus on close.
+- Keep the public API unchanged.
+
+**Constraints:** No new dependencies. Non-goal: restyling the dialog.
+
+**Acceptance criteria:**
+- [x] Closing with Escape returns focus to the opener.
+- [x] Closing with the close button returns focus to the opener.
+- [ ] A dialog opened from a menu item returns focus to the menu.
+- [ ] `npm test` exits 0.
+
+**Delivery:** Working changes with test output.
+
+**Approval:** Approved 2026-12-20.
+"""
+
+
+def without(label):
+    return re.sub(r"^\*\*" + label + r":\*\*.*?(?=^\*\*|\Z)", "", SAMPLE, flags=re.S | re.M)
+
+
+CASES = {
+    "valid": (SAMPLE, []),
+    "no-goal": (without("Goal"), ["goal"]),
+    "no-scope": (without("Scope"), ["scope"]),
+    "no-criteria": (without("Acceptance criteria"), ["criteria"]),
+    "bad-status": (SAMPLE.replace("in-progress", "started"), ["status"]),
+    "done-open": (SAMPLE.replace("in-progress", "done"), ["done-open"]),
+    "no-title": (SAMPLE.replace("# Implementation brief: Dialog restores focus", ""), ["title"]),
+    "plain-bullets": (re.sub(r"\[[ x]\] ", "", SAMPLE), []),
+    "no-front-matter": (SAMPLE.split("---\n\n", 1)[1], []),
+}
+
+
+def codes(issues):
+    return [code for level, code, _ in issues if level == "error"]
+
+
+class CheckTests(unittest.TestCase):
+    def test_cases(self):
+        for name, (text, expected) in CASES.items():
+            with self.subTest(case=name):
+                self.assertEqual(codes(brief.check(brief.parse(text))), expected)
+
+    def test_missing_section_is_named(self):
+        message = {c: m for _, c, m in brief.check(brief.parse(CASES["no-goal"][0]))}["goal"]
+        self.assertIn("Goal", message)
+        message = {c: m for _, c, m in brief.check(brief.parse(CASES["no-criteria"][0]))}["criteria"]
+        self.assertIn("Acceptance criteria", message)
+
+    def test_progress_matches_ticks(self):
+        progress = brief.progress(brief.parse(SAMPLE))
+        self.assertEqual((progress["percent"], progress["criteria"], progress["status"]),
+                         (50, {"done": 2, "total": 4}, "in-progress"))
+        self.assertEqual(brief.progress(brief.parse(CASES["plain-bullets"][0]))["percent"], 0)
+        self.assertEqual(brief.progress(brief.parse(SAMPLE.replace("[ ]", "[x]")))["percent"], 100)
+        self.assertEqual(brief.progress(brief.parse(CASES["no-front-matter"][0]))["status"], "draft")
+
+    def test_sections_are_parsed_whole(self):
+        spec = brief.parse(SAMPLE)
+        self.assertEqual(spec["title"], "Dialog restores focus")
+        self.assertIn("Keep the public API unchanged.", spec["sections"]["scope"])
+        self.assertIn("Non-goal", spec["sections"]["constraints"])
+        self.assertEqual(len(spec["criteria"]), 4)
+
+    def test_code_fence_is_not_read_as_a_label(self):
+        text = SAMPLE.replace("- Restore focus on close.", "```\n**Goal:** fake\n```\n- Restore focus on close.")
+        self.assertIn("fake", brief.parse(text)["sections"]["scope"])
+        self.assertNotIn("fake", brief.parse(text)["sections"]["goal"])
+
+
+class RenderTests(unittest.TestCase):
+    def test_shell_is_in_step_with_the_blueprint_shell(self):
+        self.assertEqual(SHELL, brief.build_shell())
+
+    def test_shell_loads_nothing_from_the_network(self):
+        self.assertEqual(SHELL.count(brief.blueprint.PLACEHOLDER), 1)
+        for pattern in (r"<(?:link|img|script|iframe|source)\b[^>]*\b(?:src|href)=[\"']?(?:https?:)?//", r"@import",
+                        r"url\(", r"\bfetch\(", r"XMLHttpRequest", r"WebSocket", r"sendBeacon"):
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(re.search(pattern, SHELL))
+        self.assertNotIn("blueprint-path", SHELL)
+
+    def test_embed_escapes_and_round_trips(self):
+        text = SAMPLE + "\nSneaky </script><!-- end\n"
+        html = brief.embed(text, SHELL)
+        body = re.search(r'<script type="text/markdown" id="blueprint-spec">(.*?)</script>', html, re.S)[1]
+        self.assertNotIn("</script", body.lower())
+        self.assertEqual(re.sub(r"<\\(\\*)(/script|!--)", r"<\1\2", body, flags=re.I).lstrip("\n"), text.lstrip("\n"))
+
+    def test_cli(self):
+        with tempfile.TemporaryDirectory() as folder:
+            md = Path(folder) / "a-brief.md"
+            md.write_text(SAMPLE, encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                self.assertEqual(brief.main(["check", str(md)]), 0)
+                self.assertEqual(json.loads(self.run_cli(["status", str(md)]))["percent"], 50)
+                self.assertEqual(brief.main(["render", str(md)]), 0)
+            html = md.with_suffix(".html").read_text(encoding="utf-8")
+            self.assertIn("Closing with Escape returns focus", html)
+            self.assertEqual(md.read_text(encoding="utf-8"), SAMPLE)
+            md.write_text(CASES["no-goal"][0], encoding="utf-8")
+            md.with_suffix(".html").unlink()
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(brief.main(["check", str(md)]), 1)
+                self.assertEqual(brief.main(["render", str(md)]), 1)
+            self.assertIn("Goal", err.getvalue())
+            self.assertFalse(md.with_suffix(".html").exists())
+
+    def run_cli(self, argv):
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            brief.main(argv)
+        return buffer.getvalue()
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed; the browser parity check needs it")
+class BrowserParityTests(unittest.TestCase):
+    def test_view_matches_python(self):
+        core = re.search(r'<script id="blueprint-core">(.*?)</script>', SHELL, re.S)[1]
+        view = re.search(r'<script id="brief-view">(.*?)</script>', SHELL, re.S)[1]
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "parity.cjs"
+            script.write_text(core + "\n" + view +
+                              "\nconst cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
+                              "const out = {};\n"
+                              "for (const [k, t] of Object.entries(cases)) { const s = BriefCore.parse(t);"
+                              " out[k] = { issues: BriefCore.check(s).map(i => [i.level, i.code, i.message]),"
+                              " progress: BriefCore.progress(s), sections: s.sections, title: s.title }; }\n"
+                              "process.stdout.write(JSON.stringify(out));\n", encoding="utf-8")
+            texts = {name: text for name, (text, _) in CASES.items()}
+            result = subprocess.run(["node", str(script)], input=json.dumps(texts), capture_output=True,
+                                    text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        browser = json.loads(result.stdout)
+        for name, text in texts.items():
+            with self.subTest(case=name):
+                spec = brief.parse(text)
+                self.assertEqual([list(i) for i in brief.check(spec)], browser[name]["issues"])
+                self.assertEqual(brief.progress(spec), browser[name]["progress"])
+                self.assertEqual(spec["sections"], browser[name]["sections"])
+                self.assertEqual(spec["title"], browser[name]["title"])
+
+
+class BlueprintUntouchedTests(unittest.TestCase):
+    def test_blueprint_files_are_unchanged(self):
+        if not shutil.which("git"):
+            self.skipTest("git is not installed")
+        base = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True)
+        if base.returncode != 0:
+            self.skipTest("no origin/main to compare with")
+        diff = subprocess.run(["git", "diff", "--name-only", base.stdout.strip(), "--", str(BLUEPRINT)],
+                              cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(diff.stdout.strip(), "")
+
+
+if __name__ == "__main__":
+    unittest.main()
