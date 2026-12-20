@@ -21,7 +21,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing six ind
 | [Implementation Blueprint](../plugins/devrelay/skills/implementation-blueprint/SKILL.md) | `/devrelay:implementation-blueprint` | Plan a large or multi-part build as a checked markdown blueprint with lanes for Build Team and a status and progress view. For small or medium jobs, use Implementation Brief. |
 | [Live Verification](../plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](../plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
-| [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. For small jobs, use Build Task. |
+| [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Starts from a prototype, an approved blueprint, a design or a web page. For small jobs, use Build Task. |
 | [Build Task](../plugins/devrelay/skills/build-task/SKILL.md) | `/devrelay:build-task` | Build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record. |
 
 **Example commands** (enter each in an interactive Claude Code session):
@@ -107,13 +107,25 @@ Expected: one round of questions, then a markdown blueprint. Every step carries 
 
 ## Build Team
 
-Use this when a large build with a prototype (a full dashboard, a home page, a multi-part feature) is ready to become production code. The prototype decides what gets built; the repository's conventions decide how. For a single component or small fix, use Build Task instead.
+Use this when a large build (a full dashboard, a home page, a multi-part front-end or back-end feature) is ready to become production code. It starts from one of four sources: a prototype, an approved implementation blueprint, a design, or a web page you own or have rights to. The source decides what gets built; the repository's conventions decide how. For a single component or small fix, use Build Task instead.
 
 **Example: dashboard from a prototype**
 
 > Use Build Team to build out the whole dashboard from docs/prototypes/impact-dashboard.html into this repository. Follow the repo's conventions, recommend parallel or sequential building, and wait for my approval of the spec.
 
 Expected: one question covering the build strategy, open decisions, and any conventions it could not find; then a spec for approval. No part is built before approval, and nothing is committed without a separate request.
+
+**Example: from an approved blueprint**
+
+> Use Build Team to build docs/devrelay/2026-12-19-settings-migration-blueprint.md. Keep its lanes, and wait for my approval of the spec.
+
+Expected: each lane becomes one part with the files it owns, built in `after:` order; each step's `Verify:` becomes a check. Back-end lanes are checked with the repository's own tests. A draft blueprint is sent back for approval first, and gaps are proposed as changes to the blueprint.
+
+**Example: from a web page**
+
+> Use Build Team to rebuild our pricing page from https://example.com/pricing in this repo's components.
+
+Expected: it first confirms you own the page or have rights to rebuild it, then rebuilds it in the repository's stack without copying its markup, styles or assets.
 
 ## Build Task
 
