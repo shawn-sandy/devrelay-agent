@@ -434,7 +434,10 @@ class BuildPromptTests(unittest.TestCase):
                 self.assertNotIn("None", prompt)
         # Entries that only look like "nothing to settle" are still open items, even without a question mark.
         for name, section in {"none-of": "None of the tenants has an answer yet.",
-                              "not-all": "Not all questions have been answered."}.items():
+                              "not-all": "Not all questions have been answered.",
+                              "all-not": "All questions have not been answered.",
+                              "all-except": "All questions were answered except the tenancy issue.",
+                              "none-remain": "None. Tenant limits remain undecided."}.items():
             with self.subTest(case=name):
                 prompt = self.prompts({"x": [VALID + "\n## Open Questions\n\n" + section + "\n", "p.md"]})["x"]
                 self.assertIn("Settle these open questions with me first:\n- " + section, prompt)

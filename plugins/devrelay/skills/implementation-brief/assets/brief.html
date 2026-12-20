@@ -501,7 +501,7 @@ const BlueprintCore = (() => {
     }
     // A section that only says there is nothing to settle ("None.", "N/A", "All three were answered") is not a question.
     // Anything with a question mark is always kept.
-    const nothing = /^(?:none|n\/a|nothing|no (?:open )?questions?)(?:[.:;!]|$)|^(?:all|every)\b[^.?]*\b(?:answered|resolved|settled)\b/i;
+    const nothing = /^(?!.*\b(?:not|except|but|yet|still|unless|until|remain\w*|undecided|unresolved|pending)\b)(?:(?:none|n\/a|nothing|no (?:open )?questions?)(?:[.:;!]|$)|(?:all|every)\b[^.?]*\b(?:answered|resolved|settled)\b)/i;
     return items.map(oneLine).filter((q) => q && (q.includes('?') || !nothing.test(q)));
   }
 
