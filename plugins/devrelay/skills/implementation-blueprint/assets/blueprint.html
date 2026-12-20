@@ -326,7 +326,7 @@ const BlueprintCore = (() => {
     return walk(0, 0);
   }
   /** Could two owns: entries claim the same file? A plain entry whose last part has no extension (such as `docs`)
-   * is a folder and owns everything under it. @param {string} a @param {string} b */
+   * (or `.github`) is a folder and owns everything under it. @param {string} a @param {string} b */
   function overlap(a, b) {
     if (a.startsWith('./')) a = a.slice(2);
     if (b.startsWith('./')) b = b.slice(2);
@@ -334,8 +334,10 @@ const BlueprintCore = (() => {
     b = b.replace(/\/+$/, '');
     if (a === b) return true;
     const sa = a.split('/'), sb = b.split('/');
-    if (!isWild(a) && !sa[sa.length - 1].includes('.') && meet([...sa, '**'], sb)) return true;
-    if (!isWild(b) && !sb[sb.length - 1].includes('.') && meet([...sb, '**'], sa)) return true;
+    /** A last part with no extension after any leading dots (`docs`, `.github`) names a folder. @param {string[]} segs */
+    const isFolder = (segs) => !segs[segs.length - 1].replace(/^\.+/, '').includes('.');
+    if (!isWild(a) && isFolder(sa) && meet([...sa, '**'], sb)) return true;
+    if (!isWild(b) && isFolder(sb) && meet([...sb, '**'], sa)) return true;
     return meet(sa, sb);
   }
 

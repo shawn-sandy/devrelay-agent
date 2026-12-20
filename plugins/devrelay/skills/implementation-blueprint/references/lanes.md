@@ -33,7 +33,7 @@ Never force lanes on a chain: if every lane would wait for the one before it, no
 
 ## Rules
 
-1. **Disjoint ownership.** No file may be claimed by two lanes. The check flags any two entries that could match the same path: the same path twice, nested globs (`scripts/**` beside `scripts/lib/**`), crossing globs (`src/*/foo.ts` beside `src/bar/*`), and a plain folder beside anything under it (`docs` beside `docs/guide.md`; an entry whose last part has no file extension counts as a folder). When in doubt it reports an overlap, so give the files to one lane or name them exactly.
+1. **Disjoint ownership.** No file may be claimed by two lanes. The check flags any two entries that could match the same path: the same path twice, nested globs (`scripts/**` beside `scripts/lib/**`), crossing globs (`src/*/foo.ts` beside `src/bar/*`), and a plain folder beside anything under it (`docs` beside `docs/guide.md`; an entry whose last part has no file extension, such as `docs` or `.github`, counts as a folder). When in doubt it reports an overlap, so give the files to one lane or name them exactly.
 2. **Every step sits in a lane** once any lane heading exists.
 3. **Steps touching the same file stay in one lane.**
 4. **Shared files belong to `lead`.** CHANGELOG, README, version and manifest files, and generated indexes go in a final `lead` lane. It owns nothing else, may omit `owns:`, must list every lane in `after:` (the check fails otherwise), and runs last in the coordinating session, never as a parallel worker. No lane may run after `lead`.

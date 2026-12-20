@@ -247,7 +247,7 @@ def _meet(first, second):
 def _overlap(first, second):
     """True when two owns: entries could claim the same file.
 
-    A plain entry whose last part has no extension (such as `docs`) is a folder and owns everything under it.
+    A plain entry whose last part has no extension (such as `docs` or `.github`) is a folder and owns everything under it.
     """
     first, second = (p[2:] if p.startswith("./") else p for p in (first, second))
     first, second = first.rstrip("/"), second.rstrip("/")
@@ -255,7 +255,7 @@ def _overlap(first, second):
         return True
     a, b = first.split("/"), second.split("/")
     for text, plain, other in ((first, a, b), (second, b, a)):
-        if not any(c in text for c in WILD) and "." not in plain[-1] and _meet(plain + ["**"], other):
+        if not any(c in text for c in WILD) and "." not in plain[-1].lstrip(".") and _meet(plain + ["**"], other):
             return True
     return _meet(a, b)
 

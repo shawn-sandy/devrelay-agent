@@ -150,6 +150,8 @@ OVERLAPS = [
     ("src", "*/x.ts", True), ("*.md", "README.md", True), ("src/**/*.ts", "src/a/b.js", False),
     ("src/**/*.test.ts", "src/*/x.test.ts", True), ("src/**/*.test.ts", "src/*/x.ts", False), ("lib/a?.py", "lib/ab.py", True), ("lib/a?.py", "lib/abc.py", False),
     ("src/*/test.ts", "src/lib/*.ts", True), ("src/a/b.js", "src/**/*.js", True),
+    (".github", ".github/workflows/ci.yml", True), ("docs/.vitepress", "docs/.vitepress/config.ts", True),
+    (".eslintrc.json", ".eslintrc.json.bak", False), (".github", ".gitignore", False),
 ]
 
 
