@@ -383,6 +383,22 @@ const BlueprintCore = (() => {
       return false;
     };
     if (Object.keys(graph).some((n) => !(n in state) && visit(n))) add('error', 'lane-cycle', 'lane after: dependencies form a cycle');
+    if (workers.length >= 2 && !Object.values(state).includes(1)) {
+      /** @type {Record<string, number>} */ const depth = {};
+      /** @param {string} node @returns {number} */
+      const level = (node) => {
+        if (!(node in depth)) {
+          depth[node] = 0;
+          depth[node] = 1 + Math.max(-1, ...(graph[node] || []).map(level));
+        }
+        return depth[node];
+      };
+      const levels = workers.map((w) => level(w.name));
+      if (new Set(levels).size === levels.length) {
+        add('warning', 'lane-serial', 'every lane waits for the one before it, so nothing runs in parallel; ' +
+          'use a plain chain (with phases if it is long) unless separate ownership matters');
+      }
+    }
     const lead = lanes.find((l) => l.name === 'lead');
     if (lead) {
       const missing = workers.map((w) => w.name).filter((n) => !lead.after.includes(n));

@@ -329,6 +329,19 @@ def _check_lanes(spec, add):
 
     if any(name not in state and visit(name) for name in graph):
         add("error", "lane-cycle", "lane after: dependencies form a cycle")
+    if len(workers) >= 2 and not any(state.get(n) == 1 for n in state):
+        depth = {}
+
+        def level(node):
+            if node not in depth:
+                depth[node] = 0
+                depth[node] = 1 + max((level(d) for d in graph.get(node, []) if d != "lead"), default=-1)
+            return depth[node]
+
+        levels = [level(w["name"]) for w in workers]
+        if len(set(levels)) == len(levels):
+            add("warning", "lane-serial", "every lane waits for the one before it, so nothing runs in parallel; "
+                "use a plain chain (with phases if it is long) unless separate ownership matters")
     lead = next((lane for lane in lanes if lane["name"] == "lead"), None)
     if lead is not None:
         missing = [w["name"] for w in workers if w["name"] not in lead["after"]]

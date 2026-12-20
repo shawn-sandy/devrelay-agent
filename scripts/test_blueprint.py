@@ -43,7 +43,7 @@ Readers who switch to dark mode keep it on every visit. Done when: toggling once
 2. [x] Add the provider in `src/theme/context.ts`.
    Why: every page reads it. Verify: the test passes.
 
-### Lane: app (owns: src/App.tsx; after: theme)
+### Lane: app (owns: src/App.tsx)
 
 3. Mount the provider. Why: pages need it. Verify: the toggle flips `data-theme`.
 
@@ -96,15 +96,17 @@ CASES = {
                    {"done-steps"}),
     "overlap": (mutate("owns: src/App.tsx", "owns: src/theme/context.ts"), {"lane-overlap"}),
     "nested-overlap": (mutate("owns: src/App.tsx", "owns: src/**"), {"lane-overlap"}),
-    "unknown-after": (mutate("after: theme)\n\n3.", "after: themes)\n\n3."), {"lane-after-unknown"}),
-    "after-lead": (mutate("after: theme)\n\n3.", "after: theme, lead)\n\n3."), {"lane-after-lead"}),
-    "cycle": (mutate("### Lane: theme (owns: src/theme/**)", "### Lane: theme (owns: src/theme/**; after: app)"),
+    "unknown-after": (mutate("(owns: src/App.tsx)", "(owns: src/App.tsx; after: themes)"), {"lane-after-unknown"}),
+    "serial-lanes": (mutate("(owns: src/App.tsx)", "(owns: src/App.tsx; after: theme)"), {"lane-serial"}),
+    "after-lead": (mutate("(owns: src/App.tsx)", "(owns: src/App.tsx; after: lead)"), {"lane-after-lead"}),
+    "cycle": (mutate("### Lane: theme (owns: src/theme/**)", "### Lane: theme (owns: src/theme/**; after: app)")
+              .replace("(owns: src/App.tsx)", "(owns: src/App.tsx; after: theme)"),
               {"lane-cycle"}),
-    "no-owns": (mutate("### Lane: app (owns: src/App.tsx; after: theme)", "### Lane: app (after: theme)"),
+    "no-owns": (mutate("### Lane: app (owns: src/App.tsx)", "### Lane: app"),
                 {"lane-owns"}),
     "bad-lane-name": (mutate("### Lane: app (owns", "### Lane: App_Lane (owns").replace("after: theme, app", "after: theme, App_Lane"),
                       {"lane-name"}),
-    "duplicate-lane": (mutate("### Lane: app (owns: src/App.tsx; after: theme)", "### Lane: theme (owns: src/App.tsx)"),
+    "duplicate-lane": (mutate("### Lane: app (owns: src/App.tsx)", "### Lane: theme (owns: src/App.tsx)"),
                        {"lane-duplicate", "lane-after-unknown"}),
     "lead-missing": (mutate("after: theme, app", "after: theme"), {"lead-after"}),
     "outside-lane": (mutate("## Steps\n", "## Steps\n\n1. Prepare. Why: setup. Verify: ok.\n")
@@ -140,7 +142,7 @@ class CheckTests(unittest.TestCase):
         self.assertEqual([s["phase"] for s in spec["steps"]], ["RED", "GREEN", None, None])
         self.assertEqual(spec["steps"][1]["why"], "every page reads it.")
         self.assertEqual(spec["steps"][1]["verify"], "the test passes.")
-        self.assertEqual(spec["lanes"][1]["after"], ["theme"])
+        self.assertEqual(spec["lanes"][2]["after"], ["theme", "app"])
         self.assertIn("follow-ups", spec["sections"])
 
     def test_progress(self):
