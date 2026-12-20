@@ -431,6 +431,20 @@ class RepublishTests(unittest.TestCase):
         self.assertNotEqual(blueprint.fingerprint(VALID), blueprint.fingerprint(VALID.replace("- [ ] Ship", "- [x] Ship")))
         self.assertRegex(blueprint.fingerprint(VALID), r"^[0-9a-f]{12}$")
 
+    def test_fingerprint_matches_how_the_parser_reads_front_matter(self):
+        loose = VALID.replace("---\n", "--- \n", 1)
+        self.assertEqual(blueprint.fingerprint(loose),
+                         blueprint.fingerprint(loose.replace("---\n\n#", "  published: abc\n---\n\n#", 1)))
+
+    def test_hook_ignores_commands_that_only_mention_a_merge(self):
+        self.spec("stale-blueprint.md", VALID.replace("---\n\n#", "artifact: slug-stale\n---\n\n#", 1), published=False)
+        for command in ('git commit -m "run gh pr merge later"', "grep -rn 'gh pr merge' docs", "echo gh pr merge"):
+            with self.subTest(command=command):
+                self.assertEqual(self.hook(command), "")
+        for command in ("gh pr merge 3 --squash", "cd x && gh  pr merge --auto 3", "git push; gh pr merge"):
+            with self.subTest(command=command):
+                self.assertIn("slug-stale", self.hook(command))
+
     def test_cli_prints_the_fingerprint(self):
         spec = self.dir / "plan.md"
         spec.write_text(VALID, encoding="utf-8")
@@ -506,6 +520,8 @@ class RepublishTests(unittest.TestCase):
         self.assertIn("published:", (SKILL / "references/adapters/claude.md").read_text(encoding="utf-8"))
         for path in ("build-task/SKILL.md", "build-team/references/sources/blueprint.md"):
             self.assertIn("When the work is finished", (skills / path).read_text(encoding="utf-8"), path)
+        self.assertNotIn("None: publish a new one", sync)
+        self.assertIn("never publishes a page nobody published before", sync)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed; the browser parity check needs it")

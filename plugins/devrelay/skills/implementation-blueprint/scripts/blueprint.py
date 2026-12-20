@@ -419,19 +419,19 @@ def progress(spec):
     }
 
 
-PUBLISHED_RE = re.compile(r"^published:.*\n", re.M)
-
-
 def fingerprint(spec_text):
     """Short hash of the spec without its own `published:` line, recorded there after each publish.
 
-    A spec whose `published:` value differs from this has changed since its page was last published."""
-    text = spec_text.replace("\r\n", "\n").replace("\r", "\n")
-    if text.startswith("---\n"):
-        end = text.find("\n---", 3)
-        if end >= 0:
-            text = text[:4] + PUBLISHED_RE.sub("", text[4:end + 1]) + text[end + 1:]
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+    A spec whose `published:` value differs from this has changed since its page was last published.
+    Front matter is found the way parse() finds it."""
+    lines = spec_text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if lines and lines[0].strip() == "---":
+        for index in range(1, len(lines)):
+            if lines[index].strip() == "---":
+                lines = [lines[0]] + [line for line in lines[1:index]
+                                      if line.split(":", 1)[0].strip() != "published"] + lines[index:]
+                break
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:12]
 
 
 def repo_path(spec_path):

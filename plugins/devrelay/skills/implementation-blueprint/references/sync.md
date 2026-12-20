@@ -34,7 +34,7 @@ Run this once more when the work's pull request merges, or when `status` is set 
 
 1. If the spec still uses a legacy status word (`completed`, `todo`, `in_progress`; the check warns), write the current one (`done`, `draft`, `in-progress`). Change nothing else: this step never sets a status from the ticks, so a blueprint with open steps stays `in-progress`.
 2. Run `check`, `render`, update the artifact and record the fingerprint, as in steps 3 to 5 above.
-3. If the spec has no `artifact:` key, look the page up by its title (the `# Blueprint:` line) with the host's artifact list tool, among your own artifacts. One match: record its slug and update it. None: publish a new one and record it. More than one: ask the developer which. With no artifact tool, regenerate the HTML file only.
+3. If the spec has no `artifact:` key, look the page up by its title (the `# Blueprint:` line) with the host's artifact list tool, among your own artifacts. One match: record its slug and update it. None: ask the developer whether to publish one; this step never publishes a page nobody published before. More than one: ask the developer which. With no artifact tool, regenerate the HTML file only.
 
 ## The merge reminder and its limits
 

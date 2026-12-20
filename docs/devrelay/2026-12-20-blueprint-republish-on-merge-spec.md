@@ -23,8 +23,8 @@ Target: `shawn-sandy/devrelay-agent` (confirmed source of installed `devrelay@de
   update the artifact, and write the new `published:` fingerprint. It re-renders what the spec
   says; it never sets or forces a status (the composer case: 10/12 steps stays in-progress).
 - **Key missing.** Look the artifact up by the blueprint's title (artifact list tool, query =
-  title, own artifacts only). Exactly one match: record its slug, then update it. None: publish
-  a new one and record it. More than one: ask which. No artifact tool: regenerate the HTML file
+  title, own artifacts only). Exactly one match: record its slug, then update it. None: ask
+  whether to publish one (never publish unasked). More than one: ask which. No artifact tool: regenerate the HTML file
   only.
 - **New `blueprint.py fingerprint <spec>`**: SHA-256 (first 12 hex) of the spec text with the
   `published:` line removed, so writing the fingerprint does not change it.

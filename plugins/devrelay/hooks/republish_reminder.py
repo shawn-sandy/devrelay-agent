@@ -16,6 +16,8 @@ import blueprint  # noqa: E402
 
 # Spec text reaches the session as hook context, so only a plain slug and file name are passed on.
 SAFE = re.compile(r"[A-Za-z0-9._-]{1,100}")
+# `gh pr merge` as a command (start of line or after ; & |), not text that only mentions it.
+MERGE = re.compile(r"(?:^|[;&|\n])\s*gh\s+pr\s+merge\b")
 
 
 def plans_folders(project):
@@ -58,7 +60,7 @@ def main():
         command = event["tool_input"]["command"]
     except (ValueError, KeyError, TypeError):
         return 0
-    if "gh pr merge" not in command:
+    if not isinstance(command, str) or not MERGE.search(command):
         return 0
     project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or ".")
     found = list(stale(project))
