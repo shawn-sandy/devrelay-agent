@@ -122,6 +122,8 @@ CASES = {
     "no-steps": ("# Blueprint: X\n\n## Objective\n\nA. Done when: B.\n\n## Steps\n\nNone yet.\n\n"
                  "## Acceptance Criteria\n\n- [ ] C\n\n## Verification\n\nD\n", {"steps"}),
     "crlf": (VALID.replace("\n", "\r\n"), set()),
+    "preview-outside": (mutate("<button>Dark</button>", "<a href=\"https://example.com\">Dark</a>"), {"preview-outside"}),
+    "preview-navigates": (mutate("<button>Dark</button>", "<script>location.href = 'x'</script>"), {"preview-outside"}),
     "empty-status": (mutate("status: in-progress", "status:"), {"status"}),
     "missing-status": (mutate("status: in-progress\n", ""), {"draft-ticked"}),
     "constructor-names": (mutate("## Previews", "## Constructor\n\nA note.\n\n## Previews")
@@ -152,6 +154,7 @@ OVERLAPS = [
     ("src/*/test.ts", "src/lib/*.ts", True), ("src/a/b.js", "src/**/*.js", True),
     (".github", ".github/workflows/ci.yml", True), ("docs/.vitepress", "docs/.vitepress/config.ts", True),
     (".eslintrc.json", ".eslintrc.json.bak", False), (".github", ".gitignore", False),
+    ("src/" + "*a" * 24 + "b.ts", "src/" + "a" * 60 + ".ts", False), ("lib/*-*.py", "lib/a-b.py", True),
 ]
 
 
@@ -178,6 +181,12 @@ class CheckTests(unittest.TestCase):
     def test_lead_that_skips_a_lane_blocks_handoff(self):
         issues = blueprint.check(blueprint.parse(CASES["lead-missing"][0]))
         self.assertEqual([(level, code) for level, code, _ in issues], [("error", "lead-after")])
+
+    def test_wildcard_matching_stays_fast(self):
+        import time
+        start = time.perf_counter()
+        self.assertFalse(blueprint._overlap("src/" + "*a" * 40 + "b.ts", "src/" + "a" * 200 + ".ts"))
+        self.assertLess(time.perf_counter() - start, 0.5)
 
     def test_rounding_is_half_up(self):
         self.assertEqual(blueprint.progress(blueprint.parse(CASES["rounding"][0]))["percent"], 13)
@@ -245,6 +254,7 @@ class RenderTests(unittest.TestCase):
 
     def test_previews_cannot_reach_the_network(self):
         self.assertIn("default-src 'none'", SHELL)
+        self.assertIn("form-action 'none'", SHELL)
         self.assertIn("encodeURIComponent(lockDown(p.html))", SHELL)
         # The doctype and policy come before the preview's own text, so the frame reads them first and
         # the parent page never parses the preview (checked in headless Chrome for the PR).

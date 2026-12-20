@@ -134,6 +134,7 @@ const BlueprintCore = (() => {
   const STEP_RE = /^(\d+)\.\s+(?:\[([ xX])\]\s+)?(.*)$/;
   const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
   const LANE_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
+  const PREVIEW_OUTSIDE_RE = /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]|\blocation\s*(?:\.|=|\[)|window\.open\s*\(/i;
 
   /** @param {string} name */
   const norm = (name) => { const key = name.trim().toLowerCase(); return Object.hasOwn(ALIASES, key) ? ALIASES[key] : key; };
@@ -287,18 +288,26 @@ const BlueprintCore = (() => {
   const WILD = ['*', '?', '['];
   /** @param {string} seg */
   const isWild = (seg) => WILD.some((c) => seg.includes(c));
-  /** @param {string} segment */
-  function segRe(segment) {
-    let out = '';
-    for (const c of segment.replace(/\*\*/g, '*')) out += c === '*' ? '[^/]*' : c === '?' ? '[^/]' : c.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
-    return new RegExp('^(?:' + out + ')$');
+  /** Match one path segment against a pattern with * and ? in linear time (no regex backtracking).
+   * @param {string} pattern @param {string} text */
+  function segMatch(pattern, text) {
+    pattern = pattern.replace(/\*+/g, '*');
+    let p = 0, t = 0, star = -1, mark = 0;
+    while (t < text.length) {
+      if (p < pattern.length && pattern[p] !== '*' && (pattern[p] === '?' || pattern[p] === text[t])) { p++; t++; }
+      else if (p < pattern.length && pattern[p] === '*') { star = p; mark = t; p++; }
+      else if (star >= 0) { mark++; p = star + 1; t = mark; }
+      else return false;
+    }
+    while (p < pattern.length && pattern[p] === '*') p++;
+    return p === pattern.length;
   }
   /** Could two path segments name the same folder or file? Conservative. @param {string} a @param {string} b */
   function segMeet(a, b) {
     const wa = isWild(a), wb = isWild(b);
     if (!wa && !wb) return a === b;
-    if (!wa) return segRe(b).test(a);
-    if (!wb) return segRe(a).test(b);
+    if (!wa) return segMatch(b, a);
+    if (!wb) return segMatch(a, b);
     /** @param {string} seg */
     const cut = (seg) => Math.min(...WILD.filter((c) => seg.includes(c)).map((c) => seg.indexOf(c)));
     /** @param {string} seg */
@@ -368,6 +377,8 @@ const BlueprintCore = (() => {
     checkLanes(spec, add);
     for (const p of spec.previews) {
       if (p.html === null || !p.html.toLowerCase().includes('<html')) add('error', 'preview-html', `preview '${p.label}' needs one \`\`\`html block with a full document`);
+      else if (PREVIEW_OUTSIDE_RE.test(p.html)) add('warning', 'preview-outside', `preview '${p.label}' names an outside address or navigates; ` +
+        'previews must work offline and stay on their own page');
     }
     const openCriteria = spec.criteria.filter((c) => !c.done);
     const openSteps = spec.steps.filter((s) => !s.done);
@@ -559,8 +570,9 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     return html;
   }
 
-  // Previews may run their own inline styles and scripts but load nothing from the network.
-  const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:";
+  // Previews may run their own inline styles and scripts, but load nothing from the network and submit no forms.
+  // A policy cannot stop a preview's script from navigating its own frame; the check warns about previews that try.
+  const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'";
   /**
    * Put the viewer's doctype and policy in front of the preview's own text. The frame's parser reads them before any
    * of the preview's markup, so nothing in it (a comment, a second doctype, its own looser policy) can load first or

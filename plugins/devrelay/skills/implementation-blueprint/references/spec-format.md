@@ -90,3 +90,4 @@ Warnings, worth fixing:
 - Step numbers that skip or restart.
 - `status: done` with unticked steps, or `status: draft` with ticked steps.
 - Lanes that each wait for the one before, so nothing runs in parallel.
+- A preview that names an outside address or navigates.
