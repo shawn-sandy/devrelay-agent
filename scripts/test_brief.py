@@ -118,7 +118,7 @@ class RenderTests(unittest.TestCase):
                         r"url\(", r"\bfetch\(", r"XMLHttpRequest", r"WebSocket", r"sendBeacon"):
             with self.subTest(pattern=pattern):
                 self.assertIsNone(re.search(pattern, SHELL))
-        self.assertNotIn("blueprint-path", SHELL)
+        self.assertIn('<meta name="blueprint-path" content="__BLUEPRINT_PATH__">', SHELL)
 
     def test_embed_escapes_and_round_trips(self):
         text = SAMPLE + "\nSneaky </script><!-- end\n"
@@ -181,6 +181,65 @@ class BrowserParityTests(unittest.TestCase):
                 self.assertEqual(brief.progress(spec), browser[name]["progress"])
                 self.assertEqual(spec["sections"], browser[name]["sections"])
                 self.assertEqual(spec["title"], browser[name]["title"])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed; the build prompt check needs it")
+class BuildPromptTests(unittest.TestCase):
+    def prompts(self, cases):
+        core = re.search(r'<script id="blueprint-core">(.*?)</script>', SHELL, re.S)[1]
+        view = re.search(r'<script id="brief-view">(.*?)</script>', SHELL, re.S)[1]
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "prompt.cjs"
+            script.write_text(core + "\n" + view +
+                              "\nconst cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
+                              "const out = {};\n"
+                              "for (const [k, [t, p]] of Object.entries(cases)) out[k] = BriefCore.buildPrompt(BriefCore.parse(t), p);\n"
+                              "process.stdout.write(JSON.stringify(out));\n", encoding="utf-8")
+            result = subprocess.run(["node", str(script)], input=json.dumps(cases), capture_output=True,
+                                    text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_prompt_follows_the_brief(self):
+        path = "docs/devrelay/2026-12-20-dialog-brief.md"
+        out = self.prompts({
+            "ok": [SAMPLE, path],
+            "draft": [SAMPLE.replace("in-progress", "draft"), path],
+            "done": [SAMPLE.replace("in-progress", "done").replace("[ ]", "[x]"), path],
+            "broken": [CASES["no-goal"][0], path],
+            "no-path": [SAMPLE, ""],
+        })
+        ok = out["ok"]
+        self.assertTrue(ok.startswith(f'Build the implementation brief at `{path}`: "Dialog restores focus".'))
+        self.assertIn("Goal: Closing the dialog returns focus to the button that opened it.", ok)
+        self.assertIn("working contract", ok)
+        self.assertIn("test against the acceptance criteria", ok)
+        self.assertIn("only after it passes", ok)
+        self.assertTrue(ok.endswith("Stop before committing, pushing or merging, and report what passed and what did not."))
+        self.assertNotIn("draft", ok)
+        self.assertNotIn("open questions", ok.lower())
+        self.assertIn("It is still a draft", out["draft"])
+        self.assertIsNone(out["done"])
+        self.assertIsNone(out["broken"])
+        self.assertIsNone(out["no-path"])
+
+    def test_render_records_the_repository_path_only_inside_a_repository(self):
+        with tempfile.TemporaryDirectory() as folder:
+            repo = Path(folder) / "repo"
+            (repo / ".git").mkdir(parents=True)
+            (repo / "docs").mkdir()
+            inside, outside = repo / "docs" / "x-brief.md", Path(folder) / "y-brief.md"
+            for md in (inside, outside):
+                md.write_text(SAMPLE, encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(brief.main(["render", str(md)]), 0)
+            self.assertIn('name="blueprint-path" content="docs/x-brief.md"', inside.with_suffix(".html").read_text(encoding="utf-8"))
+            self.assertIn('name="blueprint-path" content="__BLUEPRINT_PATH__"', outside.with_suffix(".html").read_text(encoding="utf-8"))
+
+    def test_view_copies_the_prompt_and_hides_download_when_framed(self):
+        self.assertIn("navigator.clipboard.writeText(prompt)", SHELL)
+        self.assertIn("(framed ? '' : '<button type=\"button\" id=\"download\">", SHELL)
+        self.assertIn("'__BLUEPRINT' + '_PATH__'", SHELL)
 
 
 class BlueprintUntouchedTests(unittest.TestCase):

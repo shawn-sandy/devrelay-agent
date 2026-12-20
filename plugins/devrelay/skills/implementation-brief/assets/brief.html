@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="DevRelay implementation-brief">
+<meta name="blueprint-path" content="__BLUEPRINT_PATH__">
 <title>Implementation brief</title>
 <meta name="claude:search" content="An implementation brief: a short development request shown from its markdown, with a goal, scope, constraints, acceptance criteria as checkboxes, delivery, and a status chip with a progress bar.">
 <style>
@@ -615,7 +616,28 @@ const BriefCore = (() => {
       percent: total ? Math.floor((200 * done + total) / (2 * total)) : 0, complete: total > 0 && done === total };
   }
 
-  return { parse, check, progress };
+  /** @param {string} text */
+  const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
+
+  /**
+   * The paste-ready prompt that hands this brief to a coding agent, assembled from the brief alone.
+   * Null when there is nothing to build (errors, status done) or no repository path to point at.
+   * @param {Brief} brief @param {string} path the brief's path from the repository root, or '' when unknown
+   * @returns {string|null}
+   */
+  function buildPrompt(brief, path) {
+    if (!path || statusOf(brief) === 'done' || check(brief).some((i) => i.level === 'error')) return null;
+    const lines = [`Build the implementation brief at \`${path}\`: "${brief.title}".`];
+    const goal = oneLine(brief.sections['goal'] || '');
+    if (goal.split(' ').length <= 60) lines.push(`Goal: ${goal}`);
+    lines.push('Read it all first; it is the working contract.');
+    if (statusOf(brief) === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
+    lines.push('Implement within scope and test against the acceptance criteria. Set `status: in-progress` when you start, and tick a criterion (`- [x]`) in the markdown only after it passes.');
+    lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
+    return lines.join('\n');
+  }
+
+  return { parse, check, progress, buildPrompt };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BriefCore;
@@ -711,6 +733,15 @@ if (typeof document !== 'undefined') (() => {
         : blocks(brief.sections[key]);
       html += `<section aria-labelledby="section-${key.replace(/ /g, '-')}"><h2 id="section-${key.replace(/ /g, '-')}">${LABELS[key]}</h2>${body}</section>`;
     }
+    const meta = document.querySelector('meta[name="blueprint-path"]');
+    const path = meta ? meta.getAttribute('content') || '' : '';
+    const prompt = BriefCore.buildPrompt(brief, path === '__BLUEPRINT' + '_PATH__' ? '' : path);
+    if (prompt !== null) {
+      html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
+        '<p class="hint">Paste this into your coding agent to build the brief. It is assembled from the brief above.</p>' +
+        `<pre class="prompt"><code id="build-prompt">${esc(prompt)}</code></pre>` +
+        '<p><button type="button" id="copy-prompt">Copy build prompt</button></p></section>';
+    }
     // Framed viewers (such as artifact pages) refuse downloads, so offer Copy only there.
     const framed = window.self !== window.top;
     html += '<div class="tools"><button type="button" id="copy">Copy markdown</button>' +
@@ -719,6 +750,9 @@ if (typeof document !== 'undefined') (() => {
     byId('content').innerHTML = html;
     byId('copy').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(text); byId('copy').textContent = 'Copied'; } catch { byId('copy').textContent = 'Copy failed'; }
+    });
+    if (prompt !== null) byId('copy-prompt').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(prompt); byId('copy-prompt').textContent = 'Copied'; } catch { byId('copy-prompt').textContent = 'Copy failed'; }
     });
     if (!framed) byId('download').addEventListener('click', () => {
       const a = document.createElement('a');

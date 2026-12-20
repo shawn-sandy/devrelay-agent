@@ -116,7 +116,6 @@ def build_shell():
         raise ValueError("blueprint shell has no view script to replace")
     script = '<script id="brief-view">\n' + VIEW_JS.read_text(encoding="utf-8") + "</script>"
     shell = shell[: view.start()] + script + shell[view.end():]
-    shell = re.sub(r'<meta name="blueprint-path"[^>]*>\n', "", shell)
     for old, new in (
         ('content="DevRelay implementation-blueprint"', 'content="DevRelay implementation-brief"'),
         ("<title>Implementation blueprint</title>", "<title>Implementation brief</title>"),
@@ -135,8 +134,8 @@ def build_shell():
     return shell
 
 
-def embed(text, shell_text):
-    return blueprint.embed(text, shell_text)
+def embed(text, shell_text, path=""):
+    return blueprint.embed(text, shell_text, path)
 
 
 def _report(issues, out):
@@ -174,7 +173,7 @@ def main(argv=None):
     if output.resolve() == args.brief.resolve() or (output.exists() and output.samefile(args.brief)):
         print("not rendered: the output path is the markdown brief itself; choose an .html path", file=sys.stderr)
         return 1
-    output.write_text(embed(text, SHELL.read_text(encoding="utf-8")), encoding="utf-8")
+    output.write_text(embed(text, SHELL.read_text(encoding="utf-8"), blueprint.repo_path(args.brief)), encoding="utf-8")
     print(f"rendered: {output}")
     return 0
 
