@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.2.1 provides three independent agent skills for scoping, verification, and GitHub repository security. This guide also covers Build Team and Build Task, which are not yet released; see the changelog's Unreleased section. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.2.1 provides three independent agent skills for scoping, verification, and GitHub repository security. This guide also covers Implementation Blueprint, Build Team and Build Task, which are not yet released; see the changelog's Unreleased section. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -13,11 +13,12 @@ Claude Code marketplace installation commands are in the README. In ChatGPT, use
 
 ## Plugin and command reference
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing five independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing six independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
 | [Implementation Brief](../plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
+| [Implementation Blueprint](../plugins/devrelay/skills/implementation-blueprint/SKILL.md) | `/devrelay:implementation-blueprint` | Plan a large or multi-part build as a checked markdown blueprint with lanes for Build Team and a status and progress view. For small or medium jobs, use Implementation Brief. |
 | [Live Verification](../plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](../plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
 | [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. For small jobs, use Build Task. |
@@ -27,6 +28,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing five in
 
 ```text
 /devrelay:implementation-brief Scope a React dialog accessibility fix and wait for approval.
+/devrelay:implementation-blueprint Plan the settings-page rebuild as a blueprint; ask me before drafting.
 /devrelay:live-verification Verify the dialog fix in an isolated browser; report evidence, do not merge.
 /devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
 /devrelay:build-team Build out the full dashboard from docs/prototypes/dashboard.html; ask before building.
@@ -89,6 +91,20 @@ python3 scripts/audit.py OWNER/REPO
 
 Requires Python 3 and authenticated GitHub CLI. The script accepts an explicit repository argument and performs GET requests only. Repository detection is handled by the agent, not the script. The helper reports bounded alert samples and does not retrieve raw secret-scanning alerts. Unsupported, unavailable or denied checks are unknown, not a pass. The agent uses a connector or other authorized tools for additional checks where supported. The skill does not substitute for a source-code vulnerability audit.
 
+## Implementation Blueprint
+
+Use this before a large or multi-part build: a migration, a feature spanning several pull requests, or work Build Team will run in parallel. For a small or medium change, Implementation Brief is enough.
+
+**Example: plan a multi-part build**
+
+> Blueprint the move of our settings pages to the new design system. Split it into lanes Build Team can run in parallel, and wait for my approval.
+
+Expected: one round of questions, then a markdown blueprint. Every step carries a Why and a Verify, the acceptance criteria are checkable, and lanes own separate files. The blueprint passes its check (from the repository root, `python3 plugins/devrelay/skills/implementation-blueprint/scripts/blueprint.py check <blueprint.md>`, or the same rules run by hand) before you see it. An HTML view shows status and a progress bar computed from the ticked boxes in the markdown. In Claude it arrives as an artifact where available; in ChatGPT and other agents, as `.md` and `.html` files. Once you approve it, the record is saved (see [Records](../README.md#records)) and nothing is built until you ask.
+
+**Tracking progress.** The markdown is the only source of truth. As work lands, steps and criteria are ticked in the `.md` file and the view is regenerated. Status moves from draft to approved, in progress and done, and the check refuses "done" while any acceptance criterion is unticked.
+
+**Planning by default.** This is opt-in. Add `When I ask you to plan work, use the implementation-blueprint skill.` to your own `CLAUDE.md` or `AGENTS.md`.
+
 ## Build Team
 
 Use this when a large build with a prototype (a full dashboard, a home page, a multi-part feature) is ready to become production code. The prototype decides what gets built; the repository's conventions decide how. For a single component or small fix, use Build Task instead.
@@ -111,7 +127,7 @@ Expected: at most one short round of questions, then a spec of a few lines (task
 
 ## End-to-end workflow
 
-1. Ask Implementation Brief to define the change and acceptance criteria.
+1. Ask Implementation Brief to define the change and acceptance criteria, or Implementation Blueprint for a large, multi-part build.
 2. Approve the brief and request implementation.
 3. Ask Live Verification to test the exact candidate with isolated data.
 4. Ask Repository Security for a read-only audit and proposed security improvements.

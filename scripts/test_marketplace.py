@@ -29,7 +29,8 @@ class MarketplaceTests(unittest.TestCase):
         self.check()
 
     def test_products_are_rejected_for_each_skill(self):
-        for skill in ("build-task", "build-team", "implementation-brief", "live-verification", "repository-security"):
+        for skill in ("build-task", "build-team", "implementation-blueprint", "implementation-brief",
+                      "live-verification", "repository-security"):
             with self.subTest(skill=skill):
                 self.set_policy(skill, "policy:\n  products: [chatgpt, codex, api, atlas]\n  allow_implicit_invocation: true\n")
                 with self.assertRaisesRegex(ValueError, f"{skill}: policy may contain only"):

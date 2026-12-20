@@ -1,0 +1,58 @@
+---
+status: draft
+type: feature
+created: YYYY-MM-DD
+---
+
+# Blueprint: <the outcome, as a short rallying line>
+
+## Objective
+
+<Who benefits, or what behaves differently, once this ships.> Done when: <the one observable check that proves it, named in full>.
+
+## Context
+
+<Why now, the constraints that shaped the approach, and known risks with their mitigations. Omit for a self-evident chore.>
+
+## Decisions
+
+- <A settled choice> because <its reason>.
+
+## Files
+
+- path/to/file (new) — <what happens here>
+- path/to/other (modified) — <what changes>
+
+## Steps
+
+<!-- For one chain of work, delete the lane headings. For independent parts, keep one lane per part. -->
+
+### Lane: part-a (owns: path/one/**, path/two.ts)
+
+1. <Imperative action naming the file or command it centres on.> Why: <the acceptance criterion it moves, plus the reason>. Verify: <a command and its expected result, or the behaviour that proves it>.
+2. <Action.> Why: <reason>. Verify: <check; the lane's last Verify proves the lane on its own>.
+
+### Lane: part-b (owns: path/three/**; after: part-a)
+
+3. <Action.> Why: <reason>. Verify: <check>.
+
+### Lane: lead (after: part-a, part-b)
+
+4. <Shared files: CHANGELOG, README, version, generated indexes.> Why: <reason>. Verify: <the repository's merge gate passes>.
+
+## Acceptance Criteria
+
+- [ ] <A result a user or caller observes, which fails if the objective does not hold.>
+- [ ] <Ship gates pass: the repository's own build, test and lint commands exit 0.>
+
+## Verification
+
+<Walk the whole change end to end as a user or caller would, naming at least one check someone else can re-run.>
+
+## Follow-ups
+
+- <Worthwhile work that was not asked for.>
+
+## Open Questions
+
+- <Anything only the developer can answer, with the default the blueprint assumed.>
