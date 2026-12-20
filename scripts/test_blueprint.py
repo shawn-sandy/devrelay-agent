@@ -1,0 +1,256 @@
+"""Tests for the implementation-blueprint checker, renderer and HTML view."""
+import contextlib
+import importlib.util
+import io
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from validate_marketplace import ROOT
+
+SKILL = ROOT / "plugins/devrelay/skills/implementation-blueprint"
+SPEC = importlib.util.spec_from_file_location("blueprint", SKILL / "scripts/blueprint.py")
+blueprint = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(blueprint)
+SHELL = (SKILL / "assets/blueprint.html").read_text(encoding="utf-8")
+
+VALID = """---
+status: in-progress
+type: feature
+created: 2026-12-19
+---
+
+# Blueprint: Readers keep dark mode on every page
+
+## Objective
+
+Readers who switch to dark mode keep it on every visit. Done when: toggling once and reloading any page renders dark.
+
+## Steps
+
+### Lane: theme (owns: src/theme/**)
+
+### Phase: RED
+
+1. [x] Write `src/theme/theme.test.ts`. Why: moves "toggle persists". Verify: `npx vitest run src/theme` fails for the right reason.
+
+### Phase: GREEN
+
+2. [x] Add the provider in `src/theme/context.ts`.
+   Why: every page reads it. Verify: the test passes.
+
+### Lane: app (owns: src/App.tsx; after: theme)
+
+3. Mount the provider. Why: pages need it. Verify: the toggle flips `data-theme`.
+
+### Lane: lead (after: theme, app)
+
+4. Add a CHANGELOG entry. Why: ship gate. Verify: `npm run check` exits 0.
+
+## Acceptance Criteria
+
+- [x] Toggling once and reloading any page renders dark.
+- [ ] Ship gates pass: `npm test` exits 0.
+
+## Verification
+
+Toggle dark and reload three pages. A note with </script> and <!-- in it.
+
+## Previews
+
+- Toggle (step 3)
+  ```html
+  <!doctype html><html lang="en"><body><button>Dark</button></body></html>
+  ```
+
+## Next Steps
+
+- Respect the system setting.
+"""
+
+
+def mutate(old, new):
+    assert old in VALID, old
+    return VALID.replace(old, new, 1)
+
+
+# Each case: (spec text, error and warning codes the checker must report).
+CASES = {
+    "valid": (VALID, set()),
+    "no-why": (mutate("Why: pages need it. ", ""), {"step-why"}),
+    "no-verify": (mutate(" Verify: the toggle flips `data-theme`.", ""), {"step-verify"}),
+    "no-done-when": (mutate("Done when: toggling", "Toggling"), {"done-when"}),
+    "no-objective": (mutate("## Objective", "## Goal"), {"objective"}),
+    "no-criteria": (mutate("## Acceptance Criteria", "## Notes"), {"criteria"}),
+    "no-verification": (mutate("## Verification", "## Walkthrough"), {"verification"}),
+    "no-title": (mutate("# Blueprint: Readers", "Readers"), {"title"}),
+    "bad-status": (mutate("status: in-progress", "status: finished"), {"status"}),
+    "bad-type": (mutate("type: feature", "type: epic"), {"type"}),
+    "legacy-status": (mutate("status: in-progress", "status: todo"), {"draft-ticked"}),
+    "done-open": (mutate("status: in-progress", "status: done"), {"done-open"}),
+    "done-steps": (mutate("status: in-progress", "status: done").replace("- [ ] Ship", "- [x] Ship"),
+                   {"done-steps"}),
+    "overlap": (mutate("owns: src/App.tsx", "owns: src/theme/context.ts"), {"lane-overlap"}),
+    "nested-overlap": (mutate("owns: src/App.tsx", "owns: src/**"), {"lane-overlap"}),
+    "unknown-after": (mutate("after: theme)\n\n3.", "after: themes)\n\n3."), {"lane-after-unknown"}),
+    "after-lead": (mutate("after: theme)\n\n3.", "after: theme, lead)\n\n3."), {"lane-after-lead"}),
+    "cycle": (mutate("### Lane: theme (owns: src/theme/**)", "### Lane: theme (owns: src/theme/**; after: app)"),
+              {"lane-cycle"}),
+    "no-owns": (mutate("### Lane: app (owns: src/App.tsx; after: theme)", "### Lane: app (after: theme)"),
+                {"lane-owns"}),
+    "bad-lane-name": (mutate("### Lane: app (owns", "### Lane: App_Lane (owns").replace("after: theme, app", "after: theme, App_Lane"),
+                      {"lane-name"}),
+    "duplicate-lane": (mutate("### Lane: app (owns: src/App.tsx; after: theme)", "### Lane: theme (owns: src/App.tsx)"),
+                       {"lane-duplicate", "lane-after-unknown"}),
+    "lead-missing": (mutate("after: theme, app", "after: theme"), {"lead-after"}),
+    "outside-lane": (mutate("## Steps\n", "## Steps\n\n1. Prepare. Why: setup. Verify: ok.\n")
+                     .replace("1. [x] Write", "2. [x] Write").replace("2. [x] Add", "3. [x] Add")
+                     .replace("3. Mount", "4. Mount").replace("4. Add a", "5. Add a"),
+                     {"lane-outside"}),
+    "empty-phase": (mutate("### Phase: GREEN\n", "### Phase: GREEN\n\n### Phase: EMPTY\n"), {"phase-empty"}),
+    "numbering": (mutate("3. Mount", "7. Mount"), {"step-numbers"}),
+    "preview-no-html": (mutate("  ```html\n  <!doctype html><html lang=\"en\"><body><button>Dark</button></body></html>\n  ```\n", ""),
+                        {"preview-html"}),
+    "preview-fragment": (mutate("<!doctype html><html lang=\"en\"><body><button>Dark</button></body></html>", "<button>Dark</button>"),
+                         {"preview-html"}),
+    "no-steps": ("# Blueprint: X\n\n## Objective\n\nA. Done when: B.\n\n## Steps\n\nNone yet.\n\n"
+                 "## Acceptance Criteria\n\n- [ ] C\n\n## Verification\n\nD\n", {"steps"}),
+    "crlf": (VALID.replace("\n", "\r\n"), set()),
+}
+
+
+def codes(text):
+    return {code for _, code, _ in blueprint.check(blueprint.parse(text))}
+
+
+class CheckTests(unittest.TestCase):
+    def test_cases(self):
+        for name, (text, expected) in CASES.items():
+            with self.subTest(case=name):
+                self.assertEqual(codes(text), expected)
+
+    def test_parse_details(self):
+        spec = blueprint.parse(VALID)
+        self.assertEqual(spec["title"], "Readers keep dark mode on every page")
+        self.assertEqual([s["lane"] for s in spec["steps"]], ["theme", "theme", "app", "lead"])
+        self.assertEqual([s["phase"] for s in spec["steps"]], ["RED", "GREEN", None, None])
+        self.assertEqual(spec["steps"][1]["why"], "every page reads it.")
+        self.assertEqual(spec["steps"][1]["verify"], "the test passes.")
+        self.assertEqual(spec["lanes"][1]["after"], ["theme"])
+        self.assertIn("follow-ups", spec["sections"])
+
+    def test_progress(self):
+        result = blueprint.progress(blueprint.parse(VALID))
+        self.assertEqual(result, {"status": "in-progress", "steps": {"done": 2, "total": 4},
+                                  "criteria": {"done": 1, "total": 2}, "percent": 50, "complete": False})
+        done = VALID.replace("- [ ] Ship", "- [x] Ship")
+        self.assertTrue(blueprint.progress(blueprint.parse(done))["complete"])
+
+    def test_overlap_rules(self):
+        for first, second, expected in [
+            ("scripts/**", "scripts/lib/**", True), ("x/**", "x/**/y.md", True), ("a/*", "a/b.ts", True),
+            ("README.md", "README.md", True), ("./README.md", "README.md", True),
+            ("README.md", "CHANGELOG.md", False), ("src/*.ts", "src/a/x.ts", False),
+            ("src/theme/**", "src/App.tsx", False), (".github/**", ".github/workflows/ci.yml", True),
+        ]:
+            with self.subTest(first=first, second=second):
+                self.assertEqual(blueprint._overlap(first, second), expected)
+                self.assertEqual(blueprint._overlap(second, first), expected)
+
+    def test_skeleton_passes(self):
+        text = (SKILL / "assets/skeleton.md").read_text(encoding="utf-8")
+        self.assertEqual([i for i in blueprint.check(blueprint.parse(text)) if i[0] == "error"], [])
+
+
+class RenderTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.dir = Path(temporary.name)
+
+    def run_cli(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = blueprint.main([str(a) for a in args])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_shell_has_one_placeholder_and_nothing_external(self):
+        self.assertEqual(SHELL.count(blueprint.PLACEHOLDER), 1)
+        self.assertIsNone(re.search(r"""(?:src|href)\s*=\s*["']?https?:""", SHELL, re.I))
+        self.assertNotIn("@import", SHELL)
+
+    def test_embed_escapes_and_round_trips(self):
+        html = blueprint.embed(VALID, SHELL)
+        self.assertNotIn(blueprint.PLACEHOLDER, html)
+        block = re.search(r'<script type="text/markdown" id="blueprint-spec">(.*?)</script>', html, re.S)[1]
+        self.assertNotIn("</script", block.lower())
+        self.assertNotIn("<!--", block)
+        restored = re.sub(r"<\\/(script)", r"</\1", block, flags=re.I).replace("<\\!--", "<!--")
+        self.assertEqual(restored, VALID)
+
+    def test_cli_check_status_render(self):
+        good = self.dir / "good.md"
+        good.write_text(VALID, encoding="utf-8")
+        bad = self.dir / "bad.md"
+        bad.write_text(CASES["no-why"][0], encoding="utf-8")
+        self.assertEqual(self.run_cli("check", good)[0], 0)
+        code, _, err = self.run_cli("check", bad)
+        self.assertEqual(code, 1)
+        self.assertIn("step 3 has no 'Why:'", err)
+        code, out, _ = self.run_cli("status", good)
+        self.assertEqual(json.loads(out)["percent"], 50)
+        code, _, _ = self.run_cli("render", bad)
+        self.assertEqual((code, (self.dir / "bad.html").exists()), (1, False))
+        code, _, _ = self.run_cli("render", good, "-o", self.dir / "view.html")
+        self.assertEqual(code, 0)
+        self.assertIn("Readers keep dark mode", (self.dir / "view.html").read_text(encoding="utf-8"))
+        self.assertEqual(good.read_text(encoding="utf-8"), VALID)
+
+
+class SkillSizeTests(unittest.TestCase):
+    def test_skill_stays_small(self):
+        self.assertLessEqual(len((SKILL / "SKILL.md").read_bytes()), 8192)
+
+    def test_core_names_no_platform_tool(self):
+        core = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        for name in ("AskUserQuestion", "ExitPlanMode", "plansDirectory", "mcp__", "canvas", "Artifact"):
+            with self.subTest(name=name):
+                self.assertNotIn(name, core)
+        for adapter in ("claude.md", "chatgpt.md", "other.md"):
+            self.assertTrue((SKILL / "references/adapters" / adapter).is_file())
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed; the browser parity check needs it")
+class BrowserParityTests(unittest.TestCase):
+    """The HTML view must apply exactly the same rules as blueprint.py."""
+
+    def test_view_matches_python(self):
+        core = re.search(r'<script id="blueprint-core">(.*?)</script>', SHELL, re.S)[1]
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "core.cjs"
+            script.write_text(core +
+                              "\nconst cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
+                              "const out = {};\n"
+                              "for (const [k, t] of Object.entries(cases)) { const s = module.exports.parse(t);"
+                              " out[k] = { issues: module.exports.check(s).map(i => [i.level, i.code, i.message]),"
+                              " progress: module.exports.progress(s) }; }\n"
+                              "process.stdout.write(JSON.stringify(out));\n", encoding="utf-8")
+            texts = {name: text for name, (text, _) in CASES.items()}
+            texts["skeleton"] = (SKILL / "assets/skeleton.md").read_text(encoding="utf-8")
+            result = subprocess.run(["node", str(script)], input=json.dumps(texts), capture_output=True,
+                                    text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        browser = json.loads(result.stdout)
+        for name, text in texts.items():
+            with self.subTest(case=name):
+                spec = blueprint.parse(text)
+                self.assertEqual([list(i) for i in blueprint.check(spec)], browser[name]["issues"])
+                self.assertEqual(blueprint.progress(spec), browser[name]["progress"])
+
+
+if __name__ == "__main__":
+    unittest.main()

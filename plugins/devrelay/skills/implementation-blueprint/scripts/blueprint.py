@@ -1,0 +1,396 @@
+#!/usr/bin/env python3
+"""Check, measure and render an implementation blueprint spec.
+
+Standard library only (Python 3.9+). The markdown spec is the source of
+truth; this script never edits it.
+
+  python3 blueprint.py check  plan.md            # exit 1 if any error
+  python3 blueprint.py status plan.md            # progress as JSON
+  python3 blueprint.py render plan.md [-o out]   # embed the spec in the HTML shell
+
+The same parsing and checking rules run in the browser inside
+assets/blueprint.html (the `blueprint-core` script). Keep the two in step:
+scripts/test_blueprint.py at the repository root compares them.
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+SHELL = Path(__file__).resolve().parents[1] / "assets" / "blueprint.html"
+PLACEHOLDER = "__BLUEPRINT_SPEC__"
+
+STATUSES = ("draft", "approved", "in-progress", "done")
+LEGACY_STATUS = {"todo": "draft", "in_progress": "in-progress", "completed": "done"}
+TYPES = ("feature", "fix", "refactor", "docs", "chore")
+
+TITLE_RE = re.compile(r"^# (?:Blueprint|Plan):\s*(.+?)\s*$")
+SECTION_RE = re.compile(r"^## (.+?)\s*$")
+LANE_RE = re.compile(r"^### Lane:\s*(\S+?)\s*(?:\((.*)\))?\s*$")
+PHASE_RE = re.compile(r"^### Phase:\s*(.+?)\s*$")
+STEP_RE = re.compile(r"^(\d+)\.\s+(?:\[([ xX])\]\s+)?(.*)$")
+CHECK_RE = re.compile(r"^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$")
+LANE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+# Accepted alternative headings, so older plan-agent specs still open.
+ALIASES = {"next steps": "follow-ups", "out of scope": "follow-ups",
+           "unresolved questions": "open questions"}
+
+
+def _norm(name):
+    key = name.strip().lower()
+    return ALIASES.get(key, key)
+
+
+def parse(text):
+    """Parse a blueprint spec into a plain dict."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    meta = {}
+    lines = text.split("\n")
+    if lines and lines[0].strip() == "---":
+        for index in range(1, len(lines)):
+            if lines[index].strip() == "---":
+                for line in lines[1:index]:
+                    if ":" in line and not line.lstrip().startswith("#"):
+                        key, value = line.split(":", 1)
+                        meta[key.strip()] = value.strip()
+                lines = lines[index + 1:]
+                break
+
+    title = ""
+    sections = {}
+    order = []
+    current = None
+    fence = None
+    for line in lines:
+        stripped = line.strip()
+        if fence is None and stripped.startswith("```"):
+            fence = stripped[: len(stripped) - len(stripped.lstrip("`"))]
+        elif fence is not None and stripped.startswith(fence) and stripped.strip("`") == "":
+            fence = None
+        elif fence is None:
+            match = TITLE_RE.match(line)
+            if match and not title and current is None:
+                title = match[1]
+                continue
+            match = SECTION_RE.match(line)
+            if match:
+                current = _norm(match[1])
+                order.append(current)
+                sections.setdefault(current, [])
+                continue
+        if current is not None:
+            sections[current].append(line)
+
+    spec = {"meta": meta, "title": title, "order": order,
+            "sections": {k: "\n".join(v).strip("\n") for k, v in sections.items()}}
+    spec["steps"], spec["lanes"], spec["phases"] = _parse_steps(sections.get("steps", []))
+    spec["criteria"] = _parse_checks(sections.get("acceptance criteria", []))
+    spec["previews"] = _parse_previews(sections.get("previews", []))
+    return spec
+
+
+def _parse_steps(lines):
+    steps, lanes, phases = [], [], []
+    lane = phase = None
+    item = None
+    fence = None
+    for line in lines:
+        stripped = line.strip()
+        if fence is not None:
+            if stripped.startswith(fence) and stripped.strip("`") == "":
+                fence = None
+            if item is not None:
+                item["text"] += " " + stripped
+            continue
+        if stripped.startswith("```"):
+            fence = stripped[: len(stripped) - len(stripped.lstrip("`"))]
+            if item is not None:
+                item["text"] += " " + stripped
+            continue
+        match = LANE_RE.match(stripped)
+        if match:
+            item = None
+            lane = {"name": match[1], "owns": [], "after": [], "steps": [], "raw": match[2] or ""}
+            for clause in (match[2] or "").split(";"):
+                if ":" not in clause:
+                    continue
+                key, value = clause.split(":", 1)
+                values = [v.strip() for v in value.split(",") if v.strip()]
+                if key.strip() in ("owns", "after"):
+                    lane[key.strip()] = values
+            lanes.append(lane)
+            phase = None
+            continue
+        match = PHASE_RE.match(stripped)
+        if match:
+            item = None
+            phase = {"name": match[1], "lane": lane["name"] if lane else None, "steps": []}
+            phases.append(phase)
+            continue
+        match = STEP_RE.match(stripped) if not line.startswith((" ", "\t")) else None
+        if match:
+            item = {"number": int(match[1]), "done": (match[2] or " ").lower() == "x",
+                    "text": match[3], "lane": lane["name"] if lane else None,
+                    "phase": phase["name"] if phase else None}
+            steps.append(item)
+            if lane:
+                lane["steps"].append(item["number"])
+            if phase:
+                phase["steps"].append(item["number"])
+            continue
+        if not stripped:
+            continue
+        if item is not None:
+            item["text"] += " " + stripped
+    for step in steps:
+        text = step["text"]
+        why = text.find("Why:")
+        verify = text.find("Verify:")
+        step["action"] = text[: min(i for i in (why, verify, len(text)) if i >= 0)].strip()
+        step["why"] = text[why + 4: verify if verify > why else len(text)].strip() if why >= 0 else ""
+        step["verify"] = text[verify + 7:].strip() if verify >= 0 else ""
+    return steps, lanes, phases
+
+
+def _parse_checks(lines):
+    items = []
+    for line in lines:
+        if line.startswith((" ", "\t")):
+            if items and line.strip():
+                items[-1]["text"] += " " + line.strip()
+            continue
+        match = CHECK_RE.match(line.strip())
+        if match:
+            items.append({"done": (match[1] or " ").lower() == "x", "text": match[2].strip()})
+    return items
+
+
+def _parse_previews(lines):
+    previews = []
+    item = None
+    fence = None
+    body = []
+    for line in lines:
+        stripped = line.strip()
+        if fence is not None:
+            if stripped.startswith(fence) and stripped.strip("`") == "":
+                fence = None
+                if item is not None:
+                    item["blocks"].append("\n".join(body))
+                body = []
+            else:
+                body.append(line)
+            continue
+        if stripped.startswith("```"):
+            fence = stripped[: len(stripped) - len(stripped.lstrip("`"))]
+            continue
+        if line.startswith(("- ", "* ")):
+            item = {"label": line[2:].strip(), "blocks": [], "notes": []}
+            previews.append(item)
+        elif item is not None and stripped:
+            item["notes"].append(stripped)
+    for item in previews:
+        item["html"] = item["blocks"][0] if len(item["blocks"]) == 1 else None
+    return previews
+
+
+def _glob_re(pattern):
+    out = []
+    index = 0
+    while index < len(pattern):
+        char = pattern[index]
+        if pattern.startswith("**", index):
+            out.append(".*")
+            index += 2
+            continue
+        out.append("[^/]*" if char == "*" else "[^/]" if char == "?" else re.escape(char))
+        index += 1
+    return re.compile("".join(out))
+
+
+def _static(pattern):
+    cut = len(pattern)
+    for char in "*?[":
+        found = pattern.find(char)
+        if found >= 0:
+            cut = min(cut, found)
+    return pattern[:cut].rstrip("/")
+
+
+def _overlap(first, second):
+    """True when two owns: patterns could claim the same path (conservative)."""
+    first = first[2:] if first.startswith("./") else first
+    second = second[2:] if second.startswith("./") else second
+    if first == second:
+        return True
+    static_first, static_second = _static(first), _static(second)
+    if static_first != first and static_second != second and static_first == static_second:
+        return True
+    return any(_glob_re(pattern).fullmatch(path) for pattern, path in (
+        (first, static_second), (second, static_first), (first, second), (second, first)))
+
+
+def check(spec):
+    """Return a list of (level, code, message). Level is 'error' or 'warning'."""
+    issues = []
+
+    def add(level, code, message):
+        issues.append((level, code, message))
+
+    sections = spec["sections"]
+    status = spec["meta"].get("status", "draft").lower()
+    status = LEGACY_STATUS.get(status, status)
+    if status not in STATUSES:
+        add("error", "status", f"status must be one of {', '.join(STATUSES)}")
+    kind = spec["meta"].get("type")
+    if kind and kind not in TYPES:
+        add("error", "type", f"type must be one of {', '.join(TYPES)}")
+    if not spec["title"]:
+        add("error", "title", "missing the '# Blueprint: <title>' line")
+    objective = sections.get("objective", "")
+    if not objective.strip():
+        add("error", "objective", "missing ## Objective")
+    elif "done when" not in objective.lower():
+        add("error", "done-when", "## Objective needs a 'Done when:' check")
+    if not spec["steps"]:
+        add("error", "steps", "## Steps has no numbered steps")
+    for step in spec["steps"]:
+        if not step["why"]:
+            add("error", "step-why", f"step {step['number']} has no 'Why:'")
+        if not step["verify"]:
+            add("error", "step-verify", f"step {step['number']} has no 'Verify:'")
+    numbers = [s["number"] for s in spec["steps"]]
+    if numbers and numbers != list(range(1, len(numbers) + 1)):
+        add("warning", "step-numbers", "steps should be numbered 1, 2, 3... with no gaps or restarts")
+    if not spec["criteria"]:
+        add("error", "criteria", "## Acceptance Criteria has no checklist items")
+    if not sections.get("verification", "").strip():
+        add("error", "verification", "missing ## Verification")
+    for phase in spec["phases"]:
+        if not phase["steps"]:
+            add("error", "phase-empty", f"phase '{phase['name']}' has no steps")
+    _check_lanes(spec, add)
+    for preview in spec["previews"]:
+        if preview["html"] is None or "<html" not in preview["html"].lower():
+            add("error", "preview-html", f"preview '{preview['label']}' needs one ```html block with a full document")
+    open_criteria = [c for c in spec["criteria"] if not c["done"]]
+    open_steps = [s for s in spec["steps"] if not s["done"]]
+    if status == "done" and open_criteria:
+        add("error", "done-open", f"status is done but {len(open_criteria)} acceptance criteria are not ticked")
+    if status == "done" and open_steps and not open_criteria:
+        add("warning", "done-steps", f"status is done but {len(open_steps)} steps are not ticked")
+    if status == "draft" and any(s["done"] for s in spec["steps"]):
+        add("warning", "draft-ticked", "status is draft but some steps are ticked; set in-progress")
+    return issues
+
+
+def _check_lanes(spec, add):
+    lanes = spec["lanes"]
+    if not lanes:
+        return
+    names = [lane["name"] for lane in lanes]
+    for name in sorted({n for n in names if names.count(n) > 1}):
+        add("error", "lane-duplicate", f"lane '{name}' is declared twice")
+    for lane in lanes:
+        if not LANE_NAME_RE.match(lane["name"]):
+            add("error", "lane-name", f"lane '{lane['name']}' must be kebab-case")
+        if lane["name"] != "lead" and not lane["owns"]:
+            add("error", "lane-owns", f"lane '{lane['name']}' needs an owns: list")
+        if not lane["steps"]:
+            add("error", "lane-empty", f"lane '{lane['name']}' has no steps")
+        for dep in lane["after"]:
+            if dep == "lead":
+                add("error", "lane-after-lead", f"lane '{lane['name']}' cannot run after lead; lead runs last")
+            elif dep not in names:
+                add("error", "lane-after-unknown", f"lane '{lane['name']}' runs after unknown lane '{dep}'")
+    outside = [s["number"] for s in spec["steps"] if s["lane"] is None]
+    if outside:
+        add("error", "lane-outside", "steps outside every lane: " + ", ".join(map(str, outside)))
+    workers = [lane for lane in lanes if lane["name"] != "lead"]
+    for index, first in enumerate(workers):
+        for second in workers[index + 1:]:
+            for a in first["owns"]:
+                for b in second["owns"]:
+                    if _overlap(a, b):
+                        add("error", "lane-overlap",
+                            f"lanes '{first['name']}' and '{second['name']}' both own '{a}' / '{b}'")
+    graph = {lane["name"]: [d for d in lane["after"] if d in names and d != "lead"] for lane in lanes}
+    state = {}
+
+    def visit(node):
+        state[node] = 1
+        for dep in graph.get(node, []):
+            if state.get(dep) == 1 or (dep not in state and visit(dep)):
+                return True
+        state[node] = 2
+        return False
+
+    if any(name not in state and visit(name) for name in graph):
+        add("error", "lane-cycle", "lane after: dependencies form a cycle")
+    lead = next((lane for lane in lanes if lane["name"] == "lead"), None)
+    if lead is not None:
+        missing = [w["name"] for w in workers if w["name"] not in lead["after"]]
+        if missing:
+            add("warning", "lead-after", "lead should run after every lane; missing: " + ", ".join(missing))
+
+
+def progress(spec):
+    status = spec["meta"].get("status", "draft").lower()
+    status = LEGACY_STATUS.get(status, status)
+    steps_done = sum(s["done"] for s in spec["steps"])
+    criteria_done = sum(c["done"] for c in spec["criteria"])
+    total = len(spec["steps"]) + len(spec["criteria"])
+    return {
+        "status": status,
+        "steps": {"done": steps_done, "total": len(spec["steps"])},
+        "criteria": {"done": criteria_done, "total": len(spec["criteria"])},
+        "percent": round(100 * (steps_done + criteria_done) / total) if total else 0,
+        "complete": bool(spec["criteria"]) and criteria_done == len(spec["criteria"]),
+    }
+
+
+def embed(spec_text, shell_text):
+    """Put the spec into the HTML shell so the page opens anywhere."""
+    if PLACEHOLDER not in shell_text:
+        raise ValueError("HTML shell has no spec placeholder")
+    safe = re.sub(r"</(script)", r"<\\/\1", spec_text, flags=re.I).replace("<!--", "<\\!--")
+    return shell_text.replace(PLACEHOLDER, safe, 1)
+
+
+def _report(issues, out):
+    for level, code, message in issues:
+        print(f"{level}: {message} [{code}]", file=out)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("command", choices=("check", "status", "render"))
+    parser.add_argument("spec", type=Path)
+    parser.add_argument("-o", "--output", type=Path)
+    parser.add_argument("--shell", type=Path, default=SHELL)
+    args = parser.parse_args(argv)
+    text = args.spec.read_text(encoding="utf-8")
+    spec = parse(text)
+    issues = check(spec)
+    errors = [i for i in issues if i[0] == "error"]
+    if args.command == "status":
+        print(json.dumps(progress(spec), indent=2))
+        return 0
+    _report(issues, sys.stderr)
+    if args.command == "check":
+        if not errors:
+            print(f"ok: {args.spec} ({len(issues)} warnings)")
+        return 1 if errors else 0
+    if errors:
+        print("not rendered: fix the errors above in the markdown spec", file=sys.stderr)
+        return 1
+    output = args.output or args.spec.with_suffix(".html")
+    output.write_text(embed(text, args.shell.read_text(encoding="utf-8")), encoding="utf-8")
+    print(f"rendered: {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

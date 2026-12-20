@@ -1,0 +1,30 @@
+# Adapter: Claude (Claude Code, the Claude app, Claude Desktop)
+
+## Asking questions
+
+Use the host's question tool when one is available (for example AskUserQuestion in Claude Code); otherwise ask in plain text. Ask everything in one round, each question with your recommended default.
+
+## Plan mode
+
+Claude Code's plan mode is read-only. If you are in it, draft the blueprint in the conversation and save the record once you leave plan mode with the developer's approval. Never edit files to get around it.
+
+## Where files go
+
+- Claude Code: the record goes in `plansDirectory` from the project's `.claude/settings.local.json`, then `.claude/settings.json`, then `~/.claude/settings.json`, otherwise `docs/devrelay/`.
+- The Claude app with no repository: give the markdown in the conversation, or as a file the person can download.
+
+## Showing the view
+
+1. Render the view: `python3 scripts/blueprint.py render <spec> -o <name>.html`. Without Python, copy `assets/blueprint.html` and replace the `__BLUEPRINT_SPEC__` placeholder with the spec text, writing any `</script` as `<\/script` and any `<!--` as `<\!--`.
+2. Where an artifact tool is available, publish the rendered HTML as an artifact so the developer gets a link. Republish to the same artifact after each progress update instead of creating a new one.
+3. Without artifacts, hand over the HTML file and the `.md` file. In Claude Code, the developer can open the HTML file locally in a browser.
+
+The markdown stays the source of truth. Never publish an edited HTML page that was not regenerated from the spec.
+
+## Planning by default (opt-in)
+
+Nothing is changed automatically. A developer who wants blueprints for every plan can add this line to their own `CLAUDE.md` (project or user level):
+
+```text
+When I ask you to plan work, use the implementation-blueprint skill.
+```

@@ -1,0 +1,9 @@
+interface:
+  display_name: Implementation Blueprint
+  short_description: Plan a large build as a checked, trackable blueprint
+  default_prompt: Use $implementation-blueprint to plan this build as a blueprint
+    with steps, acceptance criteria and progress tracking for my approval.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true

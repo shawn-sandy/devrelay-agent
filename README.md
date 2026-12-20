@@ -4,9 +4,10 @@ Version 0.2.1 — fixes plugin installation metadata and rejects duplicate YAML 
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
-DevRelay contains five independent, portable agent skills:
+DevRelay contains six independent, portable agent skills:
 
 - **Implementation Brief**: write a short, approval-gated development brief, saved as a markdown record once approved.
+- **Implementation Blueprint**: plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes Build Team can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
 - **Live Verification**: verify real runtime behavior and persisted outcomes.
 - **Repository Security**: read-only GitHub security audit, scoped change preview, explicit approval, and independent verification.
 - **Build Team**: split a large prototyped build (a full dashboard or page) into parts built from one shared spec, in parallel or one at a time, following the repo's own conventions.
@@ -25,11 +26,12 @@ The project is called **DevRelay agent skills**.
 
 ## Plugin and slash commands
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing five independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing six independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
 | [Implementation Brief](plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
+| [Implementation Blueprint](plugins/devrelay/skills/implementation-blueprint/SKILL.md) | `/devrelay:implementation-blueprint` | Plan a large or multi-part build as a checked markdown blueprint with lanes for Build Team and a status and progress view. For small or medium jobs, use Implementation Brief. |
 | [Live Verification](plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
 | [Build Team](plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large prototyped build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. For small jobs, use Build Task. |
@@ -39,6 +41,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing five in
 
 ```text
 /devrelay:implementation-brief Scope a React dialog accessibility fix and wait for approval.
+/devrelay:implementation-blueprint Plan the settings-page rebuild as a blueprint; ask me before drafting.
 /devrelay:live-verification Verify the dialog fix in an isolated browser; report evidence, do not merge.
 /devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
 /devrelay:build-team Build out the full dashboard from docs/prototypes/dashboard.html; ask before building.
@@ -49,12 +52,12 @@ The command names follow [Claude Code's documented plugin skill namespace](https
 
 ## Records
 
-Implementation Brief and Build Task each save a markdown record once work is approved or built, so you keep a history of what was scoped and done. Both use the same location:
+Implementation Brief, Implementation Blueprint and Build Task each save a markdown record once work is approved or built, so you keep a history of what was scoped and done. Both use the same location:
 
 1. The host's plans folder for the project, if one is configured (for example `plansDirectory` in Claude Code's `.claude/settings.json`).
 2. Otherwise `docs/devrelay/` at the repository root.
 
-Files are named `YYYY-MM-DD-<task-slug>-brief.md` or `YYYY-MM-DD-<task-slug>-task.md`. Records are written but never committed by the skill. Tell the skill not to keep one if you don't want it.
+Files are named `YYYY-MM-DD-<task-slug>-brief.md`, `YYYY-MM-DD-<slug>-blueprint.md` or `YYYY-MM-DD-<task-slug>-task.md`. A blueprint record is also its progress record: ticked steps and criteria in the markdown drive its status and progress bar. Records are written but never committed by the skill. Tell the skill not to keep one if you don't want it.
 
 ## Validation status
 
@@ -69,6 +72,14 @@ Once the skills are available in your agent, ask in plain language. Select the i
 > Use Implementation Brief to scope a keyboard accessibility fix for the React dialog. Preserve its public API, require focus restoration and Escape-key tests, and wait for my approval.
 
 Expected: a concise brief with goal, scope, constraints, acceptance criteria, delivery, and an approval request. No implementation starts yet.
+
+### Implementation Blueprint — before a large build
+
+> Blueprint the move of our settings pages to the new design system. Split it into lanes Build Team can run, and wait for my approval.
+
+Expected: one round of questions, then a markdown blueprint that passes its check, with an HTML view showing status and progress. Delivered as a Claude artifact where the host has artifacts, otherwise as `.md` and `.html` files.
+
+To make blueprints your default for planning, opt in by adding one line to your own `CLAUDE.md` or `AGENTS.md`: `When I ask you to plan work, use the implementation-blueprint skill.` Nothing changes your setup automatically.
 
 ### Live Verification — before merging
 

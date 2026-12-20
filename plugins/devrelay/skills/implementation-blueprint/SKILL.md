@@ -1,0 +1,77 @@
+---
+name: implementation-blueprint
+description: Write an implementation blueprint for a large or multi-part build, a markdown plan with steps that each carry a Why and a Verify, acceptance criteria, optional lanes for parallel work, and a status and progress view. Use for "blueprint this", "plan this build", "let's plan this", "write a plan for this" or "implementation blueprint". For small or medium jobs use implementation-brief; for one-off tasks use build-task.
+---
+
+# Implementation Blueprint
+
+Plan a large build so that someone else (a developer, another agent, or you in a fresh session) can carry it out without re-deriving decisions, and so anyone can see how far along it is. The plan is a markdown spec; a static HTML page shows it with status and a progress bar. Work with any coding agent or human developer; the core rules here name no particular model, host or tool.
+
+## When to use
+
+Use this for work too big for one pass: several parts, more than one pull request, a migration, or a build that Build Team will run in parallel. A small or medium change with a clear outcome is cheaper as an Implementation Brief, and a one-off task goes to Build Task; if taking stock shows the job is that small, say so and suggest the smaller skill.
+
+## Goal and why
+
+Large plans fail when "done" is vague, when steps can't be checked, when parallel workers collide on the same files, or when the plan and its record drift apart. A blueprint fixes those four things: falsifiable acceptance criteria, a Why and a Verify on every step, lanes that own disjoint files, and one markdown file that is both the plan and the record of progress.
+
+## Done when
+
+- The spec is saved as markdown (see Record) and passes the check before handoff.
+- Every step has an action, a `Why:` naming the criterion it moves, and a `Verify:` someone else can re-run.
+- Every acceptance criterion is a result a user or caller can observe, and `## Verification` walks the whole change end to end.
+- If there are lanes, no two own the same files and each lane's last `Verify:` proves that lane on its own.
+- Open questions were asked before drafting, or, with no one to ask, listed under `## Open Questions` with the default assumed.
+- The developer approved the blueprint (`status: approved`), and it was delivered the way the host's adapter describes.
+- Nothing was built, committed, pushed or merged as part of planning.
+
+## How to work
+
+Use your judgment about the order and depth of everything below, except that questions come before the draft and the check comes before handoff.
+
+**Take stock.** Read the code the plan touches, in proportion to its size: entry points, existing tests and their real commands, and the repository's conventions (agent instruction files such as AGENTS.md or CLAUDE.md, contributing docs, lint and type settings). Note constraints and risks as you go.
+
+**Ask once, before drafting.** Ask only what changes scope, approach or acceptance, all in one short round, each with your recommended default. If nothing is unclear, skip straight to the draft.
+
+**Size it.** Match depth to the work: a few steps and two or three criteria for a contained change; Context, Decisions and Files for a feature; a decision story, phases or lanes for cross-cutting work. Plan only what was requested. Worthwhile extras go under `## Follow-ups`, never into the steps.
+
+**Draft from `assets/skeleton.md`.** `references/spec-format.md` has the exact syntax and the writing rules; read it the first time you write a blueprint in a session. Load the other references only when the plan needs them:
+
+- `references/lanes.md` when the work splits into independent parts, or Build Team will run it.
+- `references/red-green-verify.md` when steps change application code and the repository has a test runner.
+- `references/ui-previews.md` when the plan changes something people see.
+
+**Check before handoff.** Where you can run Python 3, run `python3 scripts/blueprint.py check <spec>` from this skill's folder and fix every error in the markdown. Otherwise walk the check list in `references/spec-format.md` by hand. The check covers the required sections, Why and Verify on every step, lane ownership and dependencies, preview blocks, and status.
+
+**Show it and get approval.** Give a one-paragraph summary (objective, number of steps and lanes, the riskiest step, open questions) and the blueprint itself through the host's adapter. Ask "Approve this blueprint, or request changes?" Treat any clear yes, including a short spoken one, as approval, then set `status: approved` and save the record.
+
+**Deliver through the host's adapter.** Read the one adapter that matches where you are running: `references/adapters/claude.md`, `references/adapters/chatgpt.md`, or `references/adapters/other.md` for any other agent or a human. Each covers how the view is shown, where files go, how to ask questions, and the opt-in planning snippet.
+
+## Status and progress
+
+The markdown spec is the only source of truth. The HTML view is generated from it and never edited by hand.
+
+- `status:` in the front matter moves `draft` → `approved` → `in-progress` → `done`.
+- As work lands, tick steps (`1. [x] …`) and criteria (`- [x] …`) in the markdown. The view computes the progress bar from those ticks.
+- A blueprint is `done` only when every acceptance criterion is ticked; the check fails otherwise.
+- After editing the spec, regenerate the view (`python3 scripts/blueprint.py render <spec>`, or embed the spec in `assets/blueprint.html` as the adapter describes).
+
+Whoever builds from the blueprint (Build Team, Build Task or a person) owns the ticking; the blueprint never ticks a box without the evidence its `Verify:` names.
+
+## Record
+
+Save the approved blueprint as one markdown file, using the same location rule as the other DevRelay agent skills:
+
+1. If the host has a plans folder configured for this project (the adapter says where each host keeps it), save there.
+2. Otherwise save in `docs/devrelay/` at the repository root, creating it if needed.
+3. If the host cannot write files, give the markdown in the conversation and say where it belongs.
+
+Name it `YYYY-MM-DD-<slug>-blueprint.md` and never overwrite an existing record; later progress edits update the same file. The HTML view is regenerated on demand and does not need to be committed. Saving does not commit anything.
+
+## Handing off to Build Team
+
+An approved blueprint with lanes is Build Team's spec: each lane is one part, its `owns:` list is the part's files, and `after:` is the merge order. Build Team still records conventions and asks its readiness questions; it does not re-plan what the blueprint settled.
+
+## Report
+
+Summarize the objective, the size and shape of the plan (steps, lanes, phases), the check result, open questions and their assumed defaults, where the record was saved, and the decision the developer needs to make next.

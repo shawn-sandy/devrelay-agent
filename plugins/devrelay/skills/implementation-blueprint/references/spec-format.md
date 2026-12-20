@@ -1,0 +1,92 @@
+# Blueprint spec format
+
+The spec is one markdown file: optional front matter, a title line, then `## ` sections. Headings are matched by name, case-insensitively. `assets/skeleton.md` is a copyable starting point.
+
+## Front matter
+
+```yaml
+---
+status: draft        # draft | approved | in-progress | done (default draft)
+type: feature        # feature | fix | refactor | docs | chore (optional)
+created: 2026-12-19  # YYYY-MM-DD (optional)
+---
+```
+
+One `key: value` per line. Other keys (such as `issue:` or `priority:`) are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
+
+## Required sections
+
+**`# Blueprint: <title>`.** A short line naming the outcome, not a ticket summary.
+
+**`## Objective`.** Who benefits, or what behaves differently, once this ships, then `Done when:` and the one observable check that proves it. Name the actor specifically (a reader, a maintainer running the merge gate, the build-team coordinator), never "users". If only one implementation could satisfy it, it is a task, not an objective: rewrite it. The `Done when:` check names a behaviour (what someone sees, a command's result), not a file or test this plan creates.
+
+**`## Steps`.** A numbered list. Each item is one logical line (it may wrap) with an action, then `Why:`, then `Verify:`:
+
+```markdown
+1. Mount the ThemeContext provider in `src/App.tsx`. Why: moves "toggling once and reloading renders dark"; every page reads the theme from here. Verify: toggling in the running app flips `data-theme` on the root, and the choice survives a reload.
+```
+
+- **Action:** one imperative sentence naming the increment and the file or command it centres on. Split a step when it delivers two independently checkable increments, not when it touches two files. Leave detail the implementer can decide.
+- **Why:** the acceptance criterion it moves, in that criterion's words, plus any reason a newcomer needs. A step that moves no criterion is speculative: cut it, or add the criterion it serves.
+- **Verify:** a command and its expected result, or the behaviour that proves the increment. "`grep` finds the text" only counts when the text is the deliverable.
+- Number steps 1, 2, 3 across the whole plan; lane and phase headings group them and never restart the numbers.
+- Mark progress with `[x]` after the number: `3. [x] Mount the provider…`.
+
+**`## Acceptance Criteria`.** A checklist of results a user or caller observes, each true or false: "`npm test` exits 0 with the new suite included", never "tests are improved". Each criterion would fail if the objective did not hold. Criteria state results, not the route; record the chosen route in `## Decisions`. Collapse bookkeeping (versions, changelog, README rows) into one ship-gate criterion that names the repository's own commands. Tick with `- [x]`.
+
+**`## Verification`.** The end-to-end walk that proves the objective as a user or caller would experience it, with at least one check someone else can re-run. Every step verifying is not enough if the objective was never exercised.
+
+## Optional sections
+
+Include a section when it earns its place.
+
+- **`## Context`:** why now, constraints, known risks and their mitigations, and the issue link if there is one. Write for a reader who was not in the planning conversation. Omit for self-evident chores.
+- **`## Decisions`:** settled choices, one bullet each, with the reason. A resumed session reads this instead of re-arguing.
+- **`## Files`:** `- path (new|modified|deleted|generated) — note`. Lanes' `owns:` lists are checked against your intent here.
+- **`## Tests`:** the real tests that ship with the change, objective test first, each with its run command.
+- **`## Previews`:** see `ui-previews.md`.
+- **`## Follow-ups`** (also read as `Next Steps` or `Out of Scope`): worthwhile work that was not asked for. Label speculative ideas as a wish list.
+- **`## Open Questions`:** questions only the developer can answer, each with the default the blueprint assumed.
+
+Other `##` sections are shown as written.
+
+## Sizing
+
+| Shape | Steps | Add |
+| --- | --- | --- |
+| Contained change | 1 to 3 | 2 or 3 criteria; skip Context |
+| Feature or multi-file fix | 3 to 6 | Context, Files, Tests |
+| Cross-cutting or hard to reverse | 6 to 10 | Decisions, a decision story in Context, phases or lanes |
+| Long chain | 10+ | `### Phase:` headings, each ending at a state a fresh session can pick up |
+| Independent parts | 4+ | `### Lane:` headings (see `lanes.md`) |
+
+Different objectives are different blueprints. Phases are for one objective that is simply long.
+
+## Phases
+
+`### Phase: <name>` inside `## Steps` groups a run of steps into a checkpoint. Each phase needs at least one step. Inside a lane, a phase is that lane's checkpoint.
+
+## Writing
+
+Write for someone who was not in the planning session. Use plain language, expand jargon and acronyms on first use, and keep real names (paths, commands, flags) exact. Use lists rather than prose, with one idea per item. Never state an assumption as a fact: say "assumes X; confirm before step 3" and make the confirmation part of the plan. Write no HTML in the spec except inside a preview's html block.
+
+## The check
+
+`scripts/blueprint.py check` and the HTML view run the same rules. Without Python, confirm each by hand.
+
+Errors, all of which block handoff:
+
+- A missing or invalid `status` or `type` value, or a missing title line.
+- No `## Objective`, or no `Done when:` in it.
+- No numbered steps, or a step without `Why:` or `Verify:`.
+- No acceptance-criteria checklist items, or an empty `## Verification`.
+- A phase with no steps.
+- Lane problems: see `lanes.md`.
+- A preview without exactly one html block containing a full document.
+- `status: done` while any acceptance criterion is unticked.
+
+Warnings, worth fixing:
+
+- Step numbers that skip or restart.
+- `status: done` with unticked steps, or `status: draft` with ticked steps.
+- A `lead` lane that does not run after every other lane.
