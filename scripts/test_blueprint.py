@@ -173,6 +173,10 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(spec["lanes"][2]["after"], ["theme", "app"])
         self.assertIn("follow-ups", spec["sections"])
 
+    def test_lead_that_skips_a_lane_blocks_handoff(self):
+        issues = blueprint.check(blueprint.parse(CASES["lead-missing"][0]))
+        self.assertEqual([(level, code) for level, code, _ in issues], [("error", "lead-after")])
+
     def test_rounding_is_half_up(self):
         self.assertEqual(blueprint.progress(blueprint.parse(CASES["rounding"][0]))["percent"], 13)
 
