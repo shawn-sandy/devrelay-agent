@@ -360,6 +360,8 @@ const BlueprintCore = (() => {
     /** @param {'error'|'warning'} level @param {string} code @param {string} message */
     const add = (level, code, message) => { issues.push({ level, code, message }); };
     const sections = spec.sections;
+    const raw = (spec.meta.status === undefined ? 'draft' : spec.meta.status).toLowerCase();
+    if (Object.hasOwn(LEGACY_STATUS, raw)) add('warning', 'status-legacy', `status '${raw}' is a legacy word; write '${LEGACY_STATUS[raw]}'`);
     const status = statusOf(spec.meta.status);
     if (!STATUSES.includes(status)) add('error', 'status', 'status must be one of ' + STATUSES.join(', '));
     const kind = spec.meta.type;
@@ -717,10 +719,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
         `<pre class="prompt"><code id="build-prompt">${esc(prompt)}</code></pre>` +
         '<p><button type="button" id="copy-prompt">Copy build prompt</button></p></section>';
     }
-    // Framed viewers (such as artifact pages) refuse downloads, so offer Copy only there.
-    const framed = window.self !== window.top;
-    html += '<div class="tools"><button type="button" id="copy">Copy markdown</button>' +
-      (framed ? '' : '<button type="button" id="download">Download .md</button>') + '</div>' +
+    // Copy only: the .md file already lives in the repository, and framed viewers (artifact pages) refuse file saves.
+    html += '<div class="tools"><button type="button" id="copy">Copy markdown</button></div>' +
       '<p class="hint">This page is a view of the markdown spec. Edit the <code>.md</code> file, not this page.</p>';
     byId('content').innerHTML = html;
     byId('copy').addEventListener('click', async () => {
@@ -728,13 +728,6 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     });
     if (prompt !== null) byId('copy-prompt').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(prompt); byId('copy-prompt').textContent = 'Copied'; } catch { byId('copy-prompt').textContent = 'Copy failed'; }
-    });
-    if (!framed) byId('download').addEventListener('click', () => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
-      a.download = (spec.title || 'blueprint').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.md';
-      a.click();
-      URL.revokeObjectURL(a.href);
     });
   }
 

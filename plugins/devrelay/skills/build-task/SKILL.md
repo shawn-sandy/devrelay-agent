@@ -52,7 +52,7 @@ Ask "Approve this spec, or request changes?" and wait. Treat any clear yes, incl
 
 ## Building from a blueprint
 
-If the spec is a step of an approved implementation blueprint, tick it in the blueprint once its `Verify:` passes, then keep the view in step as the blueprint skill's `references/sync.md` says: set `status: in-progress` on the first tick and `done` when every criterion is ticked, re-render, and update the artifact named by `artifact:` in the front matter, or regenerate the HTML file where there is no artifact tool. With no `artifact:` key and no rendered HTML, update nothing.
+If the spec is a step of an approved implementation blueprint, tick it in the blueprint once its `Verify:` passes, then keep the view in step as the blueprint skill's `references/sync.md` says: set `status: in-progress` on the first tick and `done` when every criterion is ticked, re-render, and update the artifact named by `artifact:` in the front matter, or regenerate the HTML file where there is no artifact tool. With no `artifact:` key and no rendered HTML, update nothing. When the task's pull request merges or the blueprint is set to `done`, run the closing step in `sync.md` ("When the work is finished").
 
 ## Record
 

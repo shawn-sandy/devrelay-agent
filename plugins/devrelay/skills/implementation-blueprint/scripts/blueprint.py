@@ -7,12 +7,14 @@ truth; this script never edits it.
   python3 blueprint.py check  plan.md            # exit 1 if any error
   python3 blueprint.py status plan.md            # progress as JSON
   python3 blueprint.py render plan.md [-o out]   # embed the spec (and its repo path) in the HTML shell
+  python3 blueprint.py fingerprint plan.md       # what to record as `published:` after publishing
 
 The same parsing and checking rules run in the browser inside
 assets/blueprint.html (the `blueprint-core` script). Keep the two in step:
 scripts/test_blueprint.py at the repository root compares them.
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -289,6 +291,8 @@ def check(spec):
 
     sections = spec["sections"]
     status = spec["meta"].get("status", "draft").lower()
+    if status in LEGACY_STATUS:
+        add("warning", "status-legacy", f"status '{status}' is a legacy word; write '{LEGACY_STATUS[status]}'")
     status = LEGACY_STATUS.get(status, status)
     if status not in STATUSES:
         add("error", "status", f"status must be one of {', '.join(STATUSES)}")
@@ -415,6 +419,21 @@ def progress(spec):
     }
 
 
+PUBLISHED_RE = re.compile(r"^published:.*\n", re.M)
+
+
+def fingerprint(spec_text):
+    """Short hash of the spec without its own `published:` line, recorded there after each publish.
+
+    A spec whose `published:` value differs from this has changed since its page was last published."""
+    text = spec_text.replace("\r\n", "\n").replace("\r", "\n")
+    if text.startswith("---\n"):
+        end = text.find("\n---", 3)
+        if end >= 0:
+            text = text[:4] + PUBLISHED_RE.sub("", text[4:end + 1]) + text[end + 1:]
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
 def repo_path(spec_path):
     """The spec's path from the root of the git repository holding it, or "" outside a repository."""
     spec_path = Path(spec_path).resolve()
@@ -458,12 +477,15 @@ def _report(issues, out):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=("check", "status", "render"))
+    parser.add_argument("command", choices=("check", "status", "render", "fingerprint"))
     parser.add_argument("spec", type=Path)
     parser.add_argument("-o", "--output", type=Path)
     parser.add_argument("--shell", type=Path, default=SHELL)
     args = parser.parse_args(argv)
     text = args.spec.read_text(encoding="utf-8")
+    if args.command == "fingerprint":
+        print(fingerprint(text))
+        return 0
     spec = parse(text)
     issues = check(spec)
     errors = [i for i in issues if i[0] == "error"]

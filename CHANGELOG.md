@@ -4,6 +4,23 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-20
+
+### Added
+
+- Published blueprint pages are republished when the work finishes. `references/sync.md` gains a closing step, run when the work's pull request merges or the status is set to `done`: check, render, update the artifact, and record the page's fingerprint. It re-renders what the spec says and never sets a status from the ticks. A spec with no `artifact:` key has its page looked up by title (one match is recorded, none is published, several are asked about). Build Task and Build Team point to the closing step.
+- `blueprint.py fingerprint <spec>` prints a short hash of the spec without its own `published:` line. Publishing records it as `published:` beside `artifact:`, and is not finished until both keys are saved.
+- A Claude Code hook (`PostToolUse` on Bash) ships with the plugin. After `gh pr merge` in a session, it looks in the plans folder and `docs/devrelay/` for specs whose `published:` fingerprint is missing or out of date and asks the session to republish them. It only reminds, works offline, and is silent when nothing applies.
+
+### Changed
+
+- The check warns on legacy status words (`completed`, `todo`, `in_progress`) and names the current one; the closing step rewrites them, so the file and the page use the same word.
+- The blueprint view drops its Download button. Copy markdown stays; the `.md` file is already in the repository, and the artifact server warned on every publish about a download that does nothing in its viewer. The brief view still has its button.
+
+### Verification and limitations
+
+- Automated tests and a simulated hook call only. The hook sees only `gh pr merge` run inside a Claude Code session with the plugin: a merge clicked on GitHub or run elsewhere is caught by the next closing step, not by the hook. No GitHub Action, because CI cannot reach the artifact tool.
+
 ## [0.4.0] — 2026-12-20
 
 ### Added

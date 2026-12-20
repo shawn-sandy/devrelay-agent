@@ -12,6 +12,7 @@ Sync only if the spec has an `artifact:` key in its front matter, or a rendered 
 2. Set `status: in-progress` on the first tick, and `status: done` when every acceptance criterion is ticked.
 3. Run `python3 scripts/blueprint.py check <spec>`, then `render <spec> -o <name>.html` (same path as before). Without Python, rebuild the page as the adapter describes. If the check fails, fix the markdown first.
 4. If the spec names an `artifact:` and the host has an artifact tool, update that artifact with the new HTML, using the artifact's live version (read it from the tool each time; the spec stores only the slug). Without an artifact tool, the regenerated HTML file is the update.
+5. After a successful update, record `published: <fingerprint>` in the front matter, from `python3 scripts/blueprint.py fingerprint <spec>`. The fingerprint leaves out its own line, so recording it does not make the spec out of date.
 
 One sync per step, not per checkbox: batch every box that step ticked.
 
@@ -25,4 +26,18 @@ Workers never tick, render or update the artifact. The coordinating session does
 
 ## First publish
 
-The adapter publishes the view first, then records `artifact: <slug>` in the front matter. The view ignores the key, so the first page needs no republish; the next sync embeds it.
+The adapter publishes the view first, then records `artifact: <slug>` and `published: <fingerprint>` in the front matter. Publishing is not finished until both keys are in the file: without `artifact:` no later sync or reminder can find the page. The view ignores both keys, so the first page needs no republish; the next sync embeds them.
+
+## When the work is finished
+
+Run this once more when the work's pull request merges, or when `status` is set to `done`, even if the last step already synced: the final ticks and status often land after it.
+
+1. If the spec still uses a legacy status word (`completed`, `todo`, `in_progress`; the check warns), write the current one (`done`, `draft`, `in-progress`). Change nothing else: this step never sets a status from the ticks, so a blueprint with open steps stays `in-progress`.
+2. Run `check`, `render`, update the artifact and record the fingerprint, as in steps 3 to 5 above.
+3. If the spec has no `artifact:` key, look the page up by its title (the `# Blueprint:` line) with the host's artifact list tool, among your own artifacts. One match: record its slug and update it. None: publish a new one and record it. More than one: ask the developer which. With no artifact tool, regenerate the HTML file only.
+
+## The merge reminder and its limits
+
+The DevRelay plugin for Claude Code ships a hook that runs after `gh pr merge` in a session. It looks in the plans folder and `docs/devrelay/` for specs with an `artifact:` key whose `published:` value is missing or no longer matches `fingerprint`, and asks the session to republish them. It only reminds; it cannot update a page itself, and it is silent when nothing is out of date.
+
+It sees only merges run inside a Claude Code session with the plugin installed. A merge clicked on GitHub, run from a terminal, or made by another tool is not seen: the next session's closing step, or `fingerprint` compared by hand with `published:`, catches it. A GitHub Action would not help, because CI cannot reach the artifact tool; at most it could fail a check on a stale page and block merges over a display problem.
