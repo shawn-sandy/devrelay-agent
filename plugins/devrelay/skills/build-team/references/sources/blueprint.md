@@ -30,7 +30,9 @@ If the blueprint is wrong or silent on something the build needs (a missing owne
 
 ## Keep it current
 
-As each step is done and its `Verify:` passes, tick it (`[x]`) in the blueprint. Set `status: in-progress` when the build starts. Set `status: done` only when every acceptance criterion is ticked, and only with the developer's say-so.
+As each step is done and its `Verify:` passes, tick it (`[x]`) in the blueprint. Set `status: in-progress` on the first tick, and `status: done` when every acceptance criterion is ticked.
+
+Keep the blueprint's HTML view in step as in the blueprint skill's `references/sync.md`: after each merged lane, re-render, and update the artifact named by `artifact:` in the front matter. Only the coordinating session ticks, renders and updates; parallel workers never do. A blueprint with no `artifact:` key and no rendered HTML beside it needs none of this.
 
 ## Front end or back end
 

@@ -1,6 +1,6 @@
 # DevRelay agent skills
 
-Version 0.2.1 — fixes plugin installation metadata and rejects duplicate YAML keys.
+Version 0.4.0 — blueprint views stay in step with progress while a blueprint is built.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 

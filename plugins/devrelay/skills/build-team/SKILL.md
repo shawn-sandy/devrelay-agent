@@ -60,7 +60,7 @@ Present it for approval before writing any code. After approval the spec is froz
 
 **Write the shared code.** After approval, one worker writes everything the parts share: the data and interface types, one tested function per derived figure, and the shell (a page with a named slot per part, or the modules and wiring the parts plug into). Save each part's reference excerpt at the path the spec records. See `references/handoff.md` for the handoff note and the token rules.
 
-**Build the parts.** Give each part only the spec, its own excerpt, and the components it names. In parallel, each worker writes only its own files on an isolated branch or workspace where the host supports one. In sequence, build the parts one at a time from the same spec.
+**Build the parts.** Give each part only the spec, its own excerpt, and the components it names. In parallel, each worker writes only its own files on an isolated branch if supported; only the coordinator ticks a blueprint. In sequence, build the parts one at a time from the same spec.
 
 If a worker hits a gap the spec does not answer, it pauses that part and sends the question to the coordinator instead of guessing; other parts keep going. The coordinator batches the questions for the developer, records each answer in the spec as an approved change, and resumes the paused parts. Frequent mid-build questions mean the readiness pass missed something; note it in the report.
 
