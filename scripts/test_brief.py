@@ -243,7 +243,7 @@ class BuildPromptTests(unittest.TestCase):
 
 
 class BlueprintUntouchedTests(unittest.TestCase):
-    def test_blueprint_files_are_unchanged(self):
+    def test_only_the_approved_blueprint_file_changed(self):
         if not shutil.which("git"):
             self.skipTest("git is not installed")
         base = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True)
@@ -251,7 +251,8 @@ class BlueprintUntouchedTests(unittest.TestCase):
             self.skipTest("no origin/main to compare with")
         diff = subprocess.run(["git", "diff", "--name-only", base.stdout.strip(), "--", str(BLUEPRINT)],
                               cwd=ROOT, capture_output=True, text=True)
-        self.assertEqual(diff.stdout.strip(), "")
+        # The user allowed one blueprint edit (the "None" open-questions fix, in the view's shell); nothing else.
+        self.assertIn(diff.stdout.strip(), ("", "plugins/devrelay/skills/implementation-blueprint/assets/blueprint.html"))
 
 
 if __name__ == "__main__":

@@ -418,6 +418,31 @@ class BuildPromptTests(unittest.TestCase):
                               "- Which tenant gets the migration? Default: staging only.\n"
                               "- Keep the old API?\n", out[name])
 
+    def test_nothing_to_settle_leaves_out_the_questions_block(self):
+        for name, section in {
+            "empty": "",
+            "none": "None.",
+            "none-answered": "None. All three were answered: the default theme is the system setting.",
+            "all-answered": "All questions were answered before drafting.",
+            "none-bullet": "- None",
+            "na": "N/A",
+        }.items():
+            with self.subTest(case=name):
+                spec = VALID + "\n## Open Questions\n\n" + section + "\n"
+                prompt = self.prompts({"x": [spec, "p.md"]})["x"]
+                self.assertNotIn("Settle these open questions", prompt)
+                self.assertNotIn("None", prompt)
+        # A real question that merely starts with "None" or mentions "answered" is still asked.
+        real = "\n## Open Questions\n\n- None of the tenants has an answer yet. Which one goes first?\n- Was the old API answered by the vendor?\n"
+        prompt = self.prompts({"x": [VALID + real, "p.md"]})["x"]
+        self.assertIn("Settle these open questions with me first:", prompt)
+        self.assertIn("- None of the tenants has an answer yet. Which one goes first?", prompt)
+        self.assertIn("- Was the old API answered by the vendor?", prompt)
+        mixed = "\n## Open Questions\n\n- None.\n- Which theme is the default?\n"
+        prompt = self.prompts({"x": [VALID + mixed, "p.md"]})["x"]
+        self.assertIn("- Which theme is the default?", prompt)
+        self.assertNotIn("- None", prompt)
+
     def test_lanes_merge_in_dependency_order(self):
         spec = VALID.replace("### Lane: theme (owns: src/theme/**)", "### Lane: theme (owns: src/theme/**; after: app)")
         self.assertIn("merged in this order: app, theme, lead.", self.prompts({"x": [spec, "p.md"]})["x"])
