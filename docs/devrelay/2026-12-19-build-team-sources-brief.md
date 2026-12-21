@@ -16,7 +16,7 @@
 
 **Constraints:**
 
-- `build-team/SKILL.md` is at 8,191 bytes, so the per-source detail moves into one reference file per source, loaded only for that source. The core stays at or under 8 KB.
+- `build-team/SKILL.md` was close to its size cap, so the per-source detail moves into one reference file per source, loaded only for that source. The core stays at or under 500 lines.
 - Portable across Claude and ChatGPT; no platform-only tools in the core.
 - The prototype path behaves exactly as today.
 - Small jobs still go to Build Task.
@@ -28,7 +28,7 @@
 2. A prototype build runs through the same steps and questions as before this change.
 3. An approved blueprint with non-UI lanes is built with no prototype questions, and its lanes, files, merge order and checks carry over unchanged.
 4. A web page from a site the developer doesn't own triggers a rights question before anything is captured.
-5. `build-team/SKILL.md` stays at or under 8 KB, and the marketplace validator and tests pass.
+5. `build-team/SKILL.md` stays at or under 500 lines, and the marketplace validator and tests pass.
 
 **Delivery:** One PR with the updated skill, the four source references, docs and tests, plus this brief saved as a record.
 

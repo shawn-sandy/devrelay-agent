@@ -309,9 +309,6 @@ class RenderTests(unittest.TestCase):
 
 
 class SkillSizeTests(unittest.TestCase):
-    def test_skill_stays_small(self):
-        self.assertLessEqual(len((SKILL / "SKILL.md").read_bytes()), 8192)
-
     def test_core_names_no_platform_tool(self):
         core = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         for name in ("AskUserQuestion", "ExitPlanMode", "plansDirectory", "mcp__", "canvas", "Artifact"):

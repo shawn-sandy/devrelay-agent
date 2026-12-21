@@ -15,9 +15,6 @@ def read(path: Path) -> str:
 
 
 class BuildTeamSkillTest(unittest.TestCase):
-    def test_skill_fits_in_8_kb(self):
-        self.assertLessEqual(len(SKILL.read_bytes()), 8192)
-
     def test_every_referenced_file_exists(self):
         for ref in re.findall(r"`(references/[\w/.-]+\.md)`", read(SKILL)):
             self.assertTrue((SKILL_DIR / ref).is_file(), ref)

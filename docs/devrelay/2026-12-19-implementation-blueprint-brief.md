@@ -6,7 +6,7 @@ Approved on 2026-12-19, with revisions approved the same day.
 
 **Scope:**
 
-- A short `SKILL.md`, in line with the other DevRelay skills at about 5 to 8 KB. It covers the plan's goal, what a good plan contains, what "done" means and when to stop and ask. No numbered script, no boosters, almost no flags.
+- A short `SKILL.md`, in line with the other DevRelay skills at well under 500 lines. It covers the plan's goal, what a good plan contains, what "done" means and when to stop and ask. No numbered script, no boosters, almost no flags.
 - Reference files that load only when a plan needs them: red-green-verify, lanes for build-team, UI previews and the section catalog.
 - A platform-agnostic core with thin adapters. The core skill works the same in Claude and ChatGPT and names no platform's tools. A short adapter reference for each platform covers delivery, where plans are saved, how to ask questions and the planning snippet. Claude gets an artifact, the plans folder and `CLAUDE.md`; ChatGPT gets the HTML file or canvas, `agents/openai.yaml` and `AGENTS.md`; any other agent falls back to the `.md` file.
 - Markdown as the source of truth. The `.md` spec is the file agents read and edit and the one committed to the repo. A Node-free static HTML shell renders that same spec in the browser as a view, so there is no second copy to keep in sync.
@@ -26,7 +26,7 @@ Approved on 2026-12-19, with revisions approved the same day.
 
 **Acceptance criteria:**
 
-1. `SKILL.md` is 8 KB or less, and no reference file is read for a simple plan.
+1. `SKILL.md` is 500 lines or fewer, and no reference file is read for a simple plan.
 2. The same spec gives the same plan as a Claude artifact and opened from a local file, and nothing needs Node. Without artifacts, the skill hands over a readable `.md` plan.
 3. The progress bar matches the ticked steps and criteria in the spec, and the status reaches done only when every acceptance criterion is ticked.
 4. A spec with a step missing its Why or Verify, with no acceptance criteria, or with two lanes owning the same files is caught before handoff, and the message names the problem.

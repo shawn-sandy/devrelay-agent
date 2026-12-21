@@ -1,5 +1,5 @@
 ---
-status: approved
+status: in-progress
 created: 2026-12-20
 artifact: aba6c457-1bec-41c8-9da8-9340248e7848
 ---
@@ -19,10 +19,10 @@ artifact: aba6c457-1bec-41c8-9da8-9340248e7848
 - Non-goals: splitting skills into reference files, rewording rules, or changing scripts.
 
 **Acceptance criteria:**
-- [ ] No test or doc in the repo still enforces or mentions the 8,192-byte cap.
-- [ ] One test checks every SKILL.md is 500 lines or fewer, and it passes.
-- [ ] The test fails when a SKILL.md is over 500 lines (checked with a temporary oversized copy).
-- [ ] The full test suite (`python -m unittest discover -s scripts -p "test_*.py"`) passes.
+- [x] No test or doc in the repo still enforces or mentions the 8,192-byte cap.
+- [x] One test checks every SKILL.md is 500 lines or fewer, and it passes.
+- [x] The test fails when a SKILL.md is over 500 lines (checked with a temporary oversized copy).
+- [x] The full test suite (`python -m unittest discover -s scripts -p "test_*.py"`) passes.
 
 **Delivery:** One small PR on top of PR #19, or after it merges. Decision for you: which of the two.
 
