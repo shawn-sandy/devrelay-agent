@@ -64,6 +64,8 @@ Stay inside the task and ask only about what this build needs. Anything it depen
 
 Present it for approval before writing any code. After approval the spec is frozen, and changes go back through the developer.
 
+**Limited capabilities.** Use workers only when available and authorized. Otherwise follow the dependency order sequentially under the same approved spec. Keep one owner per file, including shared files. For example, assign Form.tsx and Results.tsx to separate parts and App.tsx to the coordinator. If a worker becomes unavailable, reconcile its last confirmed changes before continuing its part. With no writable workspace, return ordered handoff notes per owner with paths, dependencies and unrun checks. Do not claim delegation, integration or completion without evidence.
+
 **Write the shared code.** After approval, one worker writes everything the parts share: the data and interface types, one tested function per derived figure, and the shell (a page with a named slot per part, or the modules and wiring the parts plug into). Save each part's reference excerpt at the path the spec records. See `references/handoff.md` for the handoff note and the token rules.
 
 **Build the parts.** Give each part only the spec, its own excerpt, and the components it names. In parallel, each worker writes only its own files on an isolated branch if supported; only the coordinator ticks a blueprint. In sequence, build the parts one at a time from the same spec.

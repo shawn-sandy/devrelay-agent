@@ -63,6 +63,12 @@ The markdown spec is the only source of truth. The HTML view is generated from i
 
 Whoever builds from the blueprint (Build Team, Build Task or a person) owns the ticking; the blueprint never ticks a box without the evidence its `Verify:` names.
 
+## Conversation-only handoff
+
+When files or views are unavailable, present the complete editable Markdown in one fenced block, including front matter and checkboxes. Give the intended record path separately using the rules below. State which saves, checks or views were unavailable. Never invent a link. Use the normal record and view workflow wherever supported.
+
+A decline stops work. On revision or restart, present a fresh `status: draft` and ask again. Only explicit approval of that revision permits exporting `status: approved`. Keep the approval text consistent with the status. Preserve scope, constraints and acceptance criteria verbatim across handoffs, including keyboard focus requirements. Approval of a brief does not approve a new blueprint. Export alone never completes a check or authorizes implementation.
+
 ## Record
 
 Save the approved blueprint as one markdown file, using the same location rule as the other DevRelay agent skills:

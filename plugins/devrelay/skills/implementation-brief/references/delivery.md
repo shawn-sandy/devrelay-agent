@@ -2,6 +2,8 @@
 
 The view is a convenience for reviewing and approving; the markdown brief is the record. Never edit the HTML by hand and never publish HTML that was not regenerated from the current markdown. The view is shown to the author for approval, so rendering and publishing it does not change the approval gate: nothing is built, committed or pushed before approval.
 
+If neither files nor artifacts can be delivered, use the conversation-only handoff in SKILL.md. Resume rendering from the current Markdown when a view is available.
+
 ## Render
 
 - With Python 3, from this skill's folder: `python3 scripts/brief.py check <brief.md>` then `python3 scripts/brief.py render <brief.md> -o <name>.html`. Fix every error in the markdown first.

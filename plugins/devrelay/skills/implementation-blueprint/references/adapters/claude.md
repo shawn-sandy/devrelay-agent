@@ -15,6 +15,8 @@ Claude Code's plan mode is read-only. If you are in it, draft the blueprint in t
 
 ## Showing the view
 
+If neither files nor artifacts can be delivered, follow the conversation-only handoff in SKILL.md and skip these view steps.
+
 1. Render the view: `python3 scripts/blueprint.py render <spec> -o <name>.html`. Without Python, copy `assets/blueprint.html` and replace the `__BLUEPRINT_SPEC__` placeholder with the spec text, adding one backslash after any `<` that is followed by `/script` or `!--` (so `</script` becomes `<\/script` and `<!--` becomes `<\!--`), including where backslashes are already there.
 2. Where an artifact tool is available, publish the rendered HTML as an artifact so the developer gets a link, then record its slug in the spec's front matter as `artifact: <slug>`, put the line `**View:** [published page](<url>)` under the `# Blueprint:` title (use the URL the artifact tool returns; it cannot be built from the slug), render again and update the same artifact, and only then record `published: <fingerprint>`, from `python3 scripts/blueprint.py fingerprint <spec>`. Publishing is not finished until both keys and the link are saved. Update that same artifact after each progress update instead of creating a new one, as `references/sync.md` describes. Read the live version from the artifact tool before each update; do not store it.
 3. Without artifacts, hand over the HTML file and the `.md` file. In Claude Code, the developer can open the HTML file locally in a browser.

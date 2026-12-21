@@ -13,6 +13,8 @@ Test the behavior the user requested, not just the code that describes it. Use t
 - Choose the smallest representative test run: typically a happy path, a negative or edge case, and a regression or protection case. For writes, include preview/confirmation or cancellation when supported, wrong-target and stale-state protection, and persistence readback. For multi-item actions, include selective execution, duplicate/retry behavior, and partial failure handling when relevant.
 - Use a disposable workspace, fixture, test account, branch, isolated plugin install, or clearly scoped test records. Do not change production data, settings, or live customer accounts just to test. Obtain approval when a necessary test would exceed the authorized scope or create an irreversible side effect. Use read-only checks otherwise.
 
+**Source alone.** Mark keyboard behavior and visible focus unverified until observed on a running fixture. Describe the Tab sequence and expected focus indicator for the tester. In read-only scope, use an existing authorized fixture without writes. Skip setup, mutation and cleanup that would change state. If no fixture is available, report the blocked live check and continue independent inspection.
+
 ## Run the checks
 
 1. Run relevant automated tests, static validation, and lint when available. Count actual results; separate skipped checks and failures. These checks do not establish live behavior.
