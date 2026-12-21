@@ -35,6 +35,8 @@ Use your judgment about everything below except that questions and approval come
 
 **Hear the request.** Requests are often spoken or typed in natural language, with filler, restarts, and mid-sentence corrections. Pull out the actual task: drop the filler, and when the developer corrects themselves, the last version wins. Do not ask them to rephrase; work from what they meant.
 
+**Without repository access.** Ask for the exact source and relative path if missing. Never guess context. Use supplied files for discovery and mark unknown conventions and baseline checks explicitly. Follow the same questions and spec approval below. After approval, if writes are unavailable, return a proposed unified diff with `a/` and `b/` paths and lines matching the supplied source. Include `git apply --check change.patch` for the receiving workspace. List unrun checks and tests with reasons. Distinguish a patch checked on a copy from a change applied in the repository. Leave the task incomplete until applied and verified.
+
 **Take stock.** Read the code the task touches. Find the repository's conventions in the same pass: agent instruction files (for example AGENTS.md or CLAUDE.md), contributing documents, lint and format configuration, the component library and design tokens, type strictness, and test patterns. Note the real commands for building, type checking, linting, and testing, and run them once before building to see where the repository already stands. A check that already fails is recorded as the baseline, so the spec promises only "no new failures" for it, never a pass the repository cannot reach.
 
 Ask what a senior engineer would cover that the request does not say, such as accessibility, loading, empty and error states, or edge cases, and treat these as quality requirements on the task itself. Go deeper, not bigger: add no new features or deliverables.
@@ -73,3 +75,20 @@ Name the file `YYYY-MM-DD-<task-slug>-task.md`; never overwrite an existing reco
 ## Report
 
 Summarize what was built, the conventions followed, check results, the follow-ups, where the record was saved, anything still failing or unverified, and the decision the developer needs to make next (for example, whether to commit or open a pull request).
+
+## Example patch handoff
+
+For an approved non-submit button change, only if the supplied file matches:
+
+```diff
+diff --git a/Button.tsx b/Button.tsx
+--- a/Button.tsx
++++ b/Button.tsx
+@@ -1,3 +1,3 @@
+ export function Button() {
+-  return <button>Save</button>
++  return <button type="button">Save</button>
+ }
+```
+
+Save as `change.patch` and run `git apply --check change.patch` from the project root. If only source was available, report form submission, keyboard focus and project tests as unrun.

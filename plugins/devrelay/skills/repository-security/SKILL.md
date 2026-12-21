@@ -11,6 +11,8 @@ Resolve the exact GitHub owner/repository from the request and verified remote o
 
 Prefer a connected GitHub tool if it supports the required read operation; otherwise use authenticated GitHub CLI in the available shell. On Claude Code, use the shell and GitHub CLI if available. On ChatGPT, discover the GitHub connector first, then use the script only if a shell with authenticated GitHub CLI is available. Do not assume tools, CLI credentials or administrator permissions are shared between platforms. Never bypass a denied operation. If a capability is missing, mark it unverified and continue independent read-only checks.
 
+With source alone, mark branch protection unverified. Workflow files cannot establish enforcement. Request an authorized settings read for the exact repository and branch, including applicable rulesets. Report only what that evidence covers. Keep this review read-only with zero writes, including test pushes.
+
 ## 2. Read-only audit
 
 Run the bundled Python 3 helper, relative to this skill folder, when a trusted shell and GitHub CLI are available:
