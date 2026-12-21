@@ -8,6 +8,32 @@ import unittest
 from validate_marketplace import ROOT, validate
 
 
+MAX_SKILL_LINES = 500  # Anthropic's skill guidance: keep SKILL.md under 500 lines
+
+
+def oversized_skills(skills_dir, limit=MAX_SKILL_LINES):
+    """Return (name, line count) for each SKILL.md with more than `limit` lines."""
+    counts = [(f.parent.name, len(f.read_text(encoding="utf-8").splitlines())) for f in sorted(skills_dir.glob("*/SKILL.md"))]
+    return [(name, n) for name, n in counts if n > limit]
+
+
+class SkillLineCapTests(unittest.TestCase):
+    skills_dir = ROOT / "plugins/devrelay/skills"
+
+    def test_every_skill_is_within_the_line_cap(self):
+        self.assertEqual(len(list(self.skills_dir.glob("*/SKILL.md"))), 6)
+        self.assertEqual(oversized_skills(self.skills_dir), [])
+
+    def test_an_oversized_skill_is_caught(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp) / "big"
+            skill.mkdir()
+            (skill / "SKILL.md").write_text("line\n" * (MAX_SKILL_LINES + 1), encoding="utf-8")
+            (Path(tmp) / "ok").mkdir()
+            (Path(tmp) / "ok/SKILL.md").write_text("line\n" * MAX_SKILL_LINES, encoding="utf-8")
+            self.assertEqual(oversized_skills(Path(tmp)), [("big", MAX_SKILL_LINES + 1)])
+
+
 class MarketplaceTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
