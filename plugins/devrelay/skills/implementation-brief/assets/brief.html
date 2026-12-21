@@ -46,7 +46,7 @@ pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid v
 .chip { background: var(--chip); border-radius: 999px; padding: .1rem .65rem; font-size: .85rem; }
 .chip.status-done { color: var(--ok); font-weight: 600; }
 .chip.status-in-progress { color: var(--accent); font-weight: 600; }
-.progress { display: flex; align-items: center; gap: .75rem; font-size: .9rem; color: var(--muted); }
+.progress { display: flex; align-items: center; gap: .75rem; font-size: .9rem; color: var(--muted); margin: 0 0 .75rem; }
 .bar { flex: 1; height: .55rem; background: var(--chip); border-radius: 999px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--accent); }
 .bar.complete span { background: var(--ok); }
@@ -87,12 +87,12 @@ textarea { width: 100%; min-height: 12rem; font: .9rem ui-monospace, monospace; 
 <body>
 <script type="text/markdown" id="blueprint-spec">__BLUEPRINT_SPEC__</script>
 <header class="top" id="top" hidden><div class="inner">
-  <h1 id="title"></h1>
-  <ul class="chips" id="chips"></ul>
   <div class="progress" role="group" aria-label="Progress">
     <div class="bar" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
     <span id="progress-label"></span>
   </div>
+  <h1 id="title"></h1>
+  <ul class="chips" id="chips"></ul>
 </div></header>
 <main id="main">
   <section class="open-panel" id="open-panel" hidden aria-labelledby="open-title">

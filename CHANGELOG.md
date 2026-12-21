@@ -2,10 +2,11 @@
 
 Notable DevRelay marketplace changes are recorded here. Published source archives and tags are available on [GitHub Releases](https://github.com/shawn-sandy/devrelay-agent/releases).
 
-## [Unreleased]
+## [0.5.1] — 2026-12-21
 
 ### Changed
 
+- The brief and blueprint views show the progress bar first, above the title, at the top of the page.
 - Build Task and Build Team hand a wrong-sized job to each other instead of stopping at a suggestion. The skill says why in one line, passes on the request and what taking stock found, and the receiving skill still asks its questions and gets its spec approved before any code. A handed-over job is never handed back, so a borderline job is built by the second skill.
 - Published briefs and blueprints link both ways. The markdown gets a `**View:** [published page](<url>)` line under the title, using the URL the artifact tool returns, and the page is republished once so its embedded markdown includes the line (for blueprints, before `published:` is recorded). The brief and blueprint views name the markdown file's repository path in their footer when render knows it.
 
