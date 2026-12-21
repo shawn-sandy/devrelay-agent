@@ -27,8 +27,8 @@ created: 2026-12-20
 - [ ] New tests in `scripts/test_build_team.py` fail before the change and pass after: the three tier names appear in `handoff.md`; `SKILL.md` names no model (`haiku`, `sonnet`, `opus`, `fable`); the old "lighter, cheaper worker" rule is gone.
 - [ ] The full suite passes (`python -m unittest discover -s scripts -p "test_*.py"` and `python scripts/validate_marketplace.py`), including the portability test and the 500-line cap.
 - [ ] Live check, on the changed skill rather than the installed copy: start Claude Code from the DevRelay checkout that holds the change with `claude --plugin-dir plugins/devrelay`, and first confirm the loaded Build Team skill is the changed one by finding the new tier wording (the three tier names and the `Tier:` line) in the skill text it loaded. Then one Build Team run on a small blueprint with one mechanical lane (it only counts files and runs a named check and reports the output) and one code lane shows the tiers in the spec (`light` and `standard`), requests different models for them, and the report lists each subagent's tier and requested model.
-- [ ] `CHANGELOG.md` gets an entry under `[Unreleased]`; no version bump in this change.
+- [ ] The plugin version goes from 0.5.0 to 0.6.0 in `plugins/devrelay/.claude-plugin/plugin.json` and the README's version line, and `CHANGELOG.md` gets a `[0.6.0]` section for this change.
 
-**Delivery:** Working changes to `plugins/devrelay/skills/build-team/SKILL.md`, `plugins/devrelay/skills/build-team/references/handoff.md`, `scripts/test_build_team.py` and `CHANGELOG.md`, with test output and the live-run notes, in one PR when asked.
+**Delivery:** Working changes to `plugins/devrelay/skills/build-team/SKILL.md`, `plugins/devrelay/skills/build-team/references/handoff.md`, `scripts/test_build_team.py`, `CHANGELOG.md`, `plugins/devrelay/.claude-plugin/plugin.json` and `README.md`, with test output and the live-run notes, in one PR when asked.
 
 **Approval:** Awaiting approval. Approve this brief for implementation, or request changes?
