@@ -78,8 +78,8 @@ def padded(lines):
     return SAMPLE + "".join(f"Note {i}.\n" for i in range(lines - base))
 
 
-def with_scope(count):
-    items = "".join(f"- Deliverable {i}.\n" for i in range(count))
+def with_scope(count, marker="- ", extra=""):
+    items = "".join(f"{marker}Deliverable {i}.\n{extra}" for i in range(count))
     return re.sub(r"(\*\*Scope:\*\*\n).*?(?=\n\*\*Constraints)", lambda m: m[1] + items, SAMPLE, flags=re.S)
 
 
@@ -94,6 +94,10 @@ SIZE_CASES = {
     "lines-over-limit": (padded(201), True),
     "scope-at-limit": (with_scope(5), False),
     "scope-over-limit": (with_scope(6), True),
+    "scope-plus-markers": (with_scope(6, "+ "), True),
+    "scope-indented": (with_scope(6, "  - "), True),
+    "scope-nested-not-counted": (with_scope(5, "- ", "  - Sub-point.\n"), False),
+    "scope-fenced-example": (with_scope(1) .replace("- Deliverable 0.\n", "- Deliverable 0.\n```\n" + "- example\n" * 6 + "```\n"), False),
     "criteria-at-limit": (with_criteria(6), False),
     "criteria-over-limit": (with_criteria(7), True),
     "sample": (SAMPLE, False),

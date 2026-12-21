@@ -36,7 +36,7 @@ MAX_CRITERIA = 6
 
 STATUSES = ("draft", "approved", "in-progress", "done")
 TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
-ITEM_RE = re.compile(r"^(?:[-*]|\d+[.)])\s+\S")
+ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+\S")
 LABEL_RE = re.compile(r"^\*\*(Goal and Scope|Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$", re.I)
 
 
@@ -48,6 +48,21 @@ def _body(text):
             if lines[index].strip() == "---":
                 return lines[index + 1:]
     return lines
+
+
+def count_items(scope):
+    """Top-level list items in a section: the shallowest indent wins, so nested points and fenced examples are not counted."""
+    indents = []
+    fence = None
+    for line in scope.split("\n"):
+        stripped = line.strip()
+        if fence is None and stripped.startswith("```"):
+            fence = stripped[: len(stripped) - len(stripped.lstrip("`"))]
+        elif fence is not None and stripped.startswith(fence) and stripped.strip("`") == "":
+            fence = None
+        elif fence is None and ITEM_RE.match(line.lstrip()):
+            indents.append(len(line) - len(line.lstrip()))
+    return indents.count(min(indents)) if indents else 0
 
 
 def parse(text):
@@ -79,7 +94,7 @@ def parse(text):
     scope = sections.get("scope", sections.get("goal and scope", ""))
     return {"meta": blueprint.parse(text)["meta"], "title": title, "sections": sections,
             "lines": len(text.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n").split("\n")),
-            "scope_items": sum(1 for line in scope.split("\n") if ITEM_RE.match(line)),
+            "scope_items": count_items(scope),
             "criteria": blueprint._parse_checks(raw.get("acceptance criteria", []))}
 
 

@@ -10,11 +10,25 @@
 const BriefCore = (() => {
   // The size rule: a brief past any of these is flagged and a blueprint is offered. Keep in step with scripts/brief.py.
   const MAX_LINES = 200, MAX_SCOPE_ITEMS = 5, MAX_CRITERIA = 6;
-  const ITEM_RE = /^(?:[-*]|\d+[.)])\s+\S/;
+  const ITEM_RE = /^(?:[-*+]|\d+[.)])\s+\S/;
   const STATUSES = ['draft', 'approved', 'in-progress', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
   const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
   const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
+
+  /** Top-level list items in a section: the shallowest indent wins, so nested points and fenced examples are not counted. @param {string} scope */
+  function countItems(scope) {
+    /** @type {number[]} */ const indents = [];
+    /** @type {string|null} */ let fence = null;
+    for (const line of scope.split('\n')) {
+      const s = line.trim();
+      if (fence === null && s.startsWith('```')) fence = s.slice(0, s.length - s.replace(/^`+/, '').length);
+      else if (fence !== null && s.startsWith(fence) && s.replace(/`/g, '') === '') fence = null;
+      else if (fence === null && ITEM_RE.test(line.trimStart())) indents.push(line.length - line.trimStart().length);
+    }
+    const top = Math.min(...indents);
+    return indents.filter((n) => n === top).length;
+  }
 
   /** @param {string} input @returns {Brief} */
   function parse(input) {
@@ -51,7 +65,7 @@ const BriefCore = (() => {
     }
     const scope = sections['scope'] !== undefined ? sections['scope'] : (sections['goal and scope'] || '');
     const total = input.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n').length;
-    return { meta, title, sections, lines: total, scopeItems: scope.split('\n').filter((l) => ITEM_RE.test(l)).length, criteria };
+    return { meta, title, sections, lines: total, scopeItems: countItems(scope), criteria };
   }
 
   /** @param {Brief} brief */
