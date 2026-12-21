@@ -669,5 +669,7 @@ class BuildPromptTests(unittest.TestCase):
 
     def test_view_shows_and_copies_the_prompt(self):
         self.assertIn('id="copy-prompt"', SHELL)
-        self.assertIn("navigator.clipboard.writeText(prompt)", SHELL)
+        self.assertIn("copyOn('copy-prompt', prompt)", SHELL)
+        # Framed viewers block the Clipboard API, so the view must fall back to execCommand.
+        self.assertIn("document.execCommand('copy')", SHELL)
         self.assertIn("'__BLUEPRINT' + '_PATH__'", SHELL)
