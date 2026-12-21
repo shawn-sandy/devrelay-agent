@@ -791,12 +791,25 @@ if (typeof document !== 'undefined') (() => {
       (known ? `<p class="hint">This page is a view of <code>${esc(known)}</code> in the repository. Edit that file, not this page.</p>`
         : '<p class="hint">This page is a view of the markdown brief. Edit the <code>.md</code> file, not this page.</p>');
     byId('content').innerHTML = html;
-    byId('copy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(text); byId('copy').textContent = 'Copied'; } catch { byId('copy').textContent = 'Copy failed'; }
+    /** Framed viewers (artifact pages, browser panes) block the Clipboard API by permissions policy; fall back to execCommand.
+     * @param {string} id @param {string} value */
+    const copyOn = (id, value) => byId(id).addEventListener('click', async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(value); ok = true; } catch {
+        const area = document.createElement('textarea');
+        area.value = value;
+        area.setAttribute('readonly', '');
+        area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(area);
+        area.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        area.remove();
+        byId(id).focus();
+      }
+      byId(id).textContent = ok ? 'Copied' : 'Copy failed';
     });
-    if (prompt !== null) byId('copy-prompt').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(prompt); byId('copy-prompt').textContent = 'Copied'; } catch { byId('copy-prompt').textContent = 'Copy failed'; }
-    });
+    copyOn('copy', text);
+    if (prompt !== null) copyOn('copy-prompt', prompt);
     if (!framed) byId('download').addEventListener('click', () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));

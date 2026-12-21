@@ -2,6 +2,12 @@
 
 Notable DevRelay marketplace changes are recorded here. Published source archives and tags are available on [GitHub Releases](https://github.com/shawn-sandy/devrelay-agent/releases).
 
+## [0.5.2] — 2026-12-21
+
+### Fixed
+
+- The brief and blueprint views' Copy markdown and Copy build prompt buttons work inside framed viewers such as published artifact pages and the browser pane. The browser blocks the Clipboard API there by permissions policy, so the view falls back to copying through a hidden text field.
+
 ## [0.5.1] — 2026-12-21
 
 ### Changed
