@@ -11,6 +11,8 @@ Plan a large build so that someone else (a developer, another agent, or you in a
 
 Use this for work too big for one pass: several parts, more than one pull request, a migration, or a build that Build Team will run in parallel. A small or medium change with a clear outcome is cheaper as an Implementation Brief, and a one-off task goes to Build Task; if taking stock shows the job is that small, say so and suggest the smaller skill.
 
+**From a brief:** keep every item; see `references/spec-format.md`.
+
 ## Goal and why
 
 Large plans fail when "done" is vague, when steps can't be checked, when parallel workers collide on the same files, or when the plan and its record drift apart. A blueprint fixes those four things: falsifiable acceptance criteria, a Why and a Verify on every step, lanes that own disjoint files, and one markdown file that is both the plan and the record of progress.

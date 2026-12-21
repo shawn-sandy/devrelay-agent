@@ -91,3 +91,11 @@ Warnings, worth fixing:
 - `status: done` with unticked steps, or `status: draft` with ticked steps.
 - Lanes that each wait for the one before, so nothing runs in parallel.
 - A preview that seems to name an outside address or navigate (a best-effort check of common patterns).
+
+## From a brief
+
+Implementation-brief offers a blueprint when a draft is over 200 lines, has more than 5 scope items, or more than 6 acceptance criteria, and the developer accepts. Treat that brief as the answer to "ask once":
+
+- Its goal becomes the objective.
+- Every scope item and acceptance criterion carries over word for word. Add steps and criteria if the plan needs them; never remove or reword one away.
+- Its constraints and delivery go into Context. Ask only what the brief leaves open.
