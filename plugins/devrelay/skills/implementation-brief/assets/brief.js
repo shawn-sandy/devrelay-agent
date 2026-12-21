@@ -4,10 +4,13 @@
 // BriefCore must not touch the DOM: scripts/test_brief.py runs it on its own and compares it with scripts/brief.py.
 
 /** @typedef {{done: boolean, text: string}} Check */
-/** @typedef {{meta: Record<string, string>, title: string, sections: Record<string, string>, criteria: Check[]}} Brief */
+/** @typedef {{meta: Record<string, string>, title: string, sections: Record<string, string>, lines: number, scopeItems: number, criteria: Check[]}} Brief */
 /** @typedef {{level: 'error'|'warning', code: string, message: string}} Issue */
 
 const BriefCore = (() => {
+  // The size rule: a brief past any of these is flagged and a blueprint is offered. Keep in step with scripts/brief.py.
+  const MAX_LINES = 200, MAX_SCOPE_ITEMS = 5, MAX_CRITERIA = 6;
+  const ITEM_RE = /^(?:[-*]|\d+[.)])\s+\S/;
   const STATUSES = ['draft', 'approved', 'in-progress', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
   const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
@@ -46,7 +49,9 @@ const BriefCore = (() => {
       const m = CHECK_RE.exec(line.trim());
       if (m) criteria.push({ done: (m[1] || ' ').toLowerCase() === 'x', text: m[2].trim() });
     }
-    return { meta, title, sections, criteria };
+    const scope = sections['scope'] !== undefined ? sections['scope'] : (sections['goal and scope'] || '');
+    const total = input.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n').length;
+    return { meta, title, sections, lines: total, scopeItems: scope.split('\n').filter((l) => ITEM_RE.test(l)).length, criteria };
   }
 
   /** @param {Brief} brief */
@@ -65,6 +70,9 @@ const BriefCore = (() => {
     const open = brief.criteria.filter((c) => !c.done).length;
     if (status === 'done' && open) issues.push({ level: 'error', code: 'done-open', message: `status is done but ${open} acceptance criteria are not ticked` });
     if (status === 'draft' && brief.criteria.some((c) => c.done)) issues.push({ level: 'warning', code: 'draft-ticked', message: 'status is draft but some criteria are ticked; set in-progress' });
+    const over = [[brief.lines, 'lines', MAX_LINES], [brief.scopeItems, 'scope items', MAX_SCOPE_ITEMS], [brief.criteria.length, 'acceptance criteria', MAX_CRITERIA]]
+      .filter(([n, , cap]) => n > cap).map(([n, what, cap]) => `${n} ${what} (limit ${cap})`);
+    if (over.length) issues.push({ level: 'warning', code: 'oversized', message: `brief is too big for one screen: ${over.join(', ')}; offer an implementation blueprint instead` });
     return issues;
   }
 

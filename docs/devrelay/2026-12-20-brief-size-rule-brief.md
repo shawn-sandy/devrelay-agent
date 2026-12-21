@@ -1,5 +1,5 @@
 ---
-status: approved
+status: in-progress
 created: 2026-12-20
 artifact: 800f2c44-1569-433d-930d-cbd4b0a15fb5
 ---
@@ -26,7 +26,7 @@ artifact: 800f2c44-1569-433d-930d-cbd4b0a15fb5
 - [ ] A brief at or under the limit is shown as before, with no flag.
 - [ ] Declining the offer keeps the brief and continues to approval.
 - [ ] Accepting carries the goal, scope and criteria into a blueprint draft with none lost.
-- [ ] `check` warns on an oversized brief and the full test suite passes.
+- [x] `check` warns on an oversized brief and the full test suite passes.
 
 **Delivery:** Same PR as the line-cap and handoff changes.
 

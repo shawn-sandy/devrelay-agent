@@ -29,8 +29,14 @@ _spec = importlib.util.spec_from_file_location("blueprint", _path)
 blueprint = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(blueprint)
 
+# The size rule: a brief past any of these is flagged and a blueprint is offered. Change them here and in assets/brief.js.
+MAX_LINES = 200
+MAX_SCOPE_ITEMS = 5
+MAX_CRITERIA = 6
+
 STATUSES = ("draft", "approved", "in-progress", "done")
 TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
+ITEM_RE = re.compile(r"^(?:[-*]|\d+[.)])\s+\S")
 LABEL_RE = re.compile(r"^\*\*(Goal and Scope|Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$", re.I)
 
 
@@ -70,7 +76,10 @@ def parse(text):
         if current is not None:
             raw[current].append(line)
     sections = {key: "\n".join(lines).strip("\n") for key, lines in raw.items()}
+    scope = sections.get("scope", sections.get("goal and scope", ""))
     return {"meta": blueprint.parse(text)["meta"], "title": title, "sections": sections,
+            "lines": len(text.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n").split("\n")),
+            "scope_items": sum(1 for line in scope.split("\n") if ITEM_RE.match(line)),
             "criteria": blueprint._parse_checks(raw.get("acceptance criteria", []))}
 
 
@@ -98,6 +107,11 @@ def check(spec):
         issues.append(("error", "done-open", f"status is done but {len(open_criteria)} acceptance criteria are not ticked"))
     if status == "draft" and any(c["done"] for c in spec["criteria"]):
         issues.append(("warning", "draft-ticked", "status is draft but some criteria are ticked; set in-progress"))
+    over = [f"{n} {what} (limit {cap})" for n, what, cap in (
+        (spec["lines"], "lines", MAX_LINES), (spec["scope_items"], "scope items", MAX_SCOPE_ITEMS),
+        (len(spec["criteria"]), "acceptance criteria", MAX_CRITERIA)) if n > cap]
+    if over:
+        issues.append(("warning", "oversized", f"brief is too big for one screen: {', '.join(over)}; offer an implementation blueprint instead"))
     return issues
 
 

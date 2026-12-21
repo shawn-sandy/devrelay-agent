@@ -72,6 +72,35 @@ CASES = {
 }
 
 
+def padded(lines):
+    """SAMPLE with note lines added at the end so it is exactly this many lines long."""
+    base = SAMPLE.count("\n")
+    return SAMPLE + "".join(f"Note {i}.\n" for i in range(lines - base))
+
+
+def with_scope(count):
+    items = "".join(f"- Deliverable {i}.\n" for i in range(count))
+    return re.sub(r"(\*\*Scope:\*\*\n).*?(?=\n\*\*Constraints)", lambda m: m[1] + items, SAMPLE, flags=re.S)
+
+
+def with_criteria(count):
+    items = "".join(f"- [ ] Check {i}.\n" for i in range(count))
+    return re.sub(r"(\*\*Acceptance criteria:\*\*\n).*?(?=\n\*\*Delivery)", lambda m: m[1] + items, SAMPLE, flags=re.S)
+
+
+# name: (text, expected size warning). Warnings never count as errors, so CASES gives them an empty error list.
+SIZE_CASES = {
+    "lines-at-limit": (padded(200), False),
+    "lines-over-limit": (padded(201), True),
+    "scope-at-limit": (with_scope(5), False),
+    "scope-over-limit": (with_scope(6), True),
+    "criteria-at-limit": (with_criteria(6), False),
+    "criteria-over-limit": (with_criteria(7), True),
+    "sample": (SAMPLE, False),
+}
+CASES.update({name: (text, []) for name, (text, _) in SIZE_CASES.items()})
+
+
 def codes(issues):
     return [code for level, code, _ in issues if level == "error"]
 
@@ -81,6 +110,35 @@ class CheckTests(unittest.TestCase):
         for name, (text, expected) in CASES.items():
             with self.subTest(case=name):
                 self.assertEqual(codes(brief.check(brief.parse(text))), expected)
+
+    def test_size_limit_warns_only_when_crossed(self):
+        for name, (text, flagged) in SIZE_CASES.items():
+            with self.subTest(case=name):
+                found = [m for level, code, m in brief.check(brief.parse(text)) if (level, code) == ("warning", "oversized")]
+                self.assertEqual(bool(found), flagged)
+
+    def test_size_warning_gives_the_reason_and_the_blueprint_offer(self):
+        reasons = {"lines-over-limit": "201 lines", "scope-over-limit": "6 scope items", "criteria-over-limit": "7 acceptance criteria"}
+        for name, reason in reasons.items():
+            with self.subTest(case=name):
+                (message,) = [m for _, c, m in brief.check(brief.parse(SIZE_CASES[name][0])) if c == "oversized"]
+                self.assertIn(reason, message)
+                self.assertIn("blueprint", message)
+                self.assertNotIn("\n", message)
+
+    def test_limits_are_named_values(self):
+        self.assertEqual((brief.MAX_LINES, brief.MAX_SCOPE_ITEMS, brief.MAX_CRITERIA), (200, 5, 6))
+
+    def test_oversized_brief_still_passes_check(self):
+        with tempfile.TemporaryDirectory() as folder:
+            md = Path(folder) / "big-brief.md"
+            md.write_text(SIZE_CASES["scope-over-limit"][0], encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = brief.main(["check", str(md)])
+        self.assertEqual(code, 0)
+        self.assertIn("warning: ", err.getvalue())
+        self.assertIn("[oversized]", err.getvalue())
 
     def test_missing_section_is_named(self):
         message = {c: m for _, c, m in brief.check(brief.parse(CASES["no-goal"][0]))}["goal"]
