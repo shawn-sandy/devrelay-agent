@@ -1,9 +1,12 @@
 ---
-status: draft
+status: approved
 created: 2026-12-20
+artifact: 4e961460-3e3b-40c0-a1b4-7bea70e23e6d
 ---
 
 # Implementation brief: Build Team matches each subagent's model to its task
+
+**View:** [published page](https://claude.ai/artifact/Ahqp3EmYh3PdR8teNGkL1z)
 
 **Goal:** In a Build Team run, the lead (coordinator) picks the model for every subagent it starts to fit that subagent's task: a light task gets a light model, a standard task a standard one, and a task that needs the strongest model gets it. Today every subagent inherits the session's model, and the only guidance is the last token rule in `references/handoff.md`, which no step acts on. Choosing per subagent costs nothing extra: a subagent starts fresh with only its handoff note, so a different model re-reads nothing, unlike switching the model of a session already running.
 
@@ -31,4 +34,4 @@ created: 2026-12-20
 
 **Delivery:** Working changes to `plugins/devrelay/skills/build-team/SKILL.md`, `plugins/devrelay/skills/build-team/references/handoff.md`, `scripts/test_build_team.py`, `CHANGELOG.md`, `plugins/devrelay/.claude-plugin/plugin.json` and `README.md`, with test output and the live-run notes, in one PR when asked.
 
-**Approval:** Awaiting approval. Approve this brief for implementation, or request changes?
+**Approval:** Approved 2026-12-20.
