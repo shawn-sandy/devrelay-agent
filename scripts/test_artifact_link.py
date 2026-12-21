@@ -1,4 +1,4 @@
-"""Briefs and blueprints carry a visible link to their published artifact."""
+"""Briefs and blueprints carry a link to their published artifact and the path of their markdown file."""
 
 import importlib.util
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1] / "plugins" / "devrelay" / "skills"
 sys.path.insert(0, str(Path(__file__).parent))  # test_blueprint imports validate_marketplace
-LINE = "**View:** [published page](<url>)"
+LINE = "**View:** [published page](<url>) · **Source:** `<path>`"
 
 
 def text(*parts):
@@ -39,7 +39,7 @@ class ArtifactLinkTest(unittest.TestCase):
     def test_checkers_accept_a_link_line_under_the_title(self):
         blueprint = load("blueprint", SKILLS / "implementation-blueprint" / "scripts" / "blueprint.py")
         tests = load("test_blueprint", Path(__file__).with_name("test_blueprint.py"))
-        link = "**View:** [published page](https://claude.ai/artifact/AbC123)"
+        link = "**View:** [published page](https://claude.ai/artifact/AbC123) · **Source:** `docs/devrelay/plan.md`"
         spec = tests.VALID.replace("\n# Blueprint: Readers keep dark mode on every page\n",
                                    f"\n# Blueprint: Readers keep dark mode on every page\n\n{link}\n", 1)
         self.assertIn(link, spec)

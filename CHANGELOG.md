@@ -4,6 +4,11 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+### Changed
+
+- Build Task and Build Team hand a wrong-sized job to each other instead of stopping at a suggestion. The skill says why in one line, passes on the request and what taking stock found, and the receiving skill still asks its questions and gets its spec approved before any code. A handed-over job is never handed back, so a borderline job is built by the second skill.
+- Published briefs and blueprints carry a `**View:** [published page](<url>) · **Source:** <path>` line under the title: a link to the artifact, using the URL the artifact tool returns, and the markdown file's repository path as text (the view links only web addresses). For blueprints the line is written before `published:` so the fingerprint covers it.
+
 ## [0.5.0] — 2026-12-20
 
 ### Added

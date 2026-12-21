@@ -26,7 +26,7 @@ Workers never tick, render or update the artifact. The coordinating session does
 
 ## First publish
 
-The adapter publishes the view first, then records `artifact: <slug>` in the front matter, puts the line `**View:** [published page](<url>)` under the `# Blueprint:` title (the URL the artifact tool returns; it cannot be built from the slug), and records `published: <fingerprint>` last, so the fingerprint covers the link. Publishing is not finished until both keys are in the file: without `artifact:` no later sync or reminder can find the page. The view ignores both keys, so the first page needs no republish; the next sync embeds them.
+The adapter publishes the view first, then records `artifact: <slug>` in the front matter, puts the line `` **View:** [published page](<url>) · **Source:** `<path>` `` under the `# Blueprint:` title (the URL the artifact tool returns; it cannot be built from the slug), and records `published: <fingerprint>` last, so the fingerprint covers the link. Publishing is not finished until both keys are in the file: without `artifact:` no later sync or reminder can find the page. The view ignores both keys, so the first page needs no republish; the next sync embeds them.
 
 ## When the work is finished
 
