@@ -26,14 +26,14 @@ Workers never tick, render or update the artifact. The coordinating session does
 
 ## First publish
 
-The adapter publishes the view first, then records `artifact: <slug>` and `published: <fingerprint>` in the front matter. Publishing is not finished until both keys are in the file: without `artifact:` no later sync or reminder can find the page. The view ignores both keys, so the first page needs no republish; the next sync embeds them.
+The adapter publishes the view first, then records `artifact: <slug>` in the front matter, puts the line `**View:** [published page](<url>)` under the `# Blueprint:` title (the URL the artifact tool returns; it cannot be built from the slug), renders again and updates the same artifact so the page's markdown includes the line, and only then records `published: <fingerprint>`. Publishing is not finished until both keys are in the file: without `artifact:` no later sync or reminder can find the page. The view ignores both keys; the second update is for the link line, which is part of the markdown the page embeds.
 
 ## When the work is finished
 
 Run this once more when the work's pull request merges, or when `status` is set to `done`, even if the last step already synced: the final ticks and status often land after it.
 
 1. If the spec still uses a legacy status word (`completed`, `todo`, `in_progress`; the check warns), write the current one (`done`, `draft`, `in-progress`). Change nothing else: this step never sets a status from the ticks, so a blueprint with open steps stays `in-progress`.
-2. If the spec has no `artifact:` key, look the page up by its title (the `# Blueprint:` line) with the host's artifact list tool, among your own artifacts. One match: record its slug. None: ask the developer whether to publish one; this step never publishes a page nobody published before. More than one: ask the developer which, and record it. With no artifact tool, skip this.
+2. If the spec has no `artifact:` key, look the page up by its title (the `# Blueprint:` line) with the host's artifact list tool, among your own artifacts. One match: record its slug and add its `**View:**` link line as in First publish. None: ask the developer whether to publish one; this step never publishes a page nobody published before. More than one: ask the developer which, and record it. With no artifact tool, skip this.
 3. Run `check`, `render`, update the artifact and record the fingerprint, as in steps 3 to 5 above. With no artifact tool, regenerate the HTML file only.
 
 ## The merge reminder and its limits

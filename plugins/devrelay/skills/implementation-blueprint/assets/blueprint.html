@@ -712,7 +712,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     }
     const meta = document.querySelector('meta[name="blueprint-path"]');
     const path = meta ? meta.getAttribute('content') || '' : '';
-    const prompt = core.buildPrompt(spec, path === '__BLUEPRINT' + '_PATH__' ? '' : path);
+    const known = path === '__BLUEPRINT' + '_PATH__' ? '' : path;
+    const prompt = core.buildPrompt(spec, known);
     if (prompt !== null) {
       html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
         '<p class="hint">Paste this into your coding agent to build the blueprint. It is assembled from the spec above.</p>' +
@@ -721,7 +722,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     }
     // Copy only: the .md file already lives in the repository, and framed viewers (artifact pages) refuse file saves.
     html += '<div class="tools"><button type="button" id="copy">Copy markdown</button></div>' +
-      '<p class="hint">This page is a view of the markdown spec. Edit the <code>.md</code> file, not this page.</p>';
+      (known ? `<p class="hint">This page is a view of <code>${esc(known)}</code> in the repository. Edit that file, not this page.</p>`
+        : '<p class="hint">This page is a view of the markdown spec. Edit the <code>.md</code> file, not this page.</p>');
     byId('content').innerHTML = html;
     byId('copy').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(text); byId('copy').textContent = 'Copied'; } catch { byId('copy').textContent = 'Copy failed'; }

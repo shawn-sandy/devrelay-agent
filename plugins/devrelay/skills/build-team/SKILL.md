@@ -9,7 +9,13 @@ Split a large build into parts, build them in parallel or one at a time, and tur
 
 ## When to use
 
-Use this for builds too big for one pass: a full dashboard, a home page, a feature with several independent parts, a multi-part back-end change. If taking stock shows the job is a single component or a small fix, say so and suggest Build Task instead.
+Use this for builds too big for one pass: a full dashboard, a home page, a feature with several independent parts, a multi-part back-end change. If taking stock shows the job is a single component or a small fix, hand it to Build Task rather than stopping at a suggestion:
+
+- Say so in one line, for example: "This is one small fix, so Build Task is taking it from here."
+- Carry on with the Build Task skill, passing along the request and everything taking stock found (the source and what it asks for, conventions and where each came from, real commands, baseline check results), so it does not start over.
+- Build Task still asks its questions and gets its spec approved before any code, as it always does.
+
+A job handed over from Build Task is never handed back: if it looks borderline, build it here.
 
 ## Goal and why
 

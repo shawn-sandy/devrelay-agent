@@ -1,5 +1,5 @@
 ---
-status: approved
+status: in-progress
 created: 2026-12-20
 artifact: da76bf21-fabb-40f3-9625-2fa8b60bdbed
 ---
@@ -22,11 +22,11 @@ artifact: da76bf21-fabb-40f3-9625-2fa8b60bdbed
 - Non-goals: changing the sizing criteria or adding a third skill.
 
 **Acceptance criteria:**
-- [ ] A small request sent to build-team ends up running in build-task, with one line saying why.
-- [ ] A multi-part request sent to build-task ends up running in build-team, with one line saying why.
-- [ ] A handed-over job is not handed back, so a borderline job runs in the second skill.
-- [ ] The approval gate still comes before any build after a handoff.
-- [ ] The full test suite passes and both skills stay at or under 500 lines.
+- [x] A small request sent to build-team ends up running in build-task, with one line saying why.
+- [x] A multi-part request sent to build-task ends up running in build-team, with one line saying why.
+- [x] A handed-over job is not handed back, so a borderline job runs in the second skill.
+- [x] The approval gate still comes before any build after a handoff.
+- [x] The full test suite passes and both skills stay at or under 500 lines.
 
 **Delivery:** Same PR as the line-cap change, with an example run for each handoff direction.
 

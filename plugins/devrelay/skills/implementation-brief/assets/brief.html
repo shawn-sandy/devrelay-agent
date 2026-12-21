@@ -776,7 +776,8 @@ if (typeof document !== 'undefined') (() => {
     }
     const meta = document.querySelector('meta[name="blueprint-path"]');
     const path = meta ? meta.getAttribute('content') || '' : '';
-    const prompt = BriefCore.buildPrompt(brief, path === '__BLUEPRINT' + '_PATH__' ? '' : path);
+    const known = path === '__BLUEPRINT' + '_PATH__' ? '' : path;
+    const prompt = BriefCore.buildPrompt(brief, known);
     if (prompt !== null) {
       html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
         '<p class="hint">Paste this into your coding agent to build the brief. It is assembled from the brief above.</p>' +
@@ -787,7 +788,8 @@ if (typeof document !== 'undefined') (() => {
     const framed = window.self !== window.top;
     html += '<div class="tools"><button type="button" id="copy">Copy markdown</button>' +
       (framed ? '' : '<button type="button" id="download">Download .md</button>') + '</div>' +
-      '<p class="hint">This page is a view of the markdown brief. Edit the <code>.md</code> file, not this page.</p>';
+      (known ? `<p class="hint">This page is a view of <code>${esc(known)}</code> in the repository. Edit that file, not this page.</p>`
+        : '<p class="hint">This page is a view of the markdown brief. Edit the <code>.md</code> file, not this page.</p>');
     byId('content').innerHTML = html;
     byId('copy').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(text); byId('copy').textContent = 'Copied'; } catch { byId('copy').textContent = 'Copy failed'; }
