@@ -1,4 +1,4 @@
-"""Briefs and blueprints carry a link to their published artifact and the path of their markdown file."""
+"""Briefs and blueprints link to their published artifact, and the published view names the markdown file."""
 
 import importlib.util
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1] / "plugins" / "devrelay" / "skills"
 sys.path.insert(0, str(Path(__file__).parent))  # test_blueprint imports validate_marketplace
-LINE = "**View:** [published page](<url>) · **Source:** `<path>`"
+LINE = "**View:** [published page](<url>)"
 
 
 def text(*parts):
@@ -34,12 +34,28 @@ class ArtifactLinkTest(unittest.TestCase):
             self.assertIn("the URL the artifact tool returns", body, path[-1])
         sync = text("implementation-blueprint", "references", "sync.md")
         first_publish = sync.split("## First publish", 1)[1].split("\n## ", 1)[0]
-        self.assertLess(first_publish.index("**View:**"), first_publish.index("published: <fingerprint>"))
+        # The page is republished after the line is added, and only then is the fingerprint recorded.
+        view = first_publish.index("**View:**")
+        republish = first_publish.index("updates the same artifact")
+        self.assertLess(view, republish)
+        self.assertLess(republish, first_publish.index("published: <fingerprint>"))
+        self.assertNotIn("needs no republish", first_publish)
+
+    def test_brief_republishes_after_adding_the_link(self):
+        body = text("implementation-brief", "references", "delivery.md")
+        self.assertLess(body.index("**View:**"), body.index("republish once"))
+
+    def test_both_views_show_the_markdown_path(self):
+        shells = (text("implementation-blueprint", "assets", "blueprint.html"),
+                  text("implementation-brief", "assets", "brief.js"),
+                  text("implementation-brief", "assets", "brief.html"))
+        for shell in shells:
+            self.assertIn("This page is a view of <code>${esc(known)}</code>", shell)
 
     def test_checkers_accept_a_link_line_under_the_title(self):
         blueprint = load("blueprint", SKILLS / "implementation-blueprint" / "scripts" / "blueprint.py")
         tests = load("test_blueprint", Path(__file__).with_name("test_blueprint.py"))
-        link = "**View:** [published page](https://claude.ai/artifact/AbC123) · **Source:** `docs/devrelay/plan.md`"
+        link = "**View:** [published page](https://claude.ai/artifact/AbC123)"
         spec = tests.VALID.replace("\n# Blueprint: Readers keep dark mode on every page\n",
                                    f"\n# Blueprint: Readers keep dark mode on every page\n\n{link}\n", 1)
         self.assertIn(link, spec)
