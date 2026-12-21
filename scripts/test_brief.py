@@ -299,6 +299,15 @@ class BuildPromptTests(unittest.TestCase):
             self.assertIn('name="blueprint-path" content="docs/x-brief.md"', inside.with_suffix(".html").read_text(encoding="utf-8"))
             self.assertIn('name="blueprint-path" content="__BLUEPRINT_PATH__"', outside.with_suffix(".html").read_text(encoding="utf-8"))
 
+    def test_prose_measure_cap_leaves_cards_full_width(self):
+        # Step cards are <li class="card step">; capping every li squeezed them narrower than the other sections.
+        for name, shell in (("brief", SHELL), ("blueprint", brief.blueprint.SHELL.read_text(encoding="utf-8"))):
+            with self.subTest(view=name):
+                rules = re.findall(r"([^{}]+)\{[^}]*max-width:\s*\d+ch", shell)
+                self.assertTrue(rules, "no ch-based measure cap found")
+                for selector in rules:
+                    self.assertIn(":not(.card)", selector, selector.strip())
+
     def test_views_offer_a_dark_mode_toggle_that_survives_sandboxed_frames(self):
         for name, shell in (("brief", SHELL), ("blueprint", brief.blueprint.SHELL.read_text(encoding="utf-8"))):
             with self.subTest(view=name):

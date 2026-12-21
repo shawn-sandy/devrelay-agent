@@ -36,7 +36,7 @@ h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .5rem; text-wrap: balance
 h2 { font-size: 1.15rem; margin: 2rem 0 .6rem; padding-top: .25rem; border-top: 1px solid var(--line); text-wrap: balance; }
 h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
 p { margin: .5rem 0; }
-#content p, #content li { max-width: 58ch; }
+#content :is(p, li):not(.card) { max-width: 58ch; }
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 a { color: var(--accent); text-underline-offset: .15em; }
 code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code);
@@ -765,6 +765,7 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
         area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
         document.body.appendChild(area);
         area.select();
+        area.setSelectionRange(0, value.length); // iOS Safari ignores select() on a readonly field
         try { ok = document.execCommand('copy'); } catch { ok = false; }
         area.remove();
         byId(id).focus();
