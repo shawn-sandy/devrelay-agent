@@ -54,9 +54,9 @@ Use your judgment about the order and depth of everything below, except that que
 The markdown spec is the only source of truth. The HTML view is generated from it and never edited by hand.
 
 - `status:` in the front matter moves `draft` → `approved` → `in-progress` → `done`. Older words (`completed`, `todo`) are read but warned about; write these four.
-- When building starts, set `status: in-progress` before the first step lands, then keep it there until every acceptance criterion is ticked.
-- As work lands, tick steps (`1. [x] …`) and criteria (`- [x] …`) in the markdown, each only after the evidence its `Verify:` names. The view computes the progress bar from those ticks.
-- A blueprint is `done` only when every acceptance criterion is ticked; the check fails otherwise. Set `status: done` as soon as the last criterion is ticked.
+- When building starts, set `status: in-progress` before the first step lands.
+- As work lands, tick steps (`1. [x] …`) and criteria (`- [x] …`) in the markdown. The view computes the progress bar from those ticks.
+- A blueprint is `done` only when every acceptance criterion is ticked; the check fails otherwise. Then set `status: done`.
 - After editing the spec, regenerate the view (`python3 scripts/blueprint.py render <spec>`, or embed the spec in `assets/blueprint.html` as the adapter describes). A spec with `artifact: <slug>` also has its published copy updated, including once more when the work merges; see `references/sync.md`.
 
 Whoever builds from the blueprint (Build Team, Build Task or a person) owns the ticking; the blueprint never ticks a box without the evidence its `Verify:` names.
