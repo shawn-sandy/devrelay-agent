@@ -11,7 +11,7 @@ The view is a convenience for reviewing and approving; the markdown brief is the
 
 ## By host
 
-**Claude (Claude Code, the Claude app, Claude Desktop).** When the brief is first shown for approval, render the draft to a scratch folder outside the project and publish it as an artifact; keep the artifact's slug. After each revision and each status change, render again and republish to that same artifact (read its current version first); never create a second one. When saving the record, add `artifact: <slug>` to the front matter so a later status change, even in a new session, updates the same artifact. Without an artifact tool, hand over the HTML file as below.
+**Claude (Claude Code, the Claude app, Claude Desktop).** When the brief is first shown for approval, render the draft to a scratch folder outside the project and publish it as an artifact; keep the artifact's slug. After each revision and each status change, render again and republish to that same artifact (read its current version first); never create a second one. When saving the record, add `artifact: <slug>` to the front matter so a later status change, even in a new session, updates the same artifact, and put the line `**View:** [published page](<url>)` under the `# ` title so readers can open the view. Use the URL the artifact tool returns; it cannot be built from the slug. Without an artifact tool, hand over the HTML file as below.
 
 **ChatGPT, Codex.** Hand over the HTML file with the markdown. Before approval, the draft markdown is in the conversation and the HTML is a downloadable file; after approval, put the HTML next to the saved markdown record. Regenerate it after each revision and status change.
 

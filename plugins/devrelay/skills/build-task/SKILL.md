@@ -9,7 +9,13 @@ Build one small task (a component, a fix, a small feature) in a single pass and 
 
 ## When to use
 
-Use this for one-off work that one agent can do well in one pass. If taking stock shows the job has several independent parts, needs a prototype split into regions, or would benefit from parallel workers, say so and suggest Build Team instead.
+Use this for one-off work that one agent can do well in one pass. If taking stock shows the job has several independent parts, needs a prototype split into regions, or would benefit from parallel workers, hand it to Build Team rather than stopping at a suggestion:
+
+- Say so in one line, for example: "This has three independent parts, so Build Team is taking it from here."
+- Carry on with the Build Team skill, passing along the request as heard and everything taking stock found (files read, conventions and where each came from, real commands, baseline check results), so it does not start over.
+- Build Team still asks its question round and gets its spec approved before any code, as it always does.
+
+A job handed over from Build Team is never handed back: if it looks borderline, build it here.
 
 ## Goal and why
 
