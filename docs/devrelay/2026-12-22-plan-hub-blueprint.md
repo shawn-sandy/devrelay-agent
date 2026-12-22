@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-22
 repo: shawn-sandy/devrelay-agent
 artifact: 08aff34f-1d74-4168-a00f-a7267f22e024
-published: ffe04f52bd5e
+published: b8bfc9cfc7b2
 ---
 
 # Blueprint: One hub for every plan, brief and blueprint you own
@@ -75,7 +75,7 @@ Checked on 2026-12-22 by reading the tools and this repository. Nothing was trie
 
 Risks:
 
-- **Token cost.** Reading hundreds of pages would be slow and expensive. Refresh reads only pages whose version changed, and the script reads them from disk.
+- **Token cost.** Reading hundreds of pages would be slow and expensive. Refresh reads only pages whose version changed, and the script reads them from disk. Saved records are checked on every refresh, because a record can change while its page does not.
 - **Lost corrections.** Refresh and the developer both write to the hub. They write to separate documents, so refresh cannot overwrite a correction.
 - **A half-finished refresh.** An item is removed only after the whole list was read.
 - **Overlapping work.** Open pull requests [29](https://github.com/shawn-sandy/devrelay-agent/pull/29), [36](https://github.com/shawn-sandy/devrelay-agent/pull/36) and [37](https://github.com/shawn-sandy/devrelay-agent/pull/37) change the brief and blueprint skills, and 36 and 37 both claim version 0.6.1. Settle those before step 10 and update the branch from main.
@@ -127,7 +127,7 @@ Risks:
 ### Lane: collector (owns: plugins/devrelay/skills/plan-hub/SKILL.md, plugins/devrelay/skills/plan-hub/agents/**, plugins/devrelay/skills/plan-hub/references/refresh.md, plugins/devrelay/skills/plan-hub/scripts/**, scripts/test_hub.py, plugins/devrelay/skills/implementation-brief/references/delivery.md, plugins/devrelay/skills/implementation-blueprint/references/adapters/claude.md; after: test-first)
 
 7. Write `hub.py` to turn saved pages and records into items: kind, project, status, ticked criteria, follow-up notes, record link and pull request link, with the record winning over the page. Reuse the parsers in `brief.py` and `blueprint.py`. Why: moves "each status word lands in the right column" and "the record wins"; one parser keeps the hub and the documents in agreement. Verify: write the tests first and watch them fail, then `python3 -m unittest discover -s scripts -p "test_hub.py"` passes with cases for todo, completed, an unrecognized word, no status, a page and record that disagree, a record on an open pull request, no record, and titles such as "Morning brief".
-8. Add the refresh logic to `hub.py`: take every page of the artifact list, keep only owned ones, leave out the hub itself, name the pages whose version changed, and prepare database writes in batches the database accepts. Why: moves "appears once on the right tab, past the first 100" and "without losing your corrections". Verify: tests cover 250 listed artifacts across three pages, a shared artifact that is dropped, a repeated entry stored once, an unchanged item left unread, a correction untouched, an item removed only after a complete list, and nothing removed when the list stops early.
+8. Add the refresh logic to `hub.py`: take every page of the artifact list, keep only owned ones, leave out the hub itself, name the pages whose version changed, check every item's saved record for changes whether or not its page changed, and prepare database writes in batches the database accepts. Why: moves "appears once on the right tab, past the first 100" and "without losing your corrections". Verify: tests cover 250 listed artifacts across three pages, a shared artifact that is dropped, a repeated entry stored once, a page left unread when neither it nor its record changed, a record whose status and ticks changed while its page version stayed the same and whose item is updated, a correction untouched, an item removed only after a complete list, and nothing removed when the list stops early.
 9. Write `SKILL.md`, `agents/openai.yaml` and `references/refresh.md` for set up, open and refresh, including the review of unsure items, the offers to pin and schedule, and what to do on a host with no artifact tool. Why: moves "A second developer can set up their own hub with the skill". Verify: in a fresh session, setup on a test hub publishes one private page, running it again reports the same page, and `open` returns its link. Declining both offers creates no pin and no scheduled task.
 10. Change `delivery.md` in the brief skill and `adapters/claude.md` in the blueprint skill so that publishing a document, or changing its status, also updates its hub item when a hub exists. Why: moves "A new brief or blueprint appears in the hub without a refresh". Verify: publish a test brief and a test blueprint in fresh sessions; both appear in the hub with the right status. With no hub, both skills finish as before with no error and no extra question.
 
