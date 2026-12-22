@@ -58,5 +58,57 @@ class AuditTests(unittest.TestCase):
             self.assertTrue(any("release%2Fmain" in p for p in calls))
             self.assertEqual(json.loads(out.getvalue())["checks"]["workflow_token"]["status"], "unknown")
 
+    def audit_with(self, responses):
+        """Run the audit with `responses` mapping a path fragment to data; everything else is denied."""
+        calls = []
+        def fake(path):
+            calls.append(path)
+            if path == "repos/owner/repo":
+                return {"status": "verified", "data": {"full_name": "owner/repo", "default_branch": "release/main"}}
+            for fragment, data in responses.items():
+                if fragment in path:
+                    return {"status": "verified", "data": data}
+            return {"status": "unknown", "reason": "HTTP 403"}
+        with patch.object(sys, "argv", ["audit", "owner/repo"]), patch.object(audit, "get", side_effect=fake), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(audit.main(), 0)
+        return json.loads(out.getvalue())["checks"], calls
+
+    def test_account_reports_login_only(self):
+        checks, calls = self.audit_with({"user": {"login": "octo", "email": "DO_NOT_PRINT"}})
+        self.assertIn("user", calls)
+        self.assertEqual(checks["account"], {"status": "verified", "observed": {"login": "octo"}})
+
+    def test_effective_branch_rules(self):
+        rule = {"type": "required_status_checks", "ruleset_id": 7, "parameters": {"required_status_checks": [{"context": "validate"}]}}
+        checks, calls = self.audit_with({"/rules/branches/release%2Fmain": [rule]})
+        self.assertEqual(checks["default_branch_rules"]["sample"], [rule])
+        self.assertTrue(checks["default_branch_rules"]["complete"])
+
+    def test_recent_runs_leave_out_pull_requests(self):
+        # A fork's branch can share the default branch's name, so its runs match the branch filter.
+        runs = [{"name": "CI", "event": e, "conclusion": c, "display_title": "DO_NOT_PRINT"}
+                for e, c in (("pull_request", "success"), ("pull_request_target", "success"), ("push", "failure"))]
+        checks, calls = self.audit_with({"/actions/runs?branch=release%2Fmain": {"workflow_runs": runs}})
+        self.assertEqual(checks["recent_runs"]["sample"], [{"name": "CI", "event": "push", "conclusion": "failure"}])
+
+    def test_code_scanning_analyses_for_default_branch(self):
+        analysis = {"commit_sha": "abc", "created_at": "2026-12-01T00:00:00Z", "error": ""}
+        checks, calls = self.audit_with({"/code-scanning/analyses?ref=refs%2Fheads%2Frelease%2Fmain": [{**analysis, "url": "x"}]})
+        self.assertEqual(checks["code_scanning_analyses"]["sample"], [analysis])
+
+    def test_denied_or_malformed_lists_are_unknown(self):
+        names = ("rulesets", "default_branch_rules", "recent_runs", "code_scanning_analyses")
+        denied, _ = self.audit_with({})
+        malformed, _ = self.audit_with({"rules": {}, "actions/runs": [], "analyses": {}})
+        for name in names:
+            with self.subTest(name=name):
+                self.assertEqual(denied[name], {"status": "unknown", "reason": "HTTP 403"})
+                self.assertEqual(malformed[name]["status"], "unknown")
+                self.assertNotIn("sample", malformed[name])
+
+    def test_full_page_is_incomplete(self):
+        checks, _ = self.audit_with({"/rules/branches/": [{"type": "deletion"}] * 100})
+        self.assertFalse(checks["default_branch_rules"]["complete"])
+
 if __name__ == "__main__":
     unittest.main()

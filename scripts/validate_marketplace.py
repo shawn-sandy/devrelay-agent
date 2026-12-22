@@ -29,6 +29,15 @@ def require(condition, message):
         raise ValueError(message)
 
 
+VERSION = r"(\d+\.\d+\.\d+)"
+# Where each document states the current version; an Unreleased changelog section has no number, so it is skipped.
+DOCUMENTED_VERSIONS = {
+    "README.md": rf"^Version {VERSION}\b",
+    "CHANGELOG.md": rf"^## \[{VERSION}\]",
+    "docs/usage-guide.md": rf"\bDevRelay v{VERSION} provides\b",
+}
+
+
 def validate(root):
     market = json.loads((root / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
     require(market.get("name") == "devrelay", "Unexpected marketplace name")
@@ -39,6 +48,11 @@ def validate(root):
     manifest = json.loads((plugin / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
     require(manifest["name"] == entry["name"] == "devrelay", "Plugin name mismatch")
     require(bool(re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"])), "Invalid version")
+    for document, pattern in DOCUMENTED_VERSIONS.items():
+        stated = re.search(pattern, (root / document).read_text(encoding="utf-8"), re.M)
+        require(stated is not None, f"{document}: no current version found")
+        require(stated[1] == manifest["version"],
+                f"{document}: says {stated[1]} but plugin.json is {manifest['version']}")
     skills = {p.parent.name: p for p in (plugin / "skills").glob("*/SKILL.md")}
     require(set(skills) == {"build-task", "build-team", "implementation-blueprint", "implementation-brief",
                                 "live-verification", "repository-security"}, "Unexpected skill set")

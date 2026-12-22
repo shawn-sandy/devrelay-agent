@@ -1,5 +1,6 @@
 import contextlib
 import io
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -41,6 +42,9 @@ class MarketplaceTests(unittest.TestCase):
         self.root = Path(temporary.name)
         for directory in (".claude-plugin", "plugins"):
             shutil.copytree(ROOT / directory, self.root / directory)
+        (self.root / "docs").mkdir()
+        for document in ("README.md", "CHANGELOG.md", "docs/usage-guide.md"):
+            shutil.copy(ROOT / document, self.root / document)
 
     def check(self):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -52,6 +56,26 @@ class MarketplaceTests(unittest.TestCase):
         path.write_text(interface.rstrip() + "\n" + policy, encoding="utf-8")
 
     def test_bundled_metadata_is_valid(self):
+        self.check()
+
+    def test_version_drift_is_rejected_in_each_document(self):
+        version = json.loads((ROOT / "plugins/devrelay/.claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
+        for document in ("README.md", "CHANGELOG.md", "docs/usage-guide.md"):
+            path = self.root / document
+            original = path.read_text(encoding="utf-8")
+            for text in (original.replace(version, "0.0.1"), "No version here.\n"):
+                with self.subTest(document=document, text=text[:20]):
+                    path.write_text(text, encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, document):
+                        self.check()
+            path.write_text(original, encoding="utf-8")
+
+    def test_unreleased_changelog_section_is_ignored(self):
+        path = self.root / "CHANGELOG.md"
+        text = path.read_text(encoding="utf-8")
+        if "## [Unreleased]" not in text:
+            text = text.replace("## [", "## [Unreleased]\n\n- Pending.\n\n## [", 1)
+            path.write_text(text, encoding="utf-8")
         self.check()
 
     def test_products_are_rejected_for_each_skill(self):
