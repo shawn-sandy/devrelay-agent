@@ -84,7 +84,7 @@ const BriefCore = (() => {
     const open = brief.criteria.filter((c) => !c.done).length;
     if (status === 'done' && open) issues.push({ level: 'error', code: 'done-open', message: `status is done but ${open} acceptance criteria are not ticked` });
     if (status === 'draft' && brief.criteria.some((c) => c.done)) issues.push({ level: 'warning', code: 'draft-ticked', message: 'status is draft but some criteria are ticked; set in-progress' });
-    if ((status === 'approved' || status === 'in-progress') && brief.criteria.length && !open && !/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \]/m.test(brief.sections['acceptance criteria'] || '')) issues.push({ level: 'warning', code: 'ticked-not-done', message: `every acceptance criterion is ticked but status is ${status}; set done` });
+    if ((status === 'approved' || status === 'in-progress') && brief.criteria.length && !open && !BlueprintCore.hasOpenBox(brief.sections['acceptance criteria'] || '')) issues.push({ level: 'warning', code: 'ticked-not-done', message: `every acceptance criterion is ticked but status is ${status}; set done` });
     const over = [[brief.lines, 'lines', MAX_LINES], [brief.scopeItems, 'scope items', MAX_SCOPE_ITEMS], [brief.criteria.length, 'acceptance criteria', MAX_CRITERIA]]
       .filter(([n, , cap]) => n > cap).map(([n, what, cap]) => `${n} ${what} (limit ${cap})`);
     if (over.length) issues.push({ level: 'warning', code: 'oversized', message: `brief is too big for one screen: ${over.join(', ')}; offer an implementation blueprint instead` });

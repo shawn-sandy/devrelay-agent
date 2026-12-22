@@ -36,6 +36,8 @@ STEP_RE = re.compile(r"^(\d+)\.\s+(?:\[([ xX])\]\s+)?(.*)$")
 CHECK_RE = re.compile(r"^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$")
 # An unticked box at any depth and in any list style, including those the parsers fold into a parent or skip.
 OPEN_BOX_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \][ \t]*(.*?)[ \t]*$", re.M)
+# A closed code block. One that never closes is not matched, so a real box after it still counts as open.
+FENCED_RE = re.compile(r"^[ \t]*(`{3,})(?!`)[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1`*[ \t]*$", re.M)
 LANE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # Best-effort: common outside addresses (including protocol-relative ones such as //localhost:3000 or
 # //127.0.0.1) and common navigation. Indirect navigation can still slip past it.
@@ -45,6 +47,11 @@ PREVIEW_OUTSIDE_RE = re.compile(
 # Accepted alternative headings, so older plan-agent specs still open.
 ALIASES = {"next steps": "follow-ups", "out of scope": "follow-ups",
            "unresolved questions": "open questions"}
+
+
+def open_boxes(text):
+    """The text of every unticked box in a section, leaving out code examples."""
+    return OPEN_BOX_RE.findall(FENCED_RE.sub("", text))
 
 
 def _norm(name):
@@ -341,7 +348,7 @@ def check(spec):
     if status == "draft" and any(s["done"] for s in spec["steps"]):
         add("warning", "draft-ticked", "status is draft but some steps are ticked; set in-progress")
     if status in ("approved", "in-progress") and spec["criteria"] and not open_criteria and not open_steps \
-            and not OPEN_BOX_RE.search(sections.get("steps", "") + "\n" + sections.get("acceptance criteria", "")):
+            and not open_boxes(sections.get("steps", "") + "\n" + sections.get("acceptance criteria", "")):
         add("warning", "ticked-not-done", f"every step and acceptance criterion is ticked but status is {status}; set done")
     return issues
 

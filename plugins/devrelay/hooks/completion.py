@@ -53,7 +53,7 @@ def record(text):
     still_open = [b["text"] for b in boxes if not b["done"]]
     # The parsers fold nested boxes into their parent and skip other list styles; an open one still counts.
     known = [item["text"] for item in spec.get("steps", []) + spec["criteria"] if not item["done"]]
-    hidden = [text for name in checked for text in blueprint.OPEN_BOX_RE.findall(spec["sections"].get(name, ""))
+    hidden = [text for name in checked for text in blueprint.open_boxes(spec["sections"].get(name, ""))
               if not any(item.startswith(text) for item in known)]
     return {"text": text, "status": module.progress(spec)["status"], "total": len(boxes) + len(hidden),
             "open": still_open + hidden}

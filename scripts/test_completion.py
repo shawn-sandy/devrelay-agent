@@ -68,6 +68,15 @@ class EditTests(HookCase):
                     self.assertIn(name, self.edit(path))
                     self.assertEqual(path.read_bytes().decode(), text.replace("in-progress", "done", 1))
 
+    def test_a_box_in_a_code_example_is_not_open_work(self):
+        example = "   ```md\n   - [ ] template\n   ```\n"
+        for name, text in (("a-brief.md", BRIEF_DONE.replace("- [x] `npm", example + "- [x] `npm")),
+                           ("a-blueprint.md", BLUEPRINT_DONE.replace("4. [x]", example + "4. [x]"))):
+            with self.subTest(name=name):
+                path = self.write(name, text)
+                self.edit(path)
+                self.assertEqual(path.read_bytes().decode(), text.replace("in-progress", "done", 1))
+
     def test_line_endings_byte_order_mark_and_comment_survive(self):
         text = "\ufeff" + BRIEF_DONE.replace("status: in-progress", "status: in-progress  # draft or done").replace("\n", "\r\n")
         path = self.write("a-brief.md", text)
@@ -91,6 +100,7 @@ class EditTests(HookCase):
             "unrelated": "---\nstatus: in-progress\n---\n\n# Notes\n\n- [x] a\n",
             "another plugin's plan": BLUEPRINT_DONE.replace("# Blueprint:", "# Plan:"),
             "nested open box": BRIEF_DONE.replace("- [x] `npm", "  - [ ] a sub-check\n- [x] `npm"),
+            "open box after an unclosed fence": BRIEF_DONE.replace("- [x] `npm", "  ```\n  - [ ] a sub-check\n- [x] `npm"),
             "plus open box": BRIEF_DONE.replace("- [x] `npm", "+ [ ] another list\n- [x] `npm"),
             "numbered open box": BRIEF_DONE.replace("- [x] `npm", "1. [ ] numbered\n- [x] `npm"),
             "open box worded like a ticked one": BLUEPRINT_DONE.replace("- [x] Ship gates", "  - [ ] Toggling once\n- [x] Ship gates"),

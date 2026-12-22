@@ -123,7 +123,7 @@ def check(spec):
     if status == "draft" and any(c["done"] for c in spec["criteria"]):
         issues.append(("warning", "draft-ticked", "status is draft but some criteria are ticked; set in-progress"))
     if status in ("approved", "in-progress") and spec["criteria"] and not open_criteria \
-            and not blueprint.OPEN_BOX_RE.search(spec["sections"].get("acceptance criteria", "")):
+            and not blueprint.open_boxes(spec["sections"].get("acceptance criteria", "")):
         issues.append(("warning", "ticked-not-done", f"every acceptance criterion is ticked but status is {status}; set done"))
     over = [f"{n} {what} (limit {cap})" for n, what, cap in (
         (spec["lines"], "lines", MAX_LINES), (spec["scope_items"], "scope items", MAX_SCOPE_ITEMS),
