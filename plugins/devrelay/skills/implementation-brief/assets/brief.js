@@ -219,6 +219,10 @@ if (typeof document !== 'undefined') (() => {
     byId('top').hidden = false;
     byId('title').textContent = brief.title || 'Untitled brief';
     const chips = [`<li class="chip status-${esc(prog.status)}">Status: ${esc(prog.status)}</li>`];
+    const repoMeta = document.querySelector('meta[name="blueprint-repo"]');
+    const found = repoMeta ? repoMeta.getAttribute('content') || '' : '';
+    const repo = brief.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
+    if (repo) chips.push(`<li class="chip">Repo: ${esc(repo)}</li>`);
     if (brief.meta.created) chips.push(`<li class="chip">Created: ${esc(brief.meta.created)}</li>`);
     byId('chips').innerHTML = chips.join('');
     const bar = byId('bar');

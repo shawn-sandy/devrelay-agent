@@ -6,6 +6,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
+- Briefs and blueprints record their repository as `repo: owner/name` in the front matter, and both views show it. A rendered page also takes it from the `origin` remote, so records without the line show it after a new render.
 - The Repository Security audit helper reports the signed-in account, the ruleset rules in force on the default branch, that branch's recent workflow runs (pull request runs left out) and its recent code scanning analyses.
 - `validate_marketplace.py` fails when the README, changelog or usage guide states a different version than `plugin.json`.
 - CI also tests Python 3.9 and runs `claude plugin validate --strict`. Dependabot checks the GitHub Actions versions weekly.
@@ -15,6 +16,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 - Building from a blueprint proves each step as it is built. `references/sync.md` gains "Prove a step before ticking it", which Build Task and Build Team follow: run the step's `Verify:` with the build, strict type check and tests, tick it in the feature's own commit only when everything passes, and list any check the agent cannot make (how something sounds or looks, a real device, a set time) for the developer to confirm before ticking. It applies to blueprints with no published page too. Commits still need the developer's permission, which can be given once for the build. A check that already failed before the build, or that the repository does not have, does not block a tick.
 - A blueprint is `done` only when its steps are ticked as well as its criteria; three places in the skills named the criteria alone. The copyable build prompt now says to leave checks only you can make unticked.
+- The dark mode button in both views is a sun and moon icon, still named "Dark mode" for screen readers.
 - Repository Security calls its audit helper by full path, so it runs from any folder, and Claude Code no longer asks before running that read-only helper.
 - CI runs on pushes to `main` and on pull requests, so a pull request branch is no longer checked twice.
 

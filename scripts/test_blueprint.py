@@ -318,6 +318,29 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(good.read_text(encoding="utf-8"), VALID)
 
 
+class RepoNameTests(unittest.TestCase):
+    def test_remote_urls_give_the_repository_without_host_or_credentials(self):
+        for url in ("https://github.com/octo/app.git", "https://user:token@github.com/octo/app",
+                    "git@github.com:octo/app.git", "ssh://git@github.com/octo/app.git/"):
+            self.assertEqual(blueprint.repo_slug(url), "octo/app", url)
+        for url in ("", "/Users/someone/app.git", "file:///Users/someone/app.git", "../app", "C:/repos/app",
+                    "hg::https://user:s3cret@host.example/o/r", "persistent-https::https://u:tok@h/o/r",
+                    "codecommit::us-east-1://profile@repo", "ssh://git@nas/home/alice/repos/app.git",
+                    "ssh://localhost/Users/alice/code/app", "https://host/o/r.git?private_token=abc", "nas:~/app.git"):
+            self.assertEqual(blueprint.repo_slug(url), "", url)
+
+    def test_render_puts_the_repository_in_the_page_meta(self):
+        with tempfile.TemporaryDirectory() as folder:
+            subprocess.run(["git", "init", "-q", folder], check=True)
+            subprocess.run(["git", "-C", folder, "remote", "add", "origin", "git@github.com:octo/app.git"], check=True)
+            spec = Path(folder) / "plan.md"
+            spec.write_text(VALID, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(blueprint.main(["render", str(spec)]), 0)
+            self.assertIn('<meta name="blueprint-repo" content="octo/app">',
+                          spec.with_suffix(".html").read_text(encoding="utf-8"))
+
+
 class SkillSizeTests(unittest.TestCase):
     def test_core_names_no_platform_tool(self):
         core = (SKILL / "SKILL.md").read_text(encoding="utf-8")
