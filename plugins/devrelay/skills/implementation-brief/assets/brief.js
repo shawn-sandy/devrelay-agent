@@ -157,6 +157,20 @@ if (typeof document !== 'undefined') (() => {
   const { esc, inline } = BriefCore;
   /** @param {string} id */
   const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+  // Dark mode toggle: an explicit choice sets data-theme on <html>, which the CSS already honours; otherwise the system setting wins.
+  const root = document.documentElement;
+  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : darkQuery.matches;
+  const themeButton = byId('theme');
+  const syncTheme = () => themeButton.setAttribute('aria-pressed', String(isDark()));
+  themeButton.addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem('devrelay-theme', root.dataset.theme); } catch {}
+    syncTheme();
+  });
+  darkQuery.addEventListener('change', syncTheme);
+  syncTheme();
   /** @param {boolean} on */
   const box = (on) => `<span class="box${on ? ' on' : ''}" role="img" aria-label="${on ? 'done' : 'not done'}">${on ? '✓' : ''}</span>`;
 
@@ -244,12 +258,26 @@ if (typeof document !== 'undefined') (() => {
       (known ? `<p class="hint">This page is a view of <code>${esc(known)}</code> in the repository. Edit that file, not this page.</p>`
         : '<p class="hint">This page is a view of the markdown brief. Edit the <code>.md</code> file, not this page.</p>');
     byId('content').innerHTML = html;
-    byId('copy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(text); byId('copy').textContent = 'Copied'; } catch { byId('copy').textContent = 'Copy failed'; }
+    /** Framed viewers (artifact pages, browser panes) block the Clipboard API by permissions policy; fall back to execCommand.
+     * @param {string} id @param {string} value */
+    const copyOn = (id, value) => byId(id).addEventListener('click', async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(value); ok = true; } catch {
+        const area = document.createElement('textarea');
+        area.value = value;
+        area.setAttribute('readonly', '');
+        area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(area);
+        area.select();
+        area.setSelectionRange(0, value.length); // iOS Safari ignores select() on a readonly field
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        area.remove();
+        byId(id).focus();
+      }
+      byId(id).textContent = ok ? 'Copied' : 'Copy failed';
     });
-    if (prompt !== null) byId('copy-prompt').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(prompt); byId('copy-prompt').textContent = 'Copied'; } catch { byId('copy-prompt').textContent = 'Copy failed'; }
-    });
+    copyOn('copy', text);
+    if (prompt !== null) copyOn('copy-prompt', prompt);
     if (!framed) byId('download').addEventListener('click', () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));

@@ -18,6 +18,21 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 - The hook needs Claude Code with the plugin. It does not see a pull request opened outside such a session, or a record the branch did not change.
 
+## [0.5.2] — 2026-12-21
+
+### Fixed
+
+- The brief and blueprint views' Copy markdown and Copy build prompt buttons work inside framed viewers such as published artifact pages and the browser pane. The browser blocks the Clipboard API there by permissions policy, so the view falls back to copying through a hidden text field.
+- The tests that check the copy buttons match the new copy code, so `python -m unittest discover -s scripts` passes again.
+
+### Added
+
+- The brief and blueprint views have a Dark mode toggle beside the title. It overrides the system setting, and in a browser it is remembered for the next visit. Inside a published artifact page the browser blocks saved settings, so there the choice lasts until the page is closed.
+
+### Changed
+
+- The brief and blueprint views read better. Prose lines stop at about 75 characters and headings wrap evenly, and on narrow screens the header scrolls away instead of covering over a quarter of the screen. In the blueprint view, done steps are dimmed instead of struck through, and on narrow screens each step's Why and Verify sit under their labels instead of in a squeezed column.
+
 ## [0.5.1] — 2026-12-21
 
 ### Changed
