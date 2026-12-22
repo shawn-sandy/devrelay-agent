@@ -38,6 +38,8 @@ Workers never tick, render or update the artifact. The coordinating session does
 
 Here "as soon as each step is built" means when its lane is integrated: the coordinator then proves each of the lane's steps in the build workspace, and their ticks go in the commit that brings the lane in, if it may commit. A step that can only be proven in the whole build, such as one still running on fixtures, stays unticked until that check passes.
 
+A result that integration makes impossible to repeat is proven from the worker's evidence instead. For an expected failure (a RED step), the worker runs the check before writing the implementation and reports the command and its output. The coordinator ticks the step when that output shows the failure and reason the `Verify:` asks for, and the same check now passes. With no such output, the step stays unticked until the failure is shown again without the implementation.
+
 ## First publish
 
 The adapter publishes the view first, then records `artifact: <slug>` in the front matter, puts the line `**View:** [published page](<url>)` under the `# Blueprint:` title (the URL the artifact tool returns; it cannot be built from the slug), renders again and updates the same artifact so the page's markdown includes the line, and only then records `published: <fingerprint>`. Publishing is not finished until both keys are in the file: without `artifact:` no later sync or reminder can find the page. The view ignores both keys; the second update is for the link line, which is part of the markdown the page embeds.

@@ -57,6 +57,15 @@ class ProveStepTest(unittest.TestCase):
         prompt = view[view.index("function buildPrompt("):view.index("return { parse, check, progress")]
         self.assertRegex(prompt, r"only I can confirm[^']*unticked")
 
+    def test_a_lane_keeps_the_evidence_of_an_expected_failure(self):
+        # Once a lane is integrated its RED step passes, so only the worker's saved output can prove it.
+        lanes = re.search(r"(?ms)^## Parallel lanes\n(.*?)(?=^## |\Z)", SYNC.read_text(encoding="utf-8"))
+        self.assertIsNotNone(lanes)
+        self.assertRegex(lanes[1], r"expected failure[^.]*worker[^.]*output")
+        handoff = (SKILLS / "build-team" / "references" / "handoff.md").read_text(encoding="utf-8")
+        note = handoff[handoff.index("## Handoff note for each part"):handoff.index("## Token rules")]
+        self.assertRegex(note, r"expects a failure[^.]*output")
+
     def test_rule_comes_before_the_artifact_gate(self):
         # "When it applies" skips blueprints with no published page; proving a step never may be skipped.
         text = SYNC.read_text(encoding="utf-8")
