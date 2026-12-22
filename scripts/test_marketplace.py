@@ -63,8 +63,8 @@ class MarketplaceTests(unittest.TestCase):
         for document in ("README.md", "CHANGELOG.md", "docs/usage-guide.md"):
             path = self.root / document
             original = path.read_text(encoding="utf-8")
-            for text in (original.replace(version, "0.0.1"), "No version here.\n"):
-                with self.subTest(document=document, text=text[:20]):
+            for text in (original.replace(version, "0.0.1"), original.replace(version, version + "-rc.1"), "No version here.\n"):
+                with self.subTest(document=document, text=text[:120]):
                     path.write_text(text, encoding="utf-8")
                     with self.assertRaisesRegex(ValueError, document):
                         self.check()

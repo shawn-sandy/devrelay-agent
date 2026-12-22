@@ -32,7 +32,7 @@ def require(condition, message):
 VERSION = r"(\d+\.\d+\.\d+)"
 # Where each document states the current version; an Unreleased changelog section has no number, so it is skipped.
 DOCUMENTED_VERSIONS = {
-    "README.md": rf"^Version {VERSION}\b",
+    "README.md": rf"^Version {VERSION}(?!\S)",
     "CHANGELOG.md": rf"^## \[{VERSION}\]",
     "docs/usage-guide.md": rf"\bDevRelay v{VERSION} provides\b",
 }
