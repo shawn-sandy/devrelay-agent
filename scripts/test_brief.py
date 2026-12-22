@@ -299,8 +299,35 @@ class BuildPromptTests(unittest.TestCase):
             self.assertIn('name="blueprint-path" content="docs/x-brief.md"', inside.with_suffix(".html").read_text(encoding="utf-8"))
             self.assertIn('name="blueprint-path" content="__BLUEPRINT_PATH__"', outside.with_suffix(".html").read_text(encoding="utf-8"))
 
+    def test_prose_measure_cap_leaves_cards_full_width(self):
+        # Step cards are <li class="card step">; capping every li squeezed them narrower than the other sections.
+        for name, shell in (("brief", SHELL), ("blueprint", brief.blueprint.SHELL.read_text(encoding="utf-8"))):
+            with self.subTest(view=name):
+                rules = re.findall(r"([^{}]+)\{[^}]*max-width:\s*\d+ch", shell)
+                self.assertTrue(rules, "no ch-based measure cap found")
+                for selector in rules:
+                    self.assertIn(":not(.card)", selector, selector.strip())
+
+    def test_long_title_words_cannot_push_the_toggle_off_screen(self):
+        # A flex item keeps its longest word's width unless it may shrink (min-width: 0) and break that word.
+        for name, shell in (("brief", SHELL), ("blueprint", brief.blueprint.SHELL.read_text(encoding="utf-8"))):
+            with self.subTest(view=name):
+                rule = re.search(r"\.title-row h1 \{([^}]*)\}", shell)[1]
+                self.assertRegex(rule, r"min-width:\s*0\b")
+                self.assertRegex(rule, r"overflow-wrap:\s*(anywhere|break-word)")
+
+    def test_views_offer_a_dark_mode_toggle_that_survives_sandboxed_frames(self):
+        for name, shell in (("brief", SHELL), ("blueprint", brief.blueprint.SHELL.read_text(encoding="utf-8"))):
+            with self.subTest(view=name):
+                self.assertIn('id="theme" aria-pressed="false"', shell)
+                self.assertIn(":root[data-theme=\"dark\"]", shell)
+                # Artifact pages are sandboxed frames where localStorage throws; every access must be guarded.
+                self.assertEqual(len(re.findall(r"localStorage\.", shell)),
+                                 len(re.findall(r"try \{[^}]*localStorage\.", shell)))
+
     def test_view_copies_the_prompt_and_hides_download_when_framed(self):
-        self.assertIn("navigator.clipboard.writeText(prompt)", SHELL)
+        self.assertIn("copyOn('copy-prompt', prompt)", SHELL)
+        self.assertIn("document.execCommand('copy')", SHELL)
         self.assertIn("(framed ? '' : '<button type=\"button\" id=\"download\">", SHELL)
         self.assertIn("'__BLUEPRINT' + '_PATH__'", SHELL)
 
