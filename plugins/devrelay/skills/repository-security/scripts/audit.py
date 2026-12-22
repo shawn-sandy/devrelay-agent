@@ -39,6 +39,28 @@ def sample(result):
     return {"status": "verified", "open_alert_sample_count": len(d),
             "complete": len(d) < 100, "note": "At most first 100 open alerts; no alert contents retained."}
 
+def rows(result, fields, limit=100):
+    if result["status"] != "verified":
+        return result
+    d = result["data"]
+    if not isinstance(d, list):
+        return {"status": "unknown", "reason": "unexpected response shape"}
+    return {"status": "verified", "sample": [{k: x[k] for k in fields if k in x} for x in d if isinstance(x, dict)],
+            "complete": len(d) < limit}
+
+def recent_runs(result, limit):
+    if result["status"] != "verified":
+        return result
+    d = result["data"]
+    runs = d.get("workflow_runs") if isinstance(d, dict) else None
+    if not isinstance(runs, list):
+        return {"status": "unknown", "reason": "unexpected response shape"}
+    # A fork's branch can share this branch's name, so pull request runs say nothing about this branch.
+    own = [x for x in runs if isinstance(x, dict) and not str(x.get("event", "")).startswith("pull_request")]
+    out = rows({"status": "verified", "data": own}, ["name", "event", "status", "conclusion", "head_sha", "created_at"])
+    out["complete"] = len(runs) < limit
+    return out
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo")
@@ -52,26 +74,28 @@ def main():
         print(json.dumps({"repository": args.repo, "status": "blocked", "reason": "repository identity or default branch unverified"}))
         return 2
     branch = quote(data["default_branch"], safe="")
-    checks = {"repository": repo,
+    checks = {"account": select(get("user"), ["login"]),
+              "repository": repo,
               "default_branch": select(get(base + "/branches/" + branch), ["name", "protected"]),
               "classic_protection": select(get(base + "/branches/" + branch + "/protection"),
                   ["required_status_checks", "required_pull_request_reviews", "enforce_admins", "allow_force_pushes", "allow_deletions"]),
               "actions_policy": select(get(base + "/actions/permissions"), ["enabled", "allowed_actions"]),
               "workflow_token": select(get(base + "/actions/permissions/workflow"), ["default_workflow_permissions", "can_approve_pull_request_reviews"]),
               "code_scanning_setup": select(get(base + "/code-scanning/default-setup"), ["state", "languages", "query_suite"])}
-    rules = get(base + "/rulesets?includes_parents=true&per_page=100")
-    if rules["status"] == "verified" and isinstance(rules["data"], list):
-        checks["rulesets"] = {"status": "verified", "sample": [
-            {k: x[k] for k in ("id", "name", "target", "enforcement", "source_type") if k in x}
-            for x in rules["data"] if isinstance(x, dict)], "complete": len(rules["data"]) < 100}
-    else:
-        checks["rulesets"] = {"status": "unknown", "reason": rules.get("reason", "unexpected response")}
+    checks["rulesets"] = rows(get(base + "/rulesets?includes_parents=true&per_page=100"),
+                              ["id", "name", "target", "enforcement", "source_type"])
+    checks["default_branch_rules"] = rows(get(base + "/rules/branches/" + branch + "?per_page=100"),
+                                          ["type", "ruleset_source_type", "ruleset_source", "ruleset_id", "parameters"])
+    checks["recent_runs"] = recent_runs(get(base + "/actions/runs?branch=" + branch + "&per_page=20"), 20)
+    checks["code_scanning_analyses"] = rows(
+        get(base + "/code-scanning/analyses?ref=refs%2Fheads%2F" + branch + "&per_page=20"),
+        ["commit_sha", "created_at", "category", "results_count", "error", "warning"], 20)
     for key, endpoint in [("dependabot", "dependabot/alerts"), ("code_scanning", "code-scanning/alerts")]:
         checks[key] = sample(get(base + "/" + endpoint + "?state=open&per_page=100"))
     checks["secret_scanning_alerts"] = {"status": "unknown", "reason": "Raw alert endpoint may expose secret values; use an authorized redacted count or UI summary."}
     print(json.dumps({"repository": data["full_name"], "collected_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                       "mode": "read-only", "checks": checks,
-                      "limitations": ["Inspect release branches, rule details, workflows, scan execution and actor identity separately."]}, indent=2))
+                      "limitations": ["Inspect release branches, ruleset bypasses and workflow files separately. Recent runs and analyses cover the default branch only."]}, indent=2))
     return 0
 
 if __name__ == "__main__":
