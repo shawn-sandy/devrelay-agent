@@ -6,7 +6,8 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Changed
 
-- Building from a blueprint proves each step as it is built. `references/sync.md` gains "Prove a step before ticking it", which Build Task and Build Team follow: run the step's `Verify:` with the build, strict type check and tests, tick it in the feature's own commit only when everything passes, and list any check the agent cannot make (how something sounds or looks, a real device, a set time) for the developer to confirm before ticking. It applies to blueprints with no published page too. Commits still need the developer's permission, which can be given once for the build.
+- Building from a blueprint proves each step as it is built. `references/sync.md` gains "Prove a step before ticking it", which Build Task and Build Team follow: run the step's `Verify:` with the build, strict type check and tests, tick it in the feature's own commit only when everything passes, and list any check the agent cannot make (how something sounds or looks, a real device, a set time) for the developer to confirm before ticking. It applies to blueprints with no published page too. Commits still need the developer's permission, which can be given once for the build. A check that already failed before the build, or that the repository does not have, does not block a tick.
+- A blueprint is `done` only when its steps are ticked as well as its criteria; three places in the skills named the criteria alone. The copyable build prompt now says to leave checks only you can make unticked.
 
 ## [0.6.0] — 2026-12-21
 
