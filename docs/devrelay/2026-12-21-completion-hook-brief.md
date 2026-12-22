@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 created: 2026-12-21
 artifact: 53a96175-7db6-4953-9366-3e793fc07b77
 ---
@@ -30,7 +30,7 @@ artifact: 53a96175-7db6-4953-9366-3e793fc07b77
 - [x] After a simulated `gh pr create`, open boxes on a changed record are listed by name, and the record's ticks are unchanged.
 - [x] A second push with no record change gives no output, as does a branch with no records.
 - [x] `check` warns on "all ticked, not done" in Python and the browser view, and the two older briefs pass without it.
-- [ ] Live run with the plugin installed: a test PR contains the `done` status and exactly one note, updated after a second push.
+- [x] Live run with the plugin installed: a test PR contains the `done` status and exactly one note, updated after a second push.
 - [x] The full test suite and `validate_marketplace.py` pass.
 
 **Delivery:** One PR with tests, a version bump, a changelog entry and the live-run evidence. Posting to the test PR needs your go-ahead.
