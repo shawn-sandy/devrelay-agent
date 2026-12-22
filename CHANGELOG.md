@@ -6,6 +6,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
+- Briefs and blueprints record their repository as `repo: owner/name` in the front matter, and both views show it. A rendered page also takes it from the `origin` remote, so records without the line show it after a new render.
 - The Repository Security audit helper reports the signed-in account, the ruleset rules in force on the default branch, that branch's recent workflow runs (pull request runs left out) and its recent code scanning analyses.
 - `validate_marketplace.py` fails when the README, changelog or usage guide states a different version than `plugin.json`.
 - CI also tests Python 3.9 and runs `claude plugin validate --strict`. Dependabot checks the GitHub Actions versions weekly.
@@ -13,6 +14,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Changed
 
+- The dark mode button in both views is a sun and moon icon, still named "Dark mode" for screen readers.
 - Repository Security calls its audit helper by full path, so it runs from any folder, and Claude Code no longer asks before running that read-only helper.
 - CI runs on pushes to `main` and on pull requests, so a pull request branch is no longer checked twice.
 

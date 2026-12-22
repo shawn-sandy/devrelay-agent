@@ -17,12 +17,16 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 SHELL = Path(__file__).resolve().parents[1] / "assets" / "blueprint.html"
 PLACEHOLDER = "__BLUEPRINT_SPEC__"
 PATH_PLACEHOLDER = "__BLUEPRINT_PATH__"
+REPO_PLACEHOLDER = "__BLUEPRINT_REPO__"
+# Only addresses with a host: a local-folder remote would put a folder name from this machine on the page.
+REMOTE_RE = re.compile(r"^(?:(?:https?|ssh|git)://[^/]+/|(?:[\w.-]+@)?[\w.-]{2,}:(?!/))(.+?)(?:\.git)?/?$")
 
 STATUSES = ("draft", "approved", "in-progress", "done")
 LEGACY_STATUS = {"todo": "draft", "in_progress": "in-progress", "completed": "done"}
@@ -455,15 +459,37 @@ def repo_path(spec_path):
     return ""
 
 
-def embed(spec_text, shell_text, path=""):
-    """Put the spec, and its repository path for the build prompt, into the HTML shell."""
+def repo_slug(url):
+    """`owner/name` from a git remote address, or "" for anything else.
+
+    Only two plain segments pass: longer paths can be folders on a server, and odd forms can carry credentials.
+    Deeper names such as GitLab subgroups go in the front matter."""
+    match = REMOTE_RE.match(url.strip())
+    return match[1] if match and re.fullmatch(r"[\w.-]+/[\w.-]+", match[1]) else ""
+
+
+def repo_name(spec_path):
+    """The `origin` repository of the checkout holding the spec, or "" when it cannot be told."""
+    try:
+        found = subprocess.run(["git", "-C", str(Path(spec_path).resolve().parent), "remote", "get-url", "origin"],
+                               capture_output=True, text=True)
+    except OSError:
+        return ""
+    return repo_slug(found.stdout) if found.returncode == 0 else ""
+
+
+def embed(spec_text, shell_text, path="", repo=""):
+    """Put the spec, its repository path (for the build prompt) and the repository's name into the HTML shell."""
     if PLACEHOLDER not in shell_text:
         raise ValueError("HTML shell has no spec placeholder")
-    # Both placeholders are replaced in one pass over the original shell, so text that was just inserted
+    # All placeholders are replaced in one pass over the original shell, so text that was just inserted
     # (a path or a spec that happens to contain a placeholder) is never searched again.
     # An unknown path stays as the placeholder, which the view reads as "no path".
-    attribute = path.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
-    values = {PLACEHOLDER: safe_spec(spec_text), PATH_PLACEHOLDER: attribute or PATH_PLACEHOLDER}
+    def attribute(value):
+        return value.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+
+    values = {PLACEHOLDER: safe_spec(spec_text), PATH_PLACEHOLDER: attribute(path) or PATH_PLACEHOLDER,
+              REPO_PLACEHOLDER: attribute(repo) or REPO_PLACEHOLDER}
     done = set()
 
     def swap(match):
@@ -473,7 +499,7 @@ def embed(spec_text, shell_text, path=""):
         done.add(token)
         return values[token]
 
-    return re.sub(re.escape(PLACEHOLDER) + "|" + re.escape(PATH_PLACEHOLDER), swap, shell_text)
+    return re.sub("|".join(map(re.escape, values)), swap, shell_text)
 
 
 def safe_spec(spec_text):
@@ -516,7 +542,8 @@ def main(argv=None):
     if output.resolve() == args.spec.resolve() or (output.exists() and output.samefile(args.spec)):
         print("not rendered: the output path is the markdown spec itself; choose an .html path", file=sys.stderr)
         return 1
-    output.write_text(embed(text, args.shell.read_text(encoding="utf-8"), repo_path(args.spec)), encoding="utf-8")
+    output.write_text(embed(text, args.shell.read_text(encoding="utf-8"), repo_path(args.spec), repo_name(args.spec)),
+                      encoding="utf-8")
     print(f"rendered: {output}")
     return 0
 

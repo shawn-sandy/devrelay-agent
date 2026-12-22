@@ -23,6 +23,7 @@ Start the markdown with a front matter block, then the sections below. Write eac
 ---
 status: draft            # draft, approved, in-progress or done
 created: YYYY-MM-DD
+repo: owner/name         # from the origin remote; leave out if there is none
 ---
 
 # Implementation brief: [short task name]
