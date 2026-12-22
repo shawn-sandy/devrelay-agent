@@ -1,14 +1,26 @@
 # Keeping the view in step while building
 
-Load this when you tick a blueprint's steps or criteria as work lands (Build Team, Build Task, or a person). The markdown spec stays the source of truth; the HTML view and any published copy are regenerated from it, never edited.
+Load this when you build from a blueprint and tick its steps or criteria as work lands (Build Team, Build Task, or a person). The markdown spec stays the source of truth; the HTML view and any published copy are regenerated from it, never edited.
+
+## Prove a step before ticking it
+
+This applies to every blueprint, published or not, as soon as each step is built. Do not leave it for the end of the branch.
+
+1. **Split the step's `Verify:`** into checks you can run and checks only the developer can confirm: how something sounds or looks to a person, a real device, an installed app or an account you cannot reach, a time that has not come yet. If you can test part of a check another way, do, and say what that leaves unproven. When unsure who can judge it, it is the developer's.
+2. **Run your part** and read the output: every runnable check in the `Verify:`, plus the repository's build, strictest type check and tests. Check that they cover the files the step changed; a type check that skips the tests does not cover the tests. A check that was skipped, or not run, has not passed.
+3. **Everything passed and nothing is left for the developer:** tick the step, and any criterion this proves, in the same commit as the feature. If you may not commit, leave the tick in the same uncommitted change. Ask for permission to commit each step once, before building starts; it does not cover pushing or merging.
+4. **A check failed:** fix it, or report it. The step stays unticked.
+5. **Something is left for the developer:** leave the step unticked, commit the feature without the tick if you may, and ask. List each open check with the step number, what to do, and what they should see or hear. Say what you already proved. Tick only after they confirm that check, in a small commit of its own. Silence, or a general "looks good" about something else, is not a confirmation.
+
+Repeat the open checks in the final report and in the pull request description, so an unticked step always has its reason beside it.
 
 ## When it applies
 
-Sync only if the spec has an `artifact:` key in its front matter, or a rendered `.html` already sits beside it. With neither, build and tick as usual and touch nothing else.
+Sync the view only if the spec has an `artifact:` key in its front matter, or a rendered `.html` already sits beside it. With neither, prove and tick each step as above and touch nothing else.
 
 ## After each step passes its Verify
 
-1. Tick the step, and any acceptance criterion its Verify now proves. Criteria proven only by `## Verification` are ticked when that walk passes.
+1. Tick the step, and any acceptance criterion its Verify now proves, following "Prove a step before ticking it". Criteria proven only by `## Verification` are ticked when that walk passes.
 2. Set `status: in-progress` on the first tick, and `status: done` when every step and acceptance criterion is ticked. In Claude Code the plugin's hook sets `done` after the edit that ticks the last box (see The completion hook and its limits); read the file again before editing it further.
 3. Run `python3 scripts/blueprint.py check <spec>`, then `render <spec> -o <name>.html` (same path as before). Without Python, rebuild the page as the adapter describes. If the check fails, fix the markdown first.
 4. If the spec names an `artifact:` and the host has an artifact tool, update that artifact with the new HTML, using the artifact's live version (read it from the tool each time; the spec stores only the slug). Without an artifact tool, the regenerated HTML file is the update.

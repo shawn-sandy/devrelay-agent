@@ -2,6 +2,12 @@
 
 Notable DevRelay marketplace changes are recorded here. Published source archives and tags are available on [GitHub Releases](https://github.com/shawn-sandy/devrelay-agent/releases).
 
+## [0.6.1] — 2026-12-22
+
+### Changed
+
+- Building from a blueprint proves each step as it is built. `references/sync.md` gains "Prove a step before ticking it", which Build Task and Build Team follow: run the step's `Verify:` with the build, strict type check and tests, tick it in the feature's own commit only when everything passes, and list any check the agent cannot make (how something sounds or looks, a real device, a set time) for the developer to confirm before ticking. It applies to blueprints with no published page too. Commits still need the developer's permission, which can be given once for the build.
+
 ## [0.6.0] — 2026-12-21
 
 ### Added
