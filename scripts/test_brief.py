@@ -69,6 +69,11 @@ CASES = {
     "bom": ("\ufeff" + SAMPLE.replace("in-progress", "done"), ["done-open"]),
     "combined": (re.sub(r"\*\*Goal:\*\*(.*?)\*\*Scope:\*\*", r"**Goal and Scope:**\1", SAMPLE, flags=re.S), []),
     "no-front-matter": (SAMPLE.split("---\n\n", 1)[1], []),
+    "ticked": (SAMPLE.replace("[ ]", "[x]"), []),
+    "ticked-nested-open": (SAMPLE.replace("[ ]", "[x]").replace("- [x] `npm", "  - [ ] sub\n- [x] `npm"), []),
+    "ticked-approved": (SAMPLE.replace("[ ]", "[x]").replace("in-progress", "approved"), []),
+    "ticked-done": (SAMPLE.replace("[ ]", "[x]").replace("in-progress", "done"), []),
+    "ticked-draft": (SAMPLE.replace("[ ]", "[x]").replace("in-progress", "draft"), []),
 }
 
 
@@ -114,6 +119,12 @@ class CheckTests(unittest.TestCase):
         for name, (text, expected) in CASES.items():
             with self.subTest(case=name):
                 self.assertEqual(codes(brief.check(brief.parse(text))), expected)
+
+    def test_all_ticked_but_not_done_warns(self):
+        for name in ("valid", "ticked-nested-open", "ticked", "ticked-approved", "ticked-done", "ticked-draft"):
+            with self.subTest(case=name):
+                found = [level for level, code, _ in brief.check(brief.parse(CASES[name][0])) if code == "ticked-not-done"]
+                self.assertEqual(found, ["warning"] if name in ("ticked", "ticked-approved") else [])
 
     def test_size_limit_warns_only_when_crossed(self):
         for name, (text, flagged) in SIZE_CASES.items():

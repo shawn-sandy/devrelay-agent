@@ -392,6 +392,7 @@ const BlueprintCore = (() => {
     if (status === 'done' && openCriteria.length) add('error', 'done-open', `status is done but ${openCriteria.length} acceptance criteria are not ticked`);
     if (status === 'done' && openSteps.length && !openCriteria.length) add('warning', 'done-steps', `status is done but ${openSteps.length} steps are not ticked`);
     if (status === 'draft' && spec.steps.some((s) => s.done)) add('warning', 'draft-ticked', 'status is draft but some steps are ticked; set in-progress');
+    if ((status === 'approved' || status === 'in-progress') && spec.criteria.length && !openCriteria.length && !openSteps.length && !/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \]/m.test((sections['steps'] || '') + '\n' + (sections['acceptance criteria'] || ''))) add('warning', 'ticked-not-done', `every step and acceptance criterion is ticked but status is ${status}; set done`);
     return issues;
   }
 
@@ -631,6 +632,7 @@ const BriefCore = (() => {
     const open = brief.criteria.filter((c) => !c.done).length;
     if (status === 'done' && open) issues.push({ level: 'error', code: 'done-open', message: `status is done but ${open} acceptance criteria are not ticked` });
     if (status === 'draft' && brief.criteria.some((c) => c.done)) issues.push({ level: 'warning', code: 'draft-ticked', message: 'status is draft but some criteria are ticked; set in-progress' });
+    if ((status === 'approved' || status === 'in-progress') && brief.criteria.length && !open && !/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \]/m.test(brief.sections['acceptance criteria'] || '')) issues.push({ level: 'warning', code: 'ticked-not-done', message: `every acceptance criterion is ticked but status is ${status}; set done` });
     const over = [[brief.lines, 'lines', MAX_LINES], [brief.scopeItems, 'scope items', MAX_SCOPE_ITEMS], [brief.criteria.length, 'acceptance criteria', MAX_CRITERIA]]
       .filter(([n, , cap]) => n > cap).map(([n, what, cap]) => `${n} ${what} (limit ${cap})`);
     if (over.length) issues.push({ level: 'warning', code: 'oversized', message: `brief is too big for one screen: ${over.join(', ')}; offer an implementation blueprint instead` });
@@ -766,7 +768,6 @@ if (typeof document !== 'undefined') (() => {
         `${errors ? errors + ' problem' + (errors > 1 ? 's' : '') + ' to fix in the brief' : 'Notes on this brief'}</h2><ul>` +
         issues.map((i) => `<li class="${i.level}">${esc(i.message)}</li>`).join('') + '</ul></section>';
     }
-    if (prog.complete && prog.status !== 'done') html += '<p class="card hint">Every acceptance criterion is ticked. Set <code>status: done</code> in the brief to close it.</p>';
     for (const key of SHOWN) {
       if (!Object.hasOwn(brief.sections, key) || !brief.sections[key].trim()) continue;
       const body = key === 'acceptance criteria'

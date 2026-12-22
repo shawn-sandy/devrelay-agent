@@ -34,6 +34,8 @@ LANE_RE = re.compile(r"^### Lane:\s*(\S+?)\s*(?:\((.*)\))?\s*$")
 PHASE_RE = re.compile(r"^### Phase:\s*(.+?)\s*$")
 STEP_RE = re.compile(r"^(\d+)\.\s+(?:\[([ xX])\]\s+)?(.*)$")
 CHECK_RE = re.compile(r"^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$")
+# An unticked box at any depth and in any list style, including those the parsers fold into a parent or skip.
+OPEN_BOX_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \][ \t]*(.*?)[ \t]*$", re.M)
 LANE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # Best-effort: common outside addresses (including protocol-relative ones such as //localhost:3000 or
 # //127.0.0.1) and common navigation. Indirect navigation can still slip past it.
@@ -338,6 +340,9 @@ def check(spec):
         add("warning", "done-steps", f"status is done but {len(open_steps)} steps are not ticked")
     if status == "draft" and any(s["done"] for s in spec["steps"]):
         add("warning", "draft-ticked", "status is draft but some steps are ticked; set in-progress")
+    if status in ("approved", "in-progress") and spec["criteria"] and not open_criteria and not open_steps \
+            and not OPEN_BOX_RE.search(sections.get("steps", "") + "\n" + sections.get("acceptance criteria", "")):
+        add("warning", "ticked-not-done", f"every step and acceptance criterion is ticked but status is {status}; set done")
     return issues
 
 

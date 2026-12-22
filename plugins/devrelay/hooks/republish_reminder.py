@@ -73,7 +73,7 @@ def main():
     message = ("A pull request was merged. These blueprint specs changed since their published page was built:\n"
                + "\n".join(lines) + "\nRepublish each one as the implementation-blueprint skill's "
                "references/sync.md says under 'When the work is finished': check, render, update the artifact, "
-               "then record the new published: fingerprint. Do not change any status to do it.")
+               "then record the new published: fingerprint. Do not set a status to done while a box is open.")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}}))
     return 0
 
