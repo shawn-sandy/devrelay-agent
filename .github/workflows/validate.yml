@@ -1,17 +1,29 @@
 name: Validate marketplace
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # ubuntu-latest (26.04) has no Python 3.9 build
+    timeout-minutes: 10
+    # Branch protection requires a check named "validate". A matrix would rename it, so both Python versions run here.
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python scripts/validate_marketplace.py
+      - run: python -m unittest discover -s scripts -p "test_*.py"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-dev.txt
       - run: python scripts/validate_marketplace.py
       - run: python -m unittest discover -s scripts -p "test_*.py"
+      - run: npm install --global @anthropic-ai/claude-code@2.1.353
+      - run: claude plugin validate --strict .
+      - run: claude plugin validate --strict plugins/devrelay
