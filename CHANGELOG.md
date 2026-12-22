@@ -2,6 +2,12 @@
 
 Notable DevRelay marketplace changes are recorded here. Published source archives and tags are available on [GitHub Releases](https://github.com/shawn-sandy/devrelay-agent/releases).
 
+## [0.6.1] — 2026-12-22
+
+### Changed
+
+- The Implementation Brief and Implementation Blueprint descriptions put their trigger phrases first and cover "create", "write", "make", "do" and "draft" for each. The wording that discouraged the brief skill is gone, and neither description mentions the other skill.
+
 ## [0.6.0] — 2026-12-21
 
 ### Added
