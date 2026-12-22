@@ -14,6 +14,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Changed
 
+- The dark mode button in both views is a sun and moon icon, still named "Dark mode" for screen readers.
 - Repository Security calls its audit helper by full path, so it runs from any folder, and Claude Code no longer asks before running that read-only helper.
 - CI runs on pushes to `main` and on pull requests, so a pull request branch is no longer checked twice.
 
