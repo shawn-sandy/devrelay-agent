@@ -96,6 +96,16 @@ CASES = {
     "done-open": (mutate("status: in-progress", "status: done"), {"done-open"}),
     "done-steps": (mutate("status: in-progress", "status: done").replace("- [ ] Ship", "- [x] Ship"),
                    {"done-steps"}),
+    "ticked-not-done": (mutate("- [ ] Ship", "- [x] Ship").replace("3. Mount", "3. [x] Mount").replace("4. Add a", "4. [x] Add a"),
+                        {"ticked-not-done"}),
+    "ticked-nested-open": (mutate("- [ ] Ship", "- [x] Ship").replace("3. Mount", "3. [x] Mount")
+                           .replace("4. Add a", "   - [ ] sub\n4. [x] Add a"), set()),
+    "ticked-fenced-example": (mutate("- [ ] Ship", "- [x] Ship").replace("3. Mount", "3. [x] Mount")
+                              .replace("4. Add a", "   ````md\n   - [ ] example\n   ```\n   - [ ] example\n   ````\n4. [x] Add a"),
+                              {"ticked-not-done"}),
+    "ticked-open-after-fence": (mutate("- [ ] Ship", "- [x] Ship").replace("3. Mount", "3. [x] Mount")
+                                .replace("4. Add a", "   ```\n   x\n   ```\n   - [ ] sub\n4. [x] Add a"), set()),
+    "ticked-step-open": (mutate("- [ ] Ship", "- [x] Ship").replace("3. Mount", "3. [x] Mount"), set()),
     "overlap": (mutate("owns: src/App.tsx", "owns: src/theme/context.ts"), {"lane-overlap"}),
     "nested-overlap": (mutate("owns: src/App.tsx", "owns: src/**"), {"lane-overlap"}),
     "unknown-after": (mutate("(owns: src/App.tsx)", "(owns: src/App.tsx; after: themes)"), {"lane-after-unknown"}),

@@ -2,6 +2,22 @@
 
 Notable DevRelay marketplace changes are recorded here. Published source archives and tags are available on [GitHub Releases](https://github.com/shawn-sandy/devrelay-agent/releases).
 
+## [0.6.0] — 2026-12-21
+
+### Added
+
+- A Claude Code hook (`PostToolUse` on Edit, Write and Bash) keeps a finished brief or blueprint's status in step with its ticks. When an edit ticks the last box of an `approved` or `in-progress` record, it sets `status: done`. After `git push` or `gh pr create`, it names the open boxes in records the branch changed, flags a finished record that is not `done` or not committed, and writes one pull request note for the session to post and later update. It never ticks a box, uses local files and local git only, and stays silent on a push that changes nothing in the records.
+- `brief.py check`, `blueprint.py check` and both views warn (`ticked-not-done`) when everything is ticked but the status is still `approved` or `in-progress`. The warning replaces the views' separate hint.
+
+### Changed
+
+- `references/sync.md` sets a blueprint to `done` when every step and criterion is ticked, and its closing step does so if it was missed. It never sets `done` while a box is open.
+- The auto-handoff and skill-size-split briefs, finished in earlier pull requests, now say `done`.
+
+### Limitations
+
+- The hook needs Claude Code with the plugin. It does not see a pull request opened outside such a session, or a record the branch did not change.
+
 ## [0.5.2] — 2026-12-21
 
 ### Fixed

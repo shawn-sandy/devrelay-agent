@@ -369,6 +369,14 @@ const BlueprintCore = (() => {
     return meet(sa, sb);
   }
 
+  /**
+   * Whether a section has an unticked box at any depth or list style, leaving out closed code blocks.
+   * A block that never closes is kept, so a real box after it still counts.
+   * @param {string} text
+   */
+  const hasOpenBox = (text) => /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \]/m
+    .test(text.replace(/^[ \t]*(`{3,})(?!`)[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1`*[ \t]*$/gm, ''));
+
   /** @param {Spec} spec @returns {Issue[]} */
   function check(spec) {
     /** @type {Issue[]} */ const issues = [];
@@ -406,6 +414,7 @@ const BlueprintCore = (() => {
     if (status === 'done' && openCriteria.length) add('error', 'done-open', `status is done but ${openCriteria.length} acceptance criteria are not ticked`);
     if (status === 'done' && openSteps.length && !openCriteria.length) add('warning', 'done-steps', `status is done but ${openSteps.length} steps are not ticked`);
     if (status === 'draft' && spec.steps.some((s) => s.done)) add('warning', 'draft-ticked', 'status is draft but some steps are ticked; set in-progress');
+    if ((status === 'approved' || status === 'in-progress') && spec.criteria.length && !openCriteria.length && !openSteps.length && !hasOpenBox((sections['steps'] || '') + '\n' + (sections['acceptance criteria'] || ''))) add('warning', 'ticked-not-done', `every step and acceptance criterion is ticked but status is ${status}; set done`);
     return issues;
   }
 
@@ -552,7 +561,7 @@ const BlueprintCore = (() => {
     return lines.join('\n');
   }
 
-  return { parse, check, progress, overlap, buildPrompt };
+  return { parse, check, progress, overlap, buildPrompt, hasOpenBox };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BlueprintCore;
@@ -727,7 +736,6 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
         `${errors ? errors + ' problem' + (errors > 1 ? 's' : '') + ' to fix in the spec' : 'Notes on this spec'}</h2><ul>` +
         issues.map((i) => `<li class="${i.level}">${esc(i.message)}</li>`).join('') + '</ul></section>';
     }
-    if (prog.complete && prog.status !== 'done') html += '<p class="card hint">Every acceptance criterion is ticked. Set <code>status: done</code> in the spec to close this blueprint.</p>';
     const order = [...SHOWN.filter((k) => Object.hasOwn(spec.sections, k)), ...spec.order.filter((k, i) => !SHOWN.includes(k) && spec.order.indexOf(k) === i)];
     for (const key of order) {
       const label = Object.hasOwn(LABELS, key) ? LABELS[key] : key.charAt(0).toUpperCase() + key.slice(1);
