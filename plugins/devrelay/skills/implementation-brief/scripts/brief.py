@@ -169,8 +169,8 @@ def build_shell():
     return shell
 
 
-def embed(text, shell_text, path=""):
-    return blueprint.embed(text, shell_text, path)
+def embed(text, shell_text, path="", repo=""):
+    return blueprint.embed(text, shell_text, path, repo)
 
 
 def _report(issues, out):
@@ -208,7 +208,8 @@ def main(argv=None):
     if output.resolve() == args.brief.resolve() or (output.exists() and output.samefile(args.brief)):
         print("not rendered: the output path is the markdown brief itself; choose an .html path", file=sys.stderr)
         return 1
-    output.write_text(embed(text, SHELL.read_text(encoding="utf-8"), blueprint.repo_path(args.brief)), encoding="utf-8")
+    output.write_text(embed(text, SHELL.read_text(encoding="utf-8"), blueprint.repo_path(args.brief),
+                            blueprint.repo_name(args.brief)), encoding="utf-8")
     print(f"rendered: {output}")
     return 0
 

@@ -2,6 +2,7 @@
 status: draft
 type: feature
 created: YYYY-MM-DD
+repo: owner/name
 ---
 
 # Blueprint: <the outcome, as a short rallying line>

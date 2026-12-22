@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="DevRelay implementation-blueprint">
 <meta name="blueprint-path" content="__BLUEPRINT_PATH__">
+<meta name="blueprint-repo" content="__BLUEPRINT_REPO__">
 <title>Implementation blueprint</title>
 <meta name="claude:search" content="An implementation blueprint: a build plan shown from its markdown spec, with an objective, numbered steps that each have a why and a verify, acceptance criteria as checkboxes, and a status chip with a progress bar. Lanes and phases group the steps. Also called a project plan or implementation plan.">
 <style>
@@ -719,6 +720,10 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     byId('top').hidden = false;
     byId('title').textContent = spec.title || 'Untitled blueprint';
     const chips = [`<li class="chip status-${esc(prog.status)}">Status: ${esc(prog.status)}</li>`];
+    const repoMeta = document.querySelector('meta[name="blueprint-repo"]');
+    const found = repoMeta ? repoMeta.getAttribute('content') || '' : '';
+    const repo = spec.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
+    if (repo) chips.push(`<li class="chip">Repo: ${esc(repo)}</li>`);
     if (spec.meta.type) chips.push(`<li class="chip">Type: ${esc(spec.meta.type)}</li>`);
     if (spec.meta.created) chips.push(`<li class="chip">Created: ${esc(spec.meta.created)}</li>`);
     if (spec.lanes.length) chips.push(`<li class="chip">${spec.lanes.length} lanes</li>`);

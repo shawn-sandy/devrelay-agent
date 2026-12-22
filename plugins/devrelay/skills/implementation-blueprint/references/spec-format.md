@@ -9,6 +9,7 @@ The spec is one markdown file: optional front matter, a title line, then `## ` s
 status: draft        # draft | approved | in-progress | done (default draft)
 type: feature        # feature | fix | refactor | docs | chore (optional)
 created: 2026-12-19  # YYYY-MM-DD (optional)
+repo: owner/name     # from the origin remote; leave out if there is none (optional)
 ---
 ```
 
