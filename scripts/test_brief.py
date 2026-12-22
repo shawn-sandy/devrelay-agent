@@ -308,6 +308,14 @@ class BuildPromptTests(unittest.TestCase):
                 for selector in rules:
                     self.assertIn(":not(.card)", selector, selector.strip())
 
+    def test_long_title_words_cannot_push_the_toggle_off_screen(self):
+        # A flex item keeps its longest word's width unless it may shrink (min-width: 0) and break that word.
+        for name, shell in (("brief", SHELL), ("blueprint", brief.blueprint.SHELL.read_text(encoding="utf-8"))):
+            with self.subTest(view=name):
+                rule = re.search(r"\.title-row h1 \{([^}]*)\}", shell)[1]
+                self.assertRegex(rule, r"min-width:\s*0\b")
+                self.assertRegex(rule, r"overflow-wrap:\s*(anywhere|break-word)")
+
     def test_views_offer_a_dark_mode_toggle_that_survives_sandboxed_frames(self):
         for name, shell in (("brief", SHELL), ("blueprint", brief.blueprint.SHELL.read_text(encoding="utf-8"))):
             with self.subTest(view=name):
