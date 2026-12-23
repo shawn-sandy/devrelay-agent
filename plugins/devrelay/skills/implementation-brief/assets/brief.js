@@ -4,7 +4,8 @@
 // BriefCore must not touch the DOM: scripts/test_brief.py runs it on its own and compares it with scripts/brief.py.
 
 /** @typedef {{done: boolean, text: string}} Check */
-/** @typedef {{meta: Record<string, string>, title: string, sections: Record<string, string>, lines: number, scopeItems: number, criteria: Check[]}} Brief */
+/** @typedef {{when: string|null, done: boolean, text: string}} Task */
+/** @typedef {{meta: Record<string, string>, title: string, sections: Record<string, string>, lines: number, scopeItems: number, criteria: Check[], handoff: Task[]}} Brief */
 /** @typedef {{level: 'error'|'warning', code: string, message: string}} Issue */
 
 const BriefCore = (() => {
@@ -13,7 +14,7 @@ const BriefCore = (() => {
   const ITEM_RE = /^(?:[-*+]|\d+[.)])\s+\S/;
   const STATUSES = ['draft', 'approved', 'in-progress', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
-  const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
+  const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
   const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
 
   /** Top-level list items in a section: the shallowest indent wins, so nested points and fenced examples are not counted. @param {string} scope */
@@ -65,7 +66,10 @@ const BriefCore = (() => {
     }
     const scope = sections['scope'] !== undefined ? sections['scope'] : (sections['goal and scope'] || '');
     const total = input.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n').length;
-    return { meta, title, sections, lines: total, scopeItems: countItems(scope), criteria };
+    // The developer handoff does not count toward the size limit, so its lines are taken off.
+    const handoffLines = raw['developer handoff'] ? raw['developer handoff'].join('\n').replace(/\n+$/, '').split('\n').length : 0;
+    return { meta, title, sections, lines: total - handoffLines, scopeItems: countItems(scope), criteria,
+      handoff: BlueprintCore.parseHandoff(sections['developer handoff'] || '') };
   }
 
   /** @param {Brief} brief */
@@ -83,8 +87,9 @@ const BriefCore = (() => {
     if (!brief.criteria.length) issues.push({ level: 'error', code: 'criteria', message: "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)" });
     const open = brief.criteria.filter((c) => !c.done).length;
     if (status === 'done' && open) issues.push({ level: 'error', code: 'done-open', message: `status is done but ${open} acceptance criteria are not ticked` });
+    BlueprintCore.checkHandoff(brief, status, (level, code, message) => { issues.push({ level, code, message }); });
     if (status === 'draft' && brief.criteria.some((c) => c.done)) issues.push({ level: 'warning', code: 'draft-ticked', message: 'status is draft but some criteria are ticked; set in-progress' });
-    if ((status === 'approved' || status === 'in-progress') && brief.criteria.length && !open && !BlueprintCore.hasOpenBox(brief.sections['acceptance criteria'] || '')) issues.push({ level: 'warning', code: 'ticked-not-done', message: `every acceptance criterion is ticked but status is ${status}; set done` });
+    if ((status === 'approved' || status === 'in-progress') && brief.criteria.length && !open && brief.handoff.every((t) => t.done) && !BlueprintCore.hasOpenBox(brief.sections['acceptance criteria'] || '')) issues.push({ level: 'warning', code: 'ticked-not-done', message: `every acceptance criterion is ticked but status is ${status}; set done` });
     const over = [[brief.lines, 'lines', MAX_LINES], [brief.scopeItems, 'scope items', MAX_SCOPE_ITEMS], [brief.criteria.length, 'acceptance criteria', MAX_CRITERIA]]
       .filter(([n, , cap]) => n > cap).map(([n, what, cap]) => `${n} ${what} (limit ${cap})`);
     if (over.length) issues.push({ level: 'warning', code: 'oversized', message: `brief is too big for one screen: ${over.join(', ')}; offer an implementation blueprint instead` });
@@ -96,7 +101,8 @@ const BriefCore = (() => {
     const done = brief.criteria.filter((c) => c.done).length;
     const total = brief.criteria.length;
     return { status: statusOf(brief), criteria: { done, total },
-      percent: total ? Math.floor((200 * done + total) / (2 * total)) : 0, complete: total > 0 && done === total };
+      percent: total ? Math.floor((200 * done + total) / (2 * total)) : 0, complete: total > 0 && done === total && brief.handoff.every((t) => t.done),
+      ...BlueprintCore.handoffProgress(brief.handoff) };
   }
 
   /** @param {string} s */
@@ -141,6 +147,7 @@ const BriefCore = (() => {
     lines.push('Read it all first; it is the working contract.');
     if (statusOf(brief) === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Implement within scope and test against the acceptance criteria. Set `status: in-progress` when you start, and tick a criterion (`- [x]`) in the markdown only after it passes.');
+    lines.push(...BlueprintCore.handoffPrompt(brief.handoff));
     lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
     return lines.join('\n');
   }
@@ -151,9 +158,9 @@ const BriefCore = (() => {
 if (typeof module !== 'undefined') module.exports = BriefCore;
 
 if (typeof document !== 'undefined') (() => {
-  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'acceptance criteria', 'delivery', 'approval'];
+  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'developer handoff', 'acceptance criteria', 'delivery', 'approval'];
   /** @type {Record<string, string>} */
-  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'acceptance criteria': 'Acceptance criteria', delivery: 'Delivery', approval: 'Approval' };
+  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'developer handoff': 'Developer handoff', 'acceptance criteria': 'Acceptance criteria', delivery: 'Delivery', approval: 'Approval' };
   const { esc, inline } = BriefCore;
   /** @param {string} id */
   const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -173,6 +180,9 @@ if (typeof document !== 'undefined') (() => {
   syncTheme();
   /** @param {boolean} on */
   const box = (on) => `<span class="box${on ? ' on' : ''}" role="img" aria-label="${on ? 'done' : 'not done'}">${on ? '✓' : ''}</span>`;
+
+  /** @param {Check[]} items */
+  const checks = (items) => '<ul class="checks">' + items.map((c) => `<li>${box(c.done)}<span>${inline(c.text)}</span></li>`).join('') + '</ul>';
 
   /** Paragraphs, bullet or numbered lists and code blocks. @param {string} text */
   function blocks(text) {
@@ -229,7 +239,8 @@ if (typeof document !== 'undefined') (() => {
     bar.setAttribute('aria-valuenow', String(prog.percent));
     bar.classList.toggle('complete', prog.complete);
     /** @type {HTMLElement} */ (bar.firstElementChild).style.width = prog.percent + '%';
-    byId('progress-label').textContent = `${prog.percent}% · ${prog.criteria.done}/${prog.criteria.total} criteria`;
+    byId('progress-label').textContent = `${prog.percent}% · ${prog.criteria.done}/${prog.criteria.total} criteria` +
+      (prog.handoff && prog.handoff.done < prog.handoff.total ? ` · ${prog.handoff.total - prog.handoff.done} waiting on the developer` : '');
 
     let html = '';
     if (issues.length) {
@@ -241,8 +252,10 @@ if (typeof document !== 'undefined') (() => {
     for (const key of SHOWN) {
       if (!Object.hasOwn(brief.sections, key) || !brief.sections[key].trim()) continue;
       const body = key === 'acceptance criteria'
-        ? '<ul class="checks">' + brief.criteria.map((c) => `<li>${box(c.done)}<span>${inline(c.text)}</span></li>`).join('') + '</ul>'
-        : blocks(brief.sections[key]);
+        ? checks(brief.criteria)
+        : key === 'developer handoff' && brief.handoff.length
+          ? BlueprintCore.handoffGroups(brief.handoff).map((g) => (g.name ? `<h3>${esc(g.name)}</h3>` : '') + checks(g.tasks)).join('')
+          : blocks(brief.sections[key]);
       html += `<section aria-labelledby="section-${key.replace(/ /g, '-')}"><h2 id="section-${key.replace(/ /g, '-')}">${LABELS[key]}</h2>${body}</section>`;
     }
     const meta = document.querySelector('meta[name="blueprint-path"]');

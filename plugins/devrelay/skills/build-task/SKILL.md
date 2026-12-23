@@ -58,11 +58,15 @@ Ask "Approve this spec, or request changes?" and wait. Treat any clear yes, incl
 
 ## Building from a blueprint
 
-If the spec is a step of an approved implementation blueprint, follow "Prove a step before ticking it" in the blueprint skill's `references/sync.md`: run the step's `Verify:` yourself, tick it in the feature's own commit when everything passes, and ask the developer to confirm what you cannot check before ticking. Then keep the view in step as the same file says: set `status: in-progress` and `branch: <branch>` when you start and `done` when every step and criterion is ticked, re-render, and update the artifact named by `artifact:` in the front matter, or regenerate the HTML file where there is no artifact tool. With no `artifact:` key and no rendered HTML, update nothing. When the task's pull request merges or the blueprint is set to `done`, run the closing step in `sync.md` ("When the work is finished").
+If the spec is a step of an approved implementation blueprint, follow "Prove a step before ticking it" in the blueprint skill's `references/sync.md`: run the step's `Verify:` yourself, tick it in the feature's own commit when everything passes, and ask the developer to confirm what you cannot check before ticking. Then keep the view in step as the same file says: set `status: in-progress` and `branch: <branch>` when you start and `done` when every step and criterion is ticked and no developer task is open, re-render, and update the artifact named by `artifact:` in the front matter, or regenerate the HTML file where there is no artifact tool. With no `artifact:` key and no rendered HTML, update nothing. When the task's pull request merges or the blueprint is set to `done`, run the closing step in `sync.md` ("When the work is finished").
 
 ## Building from a brief
 
-If the task comes from an approved implementation brief, tick each acceptance criterion (`- [x]`) in the brief only after its check passes, in the feature's own commit. Leave the rest open and say why in the report. Set `status: in-progress` when you start and `done` when every criterion is ticked.
+If the task comes from an approved implementation brief, tick each acceptance criterion (`- [x]`) in the brief only after its check passes, in the feature's own commit. Leave the rest open and say why in the report. Set `status: in-progress` when you start and `done` when every criterion is ticked and no developer task is open.
+
+## Developer tasks
+
+A brief or blueprint can have a Developer handoff: work only the developer can do. Before building, ask for its open Before starting tasks. If one is not ready, build what it does not block, stop at the rest, and say what is waiting. Tick a task only when the developer confirms it. Add one you find while building to the right checklist and tell the developer at once; it needs no new approval unless it changes the scope. List the open ones in the report.
 
 ## Record
 

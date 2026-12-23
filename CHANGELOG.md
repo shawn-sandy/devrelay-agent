@@ -4,6 +4,20 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-23
+
+### Added
+
+- Briefs and blueprints can have a Developer handoff: the work only a person can do, on up to three checklists (Before starting, Before merging, After merge). A brief gives each task one line. A blueprint also says why the agent cannot do it, what it blocks and how to confirm it, and its check fails when one of these is missing.
+- The agent asks for the Before starting tasks before it builds, works around one that is not ready, and ticks a task only when the developer confirms it. A task found while building is added and reported at once.
+- The page views, build prompts, completion hook and Plan Hub show open developer tasks apart from the build's progress. The hook names open Before starting and Before merging tasks before a pull request or a merge. After merge tasks never cause that warning.
+
+### Changed
+
+- A brief or blueprint cannot be `done` while a developer task is open. Documents without a Developer handoff behave as before.
+- A brief is now described as the short spec and a blueprint as the full spec, in both skills, the README and the usage guide. Skill names and trigger phrases are unchanged.
+- A brief that becomes a blueprint keeps its developer tasks word for word. They do not count toward the brief's size limit.
+
 ## [0.8.3] — 2026-12-23
 
 ### Changed

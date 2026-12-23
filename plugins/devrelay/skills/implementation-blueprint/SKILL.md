@@ -1,9 +1,11 @@
 ---
 name: implementation-blueprint
-description: Use for "create a blueprint", "write a blueprint", "make a blueprint", "do a blueprint", "draft a blueprint", "blueprint this", "implementation blueprint", "plan this build", "let's plan this" or "write a plan for this". Writes a markdown plan for a large or multi-part build, with verified steps, acceptance criteria and progress tracking.
+description: Use for "create a blueprint", "write a blueprint", "make a blueprint", "do a blueprint", "draft a blueprint", "blueprint this", "implementation blueprint", "plan this build", "let's plan this" or "write a plan for this". Writes a full spec: a markdown plan for a large or multi-part build, with verified steps, acceptance criteria, developer-only tasks and progress tracking. For a small or medium change, use implementation-brief, the short spec.
 ---
 
 # Implementation Blueprint
+
+A blueprint is a **full spec**. Its sibling, the implementation brief, is the **short spec**: a goal, a scope and checks on one screen, for a small or medium change.
 
 Plan a large build so that someone else (a developer, another agent, or you in a fresh session) can carry it out without re-deriving decisions, and so anyone can see how far along it is. The plan is a markdown spec; a static HTML page shows it with status and a progress bar. Work with any coding agent or human developer; the core rules here name no particular model, host or tool.
 
@@ -23,6 +25,7 @@ Large plans fail when "done" is vague, when steps can't be checked, when paralle
 - Every step has an action, a `Why:` naming the criterion it moves, and a `Verify:` someone else can re-run.
 - Every acceptance criterion is a result a user or caller can observe, and `## Verification` walks the whole change end to end.
 - If there are lanes, no two own the same files and each lane's last `Verify:` proves that lane on its own.
+- Work only the developer can do is under `## Developer Handoff`, each task with its `Why you:` and `Confirm:`.
 - Open questions were asked before drafting, or, with no one to ask, listed under `## Open Questions` with the default assumed.
 - The developer approved the blueprint (`status: approved`), and it was delivered the way the host's adapter describes.
 - Nothing was built, committed, pushed or merged as part of planning.
@@ -31,7 +34,7 @@ Large plans fail when "done" is vague, when steps can't be checked, when paralle
 
 Use your judgment about the order and depth of everything below, except that questions come before the draft and the check comes before handoff.
 
-**Take stock.** Read the code the plan touches, in proportion to its size: entry points, existing tests and their real commands, and the repository's conventions (agent instruction files such as AGENTS.md or CLAUDE.md, contributing docs, lint and type settings). Note constraints and risks as you go.
+**Take stock.** Read the code the plan touches, in proportion to its size: entry points, existing tests and their real commands, and the repository's conventions (agent instruction files such as AGENTS.md or CLAUDE.md, contributing docs, lint and type settings). Note constraints and risks as you go, and anything only the developer can do: accounts, keys, access, checks on a real device, release steps.
 
 **Ask once, before drafting.** Ask only what changes scope, approach or acceptance, all in one short round, each with your recommended default. If nothing is unclear, skip straight to the draft.
 
@@ -45,7 +48,7 @@ Use your judgment about the order and depth of everything below, except that que
 - `references/red-green-verify.md` when steps change application code and the repository has a test runner.
 - `references/ui-previews.md` when the plan changes something people see.
 
-**Check before handoff.** Where you can run Python 3, run `python3 scripts/blueprint.py check <spec>` from this skill's folder and fix every error in the markdown. Otherwise walk the check list in `references/spec-format.md` by hand. The check covers the required sections, Why and Verify on every step, lane ownership and dependencies, preview blocks, and status.
+**Check before handoff.** Where you can run Python 3, run `python3 scripts/blueprint.py check <spec>` from this skill's folder and fix every error in the markdown. Otherwise walk the check list in `references/spec-format.md` by hand. The check covers the required sections, Why and Verify on every step, lane ownership and dependencies, developer tasks, preview blocks, and status.
 
 **Show it and get approval.** Give a one-paragraph summary (objective, number of steps and lanes, the riskiest step, open questions) and the blueprint itself through the host's adapter. Ask "Approve this blueprint, or request changes?" Treat any clear yes, including a short spoken one, as approval, then set `status: approved` and save the record.
 
@@ -58,10 +61,20 @@ The markdown spec is the only source of truth. The HTML view is generated from i
 - `status:` in the front matter moves `draft` → `approved` → `in-progress` → `done`. Older words (`completed`, `todo`) are read but warned about; write these four.
 - When building starts, set `status: in-progress` and `branch: <branch>` before the first step lands. Writing a blueprint never adds `branch:`; see `references/sync.md` for what the hook does with it.
 - As work lands, tick steps (`1. [x] …`) and criteria (`- [x] …`) in the markdown. The view computes the progress bar from those ticks.
-- A blueprint is `done` only when every step and acceptance criterion is ticked; the check fails on an open criterion and warns on an open step. Then set `status: done`; the check warns while everything is ticked and it is not. In Claude Code the plugin's hook sets it (see `references/sync.md`).
+- A blueprint is `done` only when every step and acceptance criterion is ticked and no developer task is open; the check fails on an open criterion or developer task and warns on an open step. Then set `status: done`; the check warns while everything is ticked and it is not. In Claude Code the plugin's hook sets it (see `references/sync.md`).
 - After editing the spec, regenerate the view (`python3 scripts/blueprint.py render <spec>`, or embed the spec in `assets/blueprint.html` as the adapter describes). A spec with `artifact: <slug>` also has its published copy updated, including once more when the work merges; see `references/sync.md`.
 
 Whoever builds from the blueprint (Build Team, Build Task or a person) owns the ticking; the blueprint never ticks a box without the evidence its `Verify:` names.
+
+## Developer handoff
+
+`## Developer Handoff` sets apart the work only a person can do, on up to three checklists: **Before starting**, **Before merging** and **After merge**. `references/spec-format.md` has the syntax. Leave the section out when there is no such work.
+
+- List a task only if the agent truly cannot do it or is not allowed to. Name a key, never its value.
+- Before building, ask for the open Before starting tasks. If one is not ready, build the steps it does not block, stop at the ones it does, and say what is waiting.
+- Tick a task only when the developer confirms it, as "Prove a step before ticking it" in `references/sync.md` says.
+- A task found while building goes on the right checklist, and the developer hears about it at once. It needs no new approval unless it changes the scope.
+- Open After merge tasks never hold back a pull request or a merge. Once merged, the blueprint stays `in-progress` until they are confirmed.
 
 ## Record
 

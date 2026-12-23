@@ -789,6 +789,7 @@ class ItemTests(HubTest):
         self.assertEqual(got["ifNew"], {"title": "Implementation brief: Focus", "url": "https://claude.ai/artifact/abc"})
         self.assertEqual(data["reason"], {"__delete__": True})  # an older "unknown" must not linger
         self.assertEqual(data["recordSha"], {"__delete__": True})  # so a refresh reads the record again
+        self.assertEqual(data["developerTasks"], {"__delete__": True})  # the last one may just have been ticked
         # The hash is git's own, so a refresh can tell when GitHub has this very file.
         blob = (self.run_dir / "record.md").read_bytes()
         self.assertEqual(data["unpushed"], {"sha": hashlib.sha1(b"blob %d\0" % len(blob) + blob).hexdigest(), "at": "2026-12-22T12:00:00Z"})
