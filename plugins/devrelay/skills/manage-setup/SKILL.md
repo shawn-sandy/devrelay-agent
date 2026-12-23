@@ -54,7 +54,7 @@ A setup is for the person (every project), for one project, or for both. If `sco
 3. No changes: say so, and go to step 6. Otherwise show each change as setting, old value and new value, with the file's path, and ask for a yes. A spoken yes counts. "Save my setup" alone is not the yes, because the person has not seen the changes.
 4. On a yes, run the same command with `write` in place of `diff`, and `--confirm <code>`. On a no, write nothing. Their answers stay in the form.
 5. Say which file was written, and that the skill uses it from its next run.
-6. Merge `{"written": "<time now, UTC, ISO 8601>"}` into `form/current` and delete `answers/current`, so the page shows that it is done.
+6. Merge `{"written": "<time now, UTC, ISO 8601>", "values": <the values from answers.json>}` into `form/current`, and only then delete `answers/current`. The page then shows that it is done, and still holds the saved values when it is loaded again.
 
 ## Update
 

@@ -188,6 +188,12 @@ class WriteTests(FileCase):
         self.put(self.home, {"tone": "playful"})
         self.save({"days": 6}, scope="project", project=self.one)
         self.assertEqual(json.loads((self.one / ".agent-setups/my-plugin/settings.json").read_text(encoding="utf-8")), {"days": 6})
+        # Changed back to the person's own value, it leaves the project file, and the project follows them again.
+        changes = self.save({"days": 3}, scope="project", project=self.one)["changes"]
+        self.assertEqual([(c["from"], c["to"]) for c in changes], [(6, 3)])
+        self.assertEqual(json.loads((self.one / ".agent-setups/my-plugin/settings.json").read_text(encoding="utf-8")), {})
+        self.put(self.home, {"days": 5})
+        self.assertEqual(setup.show(VALID, self.one)["settings"]["days"], 5)
         # A person can also blank a setting for one project.
         self.put(self.home, {"key": "MAIL_KEY"})
         self.save({"key": ""}, scope="project", project=self.one)

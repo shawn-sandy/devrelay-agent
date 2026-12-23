@@ -40,7 +40,7 @@ KEY_RE = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,63}")
 SEGMENT_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9 ._-]*")
 ENV_RE = re.compile(r"[A-Z_][A-Z0-9_]*")
 # C0 and C1 controls and the two Unicode line separators would break a YAML or markdown file. Tab and newline are fine.
-CONTROL_RE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
+CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
 # Names JavaScript treats specially, which the page and a mod also read.
 RESERVED_KEYS = {"__proto__", "constructor", "prototype"}
 SECRET_NAME_RE = re.compile(r"\b(?:passwords?|passwd|passphrases?|passcode|secrets?|credentials?|tokens?|(?:api|access|private|secret) ?keys?)\b", re.I)
@@ -556,7 +556,8 @@ def plan(setup, opened, answers, project=None):
                     continue  # nothing to say: the field was and is empty
             elif new is None and stored[key] is None or same(stored[key], new):
                 continue
-            edits[key] = new
+            # Back to the person's own value: take the project's out, so the project follows them again.
+            edits[key] = None if key in stored and inherited and same(new, inherited[key]) else new
             changes.append({"file": shown_path(path, scope, project), "setting": fields[key]["label"], "key": key,
                             "from": stored.get(key), "to": new})
         if edits:

@@ -80,6 +80,13 @@ class CoreTests(unittest.TestCase):
         bad = [None, {}, [], form([]), form([{"key": "a", "type": "date"}]), {**form(), "openId": ""}, {**form(), "setup": None}]
         self.assertEqual(run("d.bad.map((b) => SetupCore.read(b))", bad=bad), [None] * len(bad))
 
+    def test_a_form_whose_answers_were_written_holds_them_when_loaded_again(self):
+        opened = setup.form(VALID, "personal")
+        after = "{...d.form, written: 'now', values: SetupCore.answers(SetupCore.read(d.form), {...SetupCore.read(d.form).values, days: 5}, 'now').values}"
+        self.assertEqual(run(f"SetupCore.read({after}).values.days", form=opened), 5)
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn('"values": <the values from answers.json>}` into `form/current`, and only then delete `answers/current`', text)
+
     def test_answers_are_accepted_by_the_script(self):
         opened = {**setup.form(VALID, "personal"), "values": {"folder": "drafts", "tone": "playful", "reviewers": ["Ana"], "days": 3, "key": ""}}
         sent = run("(() => { const f = SetupCore.read(d.form); return SetupCore.answers(f, {...f.values, days: 5}, 'now'); })()", form=opened)

@@ -126,12 +126,13 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 export async function readSetup(host: SettingsHost, project?: string): Promise<{ settings: SetupSettings; problems: string[] }> {
   const problems: string[] = []
   const saved: Saved[] = []
-  const load = async (path: string): Promise<void> => {
+  const load = async (path: string, keys: readonly string[]): Promise<void> => {
     try {
       if (!(await host.fs.exists(path))) return
       const data: unknown = JSON.parse(String(await host.fs.read(path)))
       if (!isObject(data)) throw new Error('it does not hold settings')
-      saved.push({ path, data })
+      // Only the settings this file holds: the same name elsewhere in it belongs to something else.
+      saved.push({ path, data: Object.fromEntries(Object.entries(data).filter(([key]) => keys.includes(key))) })
     } catch (error) {
       problems.push(`${path} was not used: ${error instanceof Error ? error.message : String(error)}`)
     }
@@ -196,13 +197,14 @@ def reader_text(setup, script):
             value = f"{names[when['key']]} === {js(when['is'])} ? {value} : undefined"
         lines.append(f"  const {names[key]} = {value}")
     paths = []
+    keys_of = lambda output: js(output.get("fields") or [f["key"] for f in fields])
     if "project" in setup["scopes"]:
         for output in setup["outputs"]:
             place = output["path"] if output.get("at") == "project-root" else f"{script.FOLDER}/{setup['id']}/{output['path']}"
-            paths.append(f"  if (project) await load(`${{project}}/{place}`)")
+            paths.append(f"  if (project) await load(`${{project}}/{place}`, {keys_of(output)})")
     if "personal" in setup["scopes"]:
         paths.append("  const home = (await host.env.get('HOME')) ?? (await host.env.get('USERPROFILE'))")
-        paths += [f"  if (home) await load(`${{home}}/{script.FOLDER}/{setup['id']}/{o['path']}`)" for o in setup["outputs"]]
+        paths += [f"  if (home) await load(`${{home}}/{script.FOLDER}/{setup['id']}/{o['path']}`, {keys_of(o)})" for o in setup["outputs"]]
     result = []
     for field in fields:
         name = names[field["key"]]

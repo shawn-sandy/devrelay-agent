@@ -61,7 +61,7 @@ It sits beside the `SKILL.md` that opens it. `python3 scripts/setup.py check <se
 - Personal: `~/.agent-setups/<id>/<path>`.
 - Project: `<project>/.agent-setups/<id>/<path>`, or `<project>/<path>` when the output has `"at": "project-root"`.
 - Refused: absolute paths, `..`, any hidden file or folder in the path, `AGENTS.md`, `CLAUDE.md`, and any folder or file that is a link.
-- With both scopes, a project value wins over a personal one, setting by setting. Anything missing uses the default. A project file holds only what differs from the person's own settings.
+- With both scopes, a project value wins over a personal one, setting by setting. Anything missing uses the default. A project file holds only what differs from the person's own settings: changing one back to the person's value takes it out of the project file.
 - Saving changes only the settings in the setup. Other settings, comments and the body of a markdown file stay. A file that cannot be read is reported and left alone.
 
 ## The form's page
@@ -70,7 +70,7 @@ One private page per setup, with a database declared `{"rules": [{"path": "", "r
 
 | Path | Written by | Holds |
 | --- | --- | --- |
-| `form/current` | The agent | What `setup.py form` prints. `written` is added after the file is written |
+| `form/current` | The agent | What `setup.py form` prints. After the file is written, `written` is added and `values` becomes the saved answers |
 | `answers/current` | The page | `openId`, `values` and `savedAt` |
 
 `openId` changes each time the form is opened. Answers count only when their `openId` is the one in `form/current`, and a project form only for the project it names. The agent deletes `answers/current` once the file is written.

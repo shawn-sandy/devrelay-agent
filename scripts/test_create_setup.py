@@ -166,6 +166,11 @@ class ReaderTests(BundleCase):
         {"key": "note", "label": "Note", "type": "long-text", "showWhen": {"key": "on-air", "is": True}},
     ]
 
+    RUNNER = ("import { existsSync, readFileSync } from 'node:fs'\nimport { readSetup } from './setup-settings.mjs'\n"
+              "const [home, project] = process.argv.slice(2)\n"
+              "const host = { env: { get: async n => (n === 'HOME' ? home : undefined) }, fs: { exists: async p => existsSync(p), read: async p => readFileSync(p, 'utf8') } }\n"
+              "process.stdout.write(JSON.stringify(await readSetup(host, project)))\n")
+
     def setUp(self):
         super().setUp()
         self.put(usedBy="mod", fields=self.FIELDS)
@@ -220,10 +225,7 @@ class ReaderTests(BundleCase):
         home, project = self.root / "home", self.root / "project"
         runner = self.root / "out/run.mjs"
         shutil.copy(self.root / "out/setup-settings.js", self.root / "out/setup-settings.mjs")
-        runner.write_text("import { existsSync, readFileSync } from 'node:fs'\nimport { readSetup } from './setup-settings.mjs'\n"
-                          "const [home, project] = process.argv.slice(2)\n"
-                          "const host = { env: { get: async n => (n === 'HOME' ? home : undefined) }, fs: { exists: async p => existsSync(p), read: async p => readFileSync(p, 'utf8') } }\n"
-                          "process.stdout.write(JSON.stringify(await readSetup(host, project)))\n", encoding="utf-8")
+        runner.write_text(self.RUNNER, encoding="utf-8")
         cases = [
             (None, None, 0),
             ({"tone": "playful", "reviewers": ["Ana"], "days": 5, "limit": 2, "where": []}, {"days": 7, "on-air": False}, 0),
@@ -243,6 +245,23 @@ class ReaderTests(BundleCase):
                 with unittest.mock.patch.object(script.Path, "home", return_value=home):
                     self.assertEqual(found["settings"], script.show(self.data, project)["settings"])
                 self.assertEqual(len(found["problems"]), problems)
+        # With two files, each setting comes only from the file that holds it.
+        self.put(usedBy="mod", fields=[{"key": k, "label": k, "type": "text"} for k in "ab"],
+                 outputs=[{"path": f"{k}.json", "format": "json", "fields": [k]} for k in "ab"])
+        self.assertEqual(self.compile("export { readSetup }\nexport type A = SettingsHost\nexport type B = SetupSettings\n", "--outDir", str(self.root / "two")).returncode, 0)
+        shutil.copy(self.root / "two/setup-settings.js", self.root / "out/setup-settings.mjs")
+        for name, data in (("a", {"a": "1", "b": "not this one"}), ("b", {"b": "2"})):
+            (home / f".agent-setups/my-plugin/{name}.json").write_text(json.dumps(data), encoding="utf-8")
+        found = json.loads(subprocess.run(["node", str(runner), str(home), str(project)], capture_output=True, text=True, timeout=60).stdout)
+        self.assertEqual(found, {"settings": {"a": "1", "b": "2"}, "problems": []})
+
+    @unittest.skipUnless(shutil.which("tsc") and shutil.which("node"), "tsc and node are needed to run the reader")
+    def test_a_damaged_file_is_named_and_not_used(self):
+        self.assertEqual(self.compile("export { readSetup }\nexport type A = SettingsHost\nexport type B = SetupSettings\n", "--outDir", str(self.root / "out")).returncode, 0)
+        home, project, runner = self.root / "home", self.root / "project", self.root / "out/run.mjs"
+        shutil.copy(self.root / "out/setup-settings.js", self.root / "out/setup-settings.mjs")
+        runner.write_text(self.RUNNER, encoding="utf-8")
+        (home / ".agent-setups/my-plugin").mkdir(parents=True)
         (home / ".agent-setups/my-plugin/settings.json").write_text("{broken", encoding="utf-8")
         found = json.loads(subprocess.run(["node", str(runner), str(home), str(project)], capture_output=True, text=True, timeout=60).stdout)
         self.assertEqual(found["settings"]["days"], 3)
