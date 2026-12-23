@@ -12,6 +12,8 @@ Ask once per record, after it is saved with `status: approved`. Do not ask:
 
 Look up the record's own repository (its `repo:` key, or the origin remote) and whether it is public. Pick a priority to suggest (see Priority). Then ask one question, in whatever way the host asks questions: "Create an issue for this in owner/name, at Medium priority? <why, in a few words>" If the repository is public, add that anyone will be able to read the issue. If you cannot tell, say so.
 
+When a blueprint was split into parts, ask once for all of them ("Create an issue for each of the 2 parts in owner/name, at Medium priority?"), create one issue per part, and record each in its own part.
+
 Approving the record is not a yes to the issue. If the developer approved and asked to build in one go, ask, and start building without waiting for the answer.
 
 - **Yes:** create the issue at the suggested priority, then record it.

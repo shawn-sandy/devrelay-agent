@@ -5,7 +5,7 @@ A lane is a run of steps that one worker owns end to end, so independent parts c
 ## Chain or lanes
 
 - **A chain:** step seven depends on a choice made in step two. Parallel workers gain nothing, so use phases if it is long.
-- **Lanes:** groups of steps that touch disjoint files and can each be verified on their own. Use 2 to 5 lanes.
+- **Lanes:** groups of steps that touch disjoint files and can each be verified on their own. Use 2 to 4 lanes, plus `lead`. Keep related steps in one lane; `splitting.md` covers a lane or a blueprint that is too long.
 - **Both:** lanes on the outside, phases inside a lane as that worker's checkpoints.
 
 Never force lanes on a chain: if every lane would wait for the one before it, nothing runs in parallel, so plan a chain (the check warns about this). When in doubt, plan a chain.

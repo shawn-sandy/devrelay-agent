@@ -31,6 +31,11 @@ REMOTE_RE = re.compile(r"^(?:(?:https?|ssh|git)://[^/]+/|(?:[\w.-]+@)?[\w.-]{2,}
 STATUSES = ("draft", "approved", "in-progress", "done")
 LEGACY_STATUS = {"todo": "draft", "in_progress": "in-progress", "completed": "done"}
 TYPES = ("feature", "fix", "refactor", "docs", "chore")
+# When a draft is long enough to offer a split (references/splitting.md). Keep in step with assets/blueprint.html.
+MAX_STEPS = 10
+MAX_LANES = 4
+MAX_LANE_STEPS = 6
+PART_RE = re.compile(r"^([1-9][0-9]*) of ([1-9][0-9]*)$")
 
 TITLE_RE = re.compile(r"^# (?:Blueprint|Plan):\s*(.+?)\s*$")
 SECTION_RE = re.compile(r"^## (.+?)\s*$")
@@ -383,6 +388,9 @@ def check(spec):
         if not phase["steps"]:
             add("error", "phase-empty", f"phase '{phase['name']}' has no steps")
     _check_lanes(spec, add)
+    if status == "draft":
+        _check_size(spec, add)
+    _check_part(spec, add)
     for preview in spec["previews"]:
         if preview["html"] is None or "<html" not in preview["html"].lower():
             add("error", "preview-html", f"preview '{preview['label']}' needs one ```html block with a full document")
@@ -407,6 +415,31 @@ def check(spec):
             and not open_boxes(sections.get("steps", "") + "\n" + sections.get("acceptance criteria", "")):
         add("warning", "ticked-not-done", f"every step and acceptance criterion is ticked but status is {status}; set done")
     return issues
+
+
+def _check_size(spec, add):
+    """Only a draft is measured: approving it settles its size, so an approved or older blueprint is never nagged."""
+    workers = [lane for lane in spec["lanes"] if lane["name"] != "lead"]
+    if spec["lanes"]:
+        if len(workers) > MAX_LANES:
+            add("warning", "size-lanes", f"{len(workers)} lanes besides lead, limit {MAX_LANES}; offer to split this into parts")
+        for lane in spec["lanes"]:
+            if len(lane["steps"]) > MAX_LANE_STEPS:
+                add("warning", "size-lane-steps", f"lane '{lane['name']}' has {len(lane['steps'])} steps, limit {MAX_LANE_STEPS}; "
+                    "regroup steps that are not related, and keep related ones together")
+    elif len(spec["steps"]) > MAX_STEPS:
+        add("warning", "size-steps", f"{len(spec['steps'])} steps, limit {MAX_STEPS}; offer to split this into parts")
+
+
+def _check_part(spec, add):
+    part = spec["meta"].get("part")
+    if part is None:
+        return
+    match = PART_RE.match(part)
+    if not match or int(match[2]) < 2 or int(match[1]) > int(match[2]):
+        add("warning", "part", "part must look like '1 of 2'")
+    if not spec["sections"].get("parts", "").strip():
+        add("warning", "parts-missing", "a blueprint that is one of several parts needs a ## Parts section linking the others")
 
 
 def _check_lanes(spec, add):

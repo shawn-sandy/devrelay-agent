@@ -13,7 +13,7 @@ repo: owner/name     # from the origin remote; leave out if there is none (optio
 ---
 ```
 
-One `key: value` per line; a `#` comment after a value is ignored. `branch: <name>` (optional) names the branch that is building the spec; it is added when building starts. `artifact: <slug>` (optional) names the published copy of the view; the Claude adapter writes it and builders read it (see `sync.md`). `issue: <url>` or `issue: none` (optional) records the answer to the issue question (see `issue.md`), and `priority: <name>` (optional) the priority chosen with it, which the view shows. Other keys are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
+One `key: value` per line; a `#` comment after a value is ignored. `branch: <name>` (optional) names the branch that is building the spec; it is added when building starts. `artifact: <slug>` (optional) names the published copy of the view; the Claude adapter writes it and builders read it (see `sync.md`). `issue: <url>` or `issue: none` (optional) records the answer to the issue question (see `issue.md`), and `priority: <name>` (optional) the priority chosen with it, which the view shows. `part: 1 of 2` (optional) marks one part of a split blueprint (see `splitting.md`). Other keys are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
 
 ## Required sections
 
@@ -41,6 +41,7 @@ One `key: value` per line; a `#` comment after a value is ignored. `branch: <nam
 
 Include a section when it earns its place.
 
+- **`## Parts`:** the other parts of a split blueprint, with links. Required with `part:`. See `splitting.md`.
 - **`## Context`:** why now, constraints, known risks and their mitigations, and the issue link if there is one. Write for a reader who was not in the planning conversation. Omit for self-evident chores.
 - **`## Decisions`:** settled choices, one bullet each, with the reason. A resumed session reads this instead of re-arguing. A gap the developer left to you starts with `Assumed:` (see `gap-check.md`).
 - **`## Files`:** `- path (new|modified|deleted|generated) — note`. Lanes' `owns:` lists are checked against your intent here.
@@ -86,8 +87,8 @@ Developer tasks are counted apart from steps and criteria, so they never change 
 | Contained change | 1 to 3 | 2 or 3 criteria; skip Context |
 | Feature or multi-file fix | 3 to 6 | Context, Files, Tests |
 | Cross-cutting or hard to reverse | 6 to 10 | Decisions, a decision story in Context, phases or lanes |
-| Long chain | 10+ | `### Phase:` headings, each ending at a state a fresh session can pick up |
-| Independent parts | 4+ | `### Lane:` headings (see `lanes.md`) |
+| Long chain | over 10 | Offer a split (see `splitting.md`). If it stays whole, `### Phase:` headings, each ending at a state a fresh session can pick up |
+| Independent parts | 4+ | `### Lane:` headings, at most 4 besides `lead` and about 6 steps in each (see `lanes.md`) |
 
 Different objectives are different blueprints. Phases are for one objective that is simply long.
 
@@ -120,6 +121,8 @@ Warnings, worth fixing:
 - Step numbers that skip or restart.
 - `status: done` with unticked steps, or `status: draft` with ticked steps.
 - A Developer Handoff section with no tasks.
+- A draft with more than 10 steps and no lanes, more than 4 lanes besides `lead`, or a lane with more than 6 steps. See `splitting.md`.
+- A `part:` that is not like `1 of 2`, or that has no `## Parts` section.
 - Lanes that each wait for the one before, so nothing runs in parallel.
 - A preview that seems to name an outside address or navigate (a best-effort check of common patterns).
 

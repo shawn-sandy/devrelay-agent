@@ -4,6 +4,18 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-23
+
+### Added
+
+- A blueprint draft with more than 10 steps and no lanes, or more than 4 lanes besides `lead`, is offered as linked parts before approval. Each part is a complete blueprint with its own page, branch, pull request and issue. All parts are written and approved together, and a later part is checked against what the earlier one delivered before it is built.
+- The check and the view warn when a draft is over a limit, or when a lane has more than 6 steps. A long lane is regrouped by what its steps are about, and related steps stay together. Approved and older blueprints get no new warning.
+- The view shows which part a blueprint is and links to the others, and its build prompt says to confirm the earlier parts first.
+
+### Changed
+
+- The guidance on lanes is now 2 to 4 lanes plus `lead`, instead of 2 to 5.
+
 ## [0.11.0] — 2026-12-23
 
 ### Added

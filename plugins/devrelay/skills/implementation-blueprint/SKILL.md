@@ -28,6 +28,7 @@ Large plans fail when "done" is vague, when steps can't be checked, when paralle
 - Work only the developer can do is under `## Developer Handoff`, each task with its `Why you:` and `Confirm:`.
 - Open questions were asked before drafting, or, with no one to ask, listed under `## Open Questions` with the default assumed.
 - The first draft was checked for gaps once, and the developer was interviewed on the ones only they can settle.
+- A draft over the size limits was offered as linked parts, once, and the developer decided.
 - The developer approved the blueprint (`status: approved`), and it was delivered the way the host's adapter describes.
 - The developer was asked once whether to create an issue, and none was created without a yes.
 - Nothing was built, committed, pushed or merged as part of planning.
@@ -50,9 +51,11 @@ Use your judgment about the order and depth of everything below, except that que
 - `references/red-green-verify.md` when steps change application code and the repository has a test runner.
 - `references/ui-previews.md` when the plan changes something people see.
 
-**Check before handoff.** Where you can run Python 3, run `python3 scripts/blueprint.py check <spec>` from this skill's folder and fix every error in the markdown. Otherwise walk the check list in `references/spec-format.md` by hand. The check covers the required sections, Why and Verify on every step, lane ownership and dependencies, developer tasks, preview blocks, and status.
+**Check before handoff.** Where you can run Python 3, run `python3 scripts/blueprint.py check <spec>` from this skill's folder and fix every error in the markdown. Otherwise walk the check list in `references/spec-format.md` by hand. The check covers the required sections, Why and Verify on every step, lane ownership and dependencies, size, developer tasks, preview blocks, and status.
 
 **Show it and close the gaps.** Give a one-paragraph summary (objective, number of steps and lanes, the riskiest step, open questions) and the blueprint itself through the host's adapter. Then, once and without being asked, check the draft for gaps: fix what you can, and interview the developer on the rest, one question at a time. Follow `references/gap-check.md`.
+
+**Offer a split when it is long.** Run the check on the updated draft. If it warns about size, first regroup a lane that mixes unrelated work. If the blueprint still has more than 10 steps without lanes, or more than 4 lanes besides `lead`, offer once to split it into linked parts. The developer decides, and a no is final. Follow `references/splitting.md`.
 
 **Get approval.** Say what the gap check changed and assumed, then ask "Approve this blueprint, or request changes?" Treat any clear yes, including a short spoken one, as approval, then set `status: approved` and save the record.
 
