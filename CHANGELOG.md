@@ -4,6 +4,10 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+### Changed
+
+- The `/devrelay-hub` pane is easier to scan. In the terminal and the desktop app, each item is one title line and one detail line. Pressing an item shows its whole title and its buttons. Search, tabs and Refresh stay in place while the list scrolls in a terminal.
+
 ### Added
 
 - Briefs and blueprints record `created:` and `updated:` dates in their front matter, and their pages show both. The completion hook refreshes `updated:` when it changes a record's status.
