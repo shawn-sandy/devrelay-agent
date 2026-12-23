@@ -1,15 +1,19 @@
 ---
 status: approved
 artifact: 5JzEv8c5CRj8cFUYxPSdLJ
-published: 53223bb8bd25
+published: 9b4fe75825a0
 created: 2026-12-23
 updated: 2026-12-23
 repo: shawn-sandy/devrelay-agent
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/69
+priority: Medium
 ---
 
 # Implementation brief: WCAG Guide skill
 
 **View:** [published page](https://claude.ai/artifact/5JzEv8c5CRj8cFUYxPSdLJ)
+
+**Issue:** [#69](https://github.com/shawn-sandy/devrelay-agent/issues/69)
 
 **Goal:** Any coding agent, including ChatGPT, can build a new user interface to WCAG 2.2 A and AA, or review an existing one and report findings the developer can trust. It carries over the best of the Agentics `wcag-compliance-reviewer` and replaces its unreliable checker.
 
