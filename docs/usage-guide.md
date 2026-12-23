@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.10.0 provides seven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security and Plan Hub. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.11.0 provides seven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security and Plan Hub. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -50,7 +50,7 @@ Use this before coding when a concise agreement on scope is enough.
 
 > Write an implementation brief to align first-time guest counts across the dashboard and export. Preserve existing reporting windows and require cross-year regression tests. Do not implement yet.
 
-**Expected result:** a short goal, scope, constraints, acceptance criteria, delivery, and an explicit approval question. A brief is the short spec; for the full one, with numbered steps, use Implementation Blueprint. It is also shown as an HTML page with its status (draft, approved, in-progress, done) and a progress bar from its ticked acceptance criteria; in Claude that page is one artifact that is updated after each revision and status change, and elsewhere the HTML file is handed over beside the markdown. The markdown is the only source of truth. Once approved, the final brief is saved as a markdown record (see [Records](../README.md#records)) and you are asked whether to [create an issue](#issues-for-approved-work). After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
+**Expected result:** a short goal, scope, constraints, acceptance criteria, delivery, and an explicit approval question. The first draft is shown, then [checked for gaps](#gap-check) before you are asked to approve it. A brief is the short spec; for the full one, with numbered steps, use Implementation Blueprint. It is also shown as an HTML page with its status (draft, approved, in-progress, done) and a progress bar from its ticked acceptance criteria; in Claude that page is one artifact that is updated after each revision and status change, and elsewhere the HTML file is handed over beside the markdown. The markdown is the only source of truth. Once approved, the final brief is saved as a markdown record (see [Records](../README.md#records)) and you are asked whether to [create an issue](#issues-for-approved-work). After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
 
 ## Live Verification
 
@@ -100,7 +100,7 @@ A blueprint is the full spec. Use it before a large or multi-part build: a migra
 
 > Blueprint the move of our settings pages to the new design system. Split it into lanes Build Team can run in parallel, and wait for my approval.
 
-Expected: one round of questions, then a markdown blueprint. Every step carries a Why and a Verify, the acceptance criteria are checkable, and lanes own separate files. The blueprint passes its check before you see it. The agent runs the helper from the installed skill's own folder, `python3 <skill folder>/scripts/blueprint.py check <blueprint.md>`, or walks the same rules by hand. In a copy of this repository the skill folder is `plugins/devrelay/skills/implementation-blueprint`. An HTML view shows status and a progress bar computed from the ticked boxes in the markdown. In Claude it arrives as an artifact where available; in ChatGPT and other agents, as `.md` and `.html` files. Once you approve it, the record is saved (see [Records](../README.md#records)), you are asked whether to [create an issue](#issues-for-approved-work), and nothing is built until you ask. When a published blueprint's pull request merges, the page is republished from the spec; in Claude Code a plugin hook reminds the session after `gh pr merge`, but a merge clicked on GitHub is not seen and is caught at the next closing step.
+Expected: one round of questions, then a markdown blueprint. Every step carries a Why and a Verify, the acceptance criteria are checkable, and lanes own separate files. The blueprint passes its check before you see it. The first draft is shown, then [checked for gaps](#gap-check) before you are asked to approve it. The agent runs the helper from the installed skill's own folder, `python3 <skill folder>/scripts/blueprint.py check <blueprint.md>`, or walks the same rules by hand. In a copy of this repository the skill folder is `plugins/devrelay/skills/implementation-blueprint`. An HTML view shows status and a progress bar computed from the ticked boxes in the markdown. In Claude it arrives as an artifact where available; in ChatGPT and other agents, as `.md` and `.html` files. Once you approve it, the record is saved (see [Records](../README.md#records)), you are asked whether to [create an issue](#issues-for-approved-work), and nothing is built until you ask. When a published blueprint's pull request merges, the page is republished from the spec; in Claude Code a plugin hook reminds the session after `gh pr merge`, but a merge clicked on GitHub is not seen and is caught at the next closing step.
 
 **Tracking progress.** The markdown is the only source of truth. As work lands, steps and criteria are ticked in the `.md` file and the view is regenerated. Status moves from draft to approved, in progress and done, and the check refuses "done" while any acceptance criterion is unticked.
 
@@ -108,11 +108,18 @@ Expected: one round of questions, then a markdown blueprint. Every step carries 
 
 **Planning by default.** This is opt-in. Add `When I ask you to plan work, use the implementation-blueprint skill.` to your own `CLAUDE.md` or `AGENTS.md`.
 
+## Gap check
+
+After the first draft of a brief or blueprint, the agent checks it for gaps without being asked: missing cases, weak checks, unstated assumptions, conflicts with the code, and work only you can do. It fixes what it can, then asks you about the rest, one question at a time, most important first, each with a recommended answer.
+
+Say "that's enough" at any point and the recommended answers fill in the rest; the approval question names them. With no gaps for you to settle, you go straight to approval. The check runs once per document; ask for another whenever you want one.
+
 ## Issues for approved work
 
-After you approve a brief or blueprint, the agent asks once whether to create an issue for it, and says so if the repository is public.
+After you approve a brief or blueprint, the agent asks once whether to create an issue for it, and says so if the repository is public. The question suggests a priority with a short reason, for example "at Medium priority?"; name another, or say no priority.
 
 - **Yes** creates one issue with the goal, scope or steps, acceptance criteria, a link to the markdown record and a link to its artifact page. Artifact pages stay private, so the issue tells readers to comment to ask you for access. The record and its view link back to the issue.
+- **Priority** goes on the issue's Priority field if the repository has one, or on its existing priority label. The agent never creates either; without them the priority stays in the record and its view.
 - **No** is saved in the record as `issue: none`, so you are not asked again.
 - Without a way to create issues, you get the title and body ready to paste.
 

@@ -35,8 +35,8 @@ class IssueRuleTests(unittest.TestCase):
                              ("implementation-blueprint", "set `status: approved` and save the record")):
             with self.subTest(skill=skill):
                 body = text(f"{skill}/SKILL.md")
-                self.assertEqual(body.count('"Create an issue for this in owner/name?"'), 1)
-                self.assertLess(body.index(saved), body.index('"Create an issue for this in owner/name?"'))
+                self.assertEqual(body.count('"Create an issue for this in owner/name, at Medium priority?"'), 1)
+                self.assertLess(body.index(saved), body.index('"Create an issue for this in owner/name, at Medium priority?"'))
                 self.assertIn("references/issue.md", body)
                 self.assertIn("without waiting", body)
                 self.assertIn("is not a yes to the issue", body)

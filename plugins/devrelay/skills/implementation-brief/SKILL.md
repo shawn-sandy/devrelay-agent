@@ -13,9 +13,10 @@ Create a compact development brief that communicates the outcome, boundaries, an
 
 1. Understand the request. Inspect relevant existing code, documentation, or prior decisions only as needed and when authorized. Separate verified facts from assumptions. Ask a concise question only if ambiguity materially affects scope or acceptance; otherwise state a reasonable assumption. Look for work only the developer can do (see Developer handoff).
 2. Write the brief using the format below. Aim for one screen or approximately 150–350 words; shorter is better when the task is simple. Do not write a full implementation plan, detailed architecture, speculative file list, code, or step-by-step schedule.
-3. Apply the size rule (see Size rule) to the draft. Then present the brief for explicit approval, with its view (see View). Do not implement, create files in the target project, commit, open a PR, deploy, or make external changes before approval. Read-only discovery is allowed. If the user requests revisions, revise the brief, refresh the view, and request approval again.
-4. Once approved, set `status: approved`, save the final brief as a markdown record (see Record), and refresh the view. Save only the approved version, never drafts or rejected revisions. Then offer an issue (see Issue).
-5. After approval, if asked to implement, use the approved brief as the working contract. Implement within scope, test against the acceptance criteria, and report evidence and limitations. Approval to implement does not automatically authorize a merge, release, production deployment, or other separate irreversible action. Follow the host's permissions. Pause for approval if a material scope change is needed. When work starts, set `status: in-progress` and `branch: <branch>` (in Claude Code the plugin's hook does this on the first code commit if the developer's prompt named the brief). Tick each acceptance criterion (`- [x]`) only after its check passes, set `status: done` when all are ticked and no developer task is open (in Claude Code the plugin's hook does this after the last tick; the check warns if it was missed), and refresh the view. After each code commit the hook lists what is still open: tick only what you have evidence for. If the developer parks the brief or switches to another, remove `branch:` and set `status: approved`. If the hook gives you a pull request note, post it as one comment and update that comment later.
+3. Show the first draft with its view (see View), then check it for gaps once, without being asked: fix what you can, and interview the developer on the rest, one question at a time. Follow `../implementation-blueprint/references/gap-check.md`. Do not repeat it after a revision unless asked.
+4. Apply the size rule (see Size rule) to the updated draft. Then present the brief for explicit approval, with its view (see View). Do not implement, create files in the target project, commit, open a PR, deploy, or make external changes before approval. Read-only discovery is allowed. If the user requests revisions, revise the brief, refresh the view, and request approval again.
+5. Once approved, set `status: approved`, save the final brief as a markdown record (see Record), and refresh the view. Save only the approved version, never drafts or rejected revisions. Then offer an issue (see Issue).
+6. After approval, if asked to implement, use the approved brief as the working contract. Implement within scope, test against the acceptance criteria, and report evidence and limitations. Approval to implement does not automatically authorize a merge, release, production deployment, or other separate irreversible action. Follow the host's permissions. Pause for approval if a material scope change is needed. When work starts, set `status: in-progress` and `branch: <branch>` (in Claude Code the plugin's hook does this on the first code commit if the developer's prompt named the brief). Tick each acceptance criterion (`- [x]`) only after its check passes, set `status: done` when all are ticked and no developer task is open (in Claude Code the plugin's hook does this after the last tick; the check warns if it was missed), and refresh the view. After each code commit the hook lists what is still open: tick only what you have evidence for. If the developer parks the brief or switches to another, remove `branch:` and set `status: approved`. If the hook gives you a pull request note, post it as one comment and update that comment later.
 
 ## Brief format
 
@@ -28,6 +29,7 @@ created: YYYY-MM-DD
 repo: owner/name         # from the origin remote; leave out if there is none
 branch: feat/name        # added when building starts, never when the brief is written
 issue: <url>             # added after approval if an issue was created; none if the developer said no
+priority: Medium         # added with the issue, if the developer chose one
 ---
 
 # Implementation brief: [short task name]
@@ -79,9 +81,9 @@ After merge:
 
 ## Size rule
 
-A brief must stay readable on one screen. Before showing a draft for approval, flag it if it is over 200 lines of markdown, or has more than 5 scope items, or more than 6 acceptance criteria. The Developer handoff section does not count. `python3 scripts/brief.py check <brief>` warns (`oversized`) with the same limits, which live as `MAX_LINES`, `MAX_SCOPE_ITEMS` and `MAX_CRITERIA` in `scripts/brief.py` and `assets/brief.js`.
+A brief must stay readable on one screen. Before asking for approval, flag it if it is over 200 lines of markdown, or has more than 5 scope items, or more than 6 acceptance criteria. The Developer handoff section does not count. `python3 scripts/brief.py check <brief>` warns (`oversized`) with the same limits, which live as `MAX_LINES`, `MAX_SCOPE_ITEMS` and `MAX_CRITERIA` in `scripts/brief.py` and `assets/brief.js`.
 
-- A flagged brief is not shown for approval yet. Say why in one line (for example "7 acceptance criteria, limit 6") and offer to carry its goal, scope and criteria into an implementation blueprint. The developer decides.
+- A flagged brief is not put up for approval yet. Say why in one line (for example "7 acceptance criteria, limit 6") and offer to carry its goal, scope and criteria into an implementation blueprint. The developer decides.
 - Accepted: hand the whole draft to implementation-blueprint. Its objective is the goal, and every scope item, acceptance criterion and developer task carries over word for word, with constraints and delivery kept as context. Nothing is dropped, and nothing is converted without the yes.
 - Declined: keep the brief as it is, say nothing more about size, and go on to approval.
 - At or under every limit, show the brief as usual with no flag.
@@ -98,14 +100,14 @@ Name the file `YYYY-MM-DD-<task-slug>-brief.md`; never overwrite an existing rec
 
 ## Issue
 
-Once the approved brief is saved, ask one question: "Create an issue for this in owner/name?", and say so if that repository is public. Approval of the brief is not a yes to the issue; if the developer said to approve and build, ask but start building without waiting. A yes creates one issue and links it in the brief, a no saves `issue: none`, and a brief with `issue:` is never asked about again. Follow `../implementation-blueprint/references/issue.md` for what the issue holds, the fallback without an issue tool, and the label and pull request lines while building.
+Once the approved brief is saved, ask one question that also suggests a priority with a short reason: "Create an issue for this in owner/name, at Medium priority?", and say so if that repository is public. Approval of the brief is not a yes to the issue; if the developer said to approve and build, ask but start building without waiting. A yes creates one issue and links it in the brief, a no saves `issue: none`, and a brief with `issue:` is never asked about again. Follow `../implementation-blueprint/references/issue.md` for what the issue holds, how to choose and set the priority, the fallback without an issue tool, and the label and pull request lines while building.
 
 ## View
 
 The markdown is the only source of truth. A self-contained HTML view (goal, scope, constraints, developer tasks, acceptance criteria, delivery, status chip, a progress bar from the ticked criteria, and how many tasks wait on the developer) is generated from it and never edited by hand. It loads nothing from the network.
 
 - Check and render: `python3 scripts/brief.py check <brief>` then `python3 scripts/brief.py render <brief> -o <name>.html`, run from this skill's folder. The check fails, naming the section, when the goal, scope or acceptance criteria are missing. Without Python, embed the markdown in `assets/brief.html` by hand (see `references/delivery.md`).
-- Show the view when the brief is first presented for approval, and again after every revision and status change, as the host's delivery rules in `references/delivery.md` describe (Claude: one artifact, republished; others: an HTML file beside the markdown).
+- Show the view with the first draft, and again after every revision and status change, as the host's delivery rules in `references/delivery.md` describe (Claude: one artifact, republished; others: an HTML file beside the markdown).
 - Before approval, write drafts and their HTML outside the project (a temp or scratch folder), so nothing is created in the target project. Commit the markdown record only; the HTML does not need to be committed.
 
 ## Example

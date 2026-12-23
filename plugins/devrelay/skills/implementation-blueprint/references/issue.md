@@ -10,13 +10,32 @@ Ask once per record, after it is saved with `status: approved`. Do not ask:
 - when the front matter already has `issue:`, whether a link or `none`;
 - when the work started from an existing issue. Record that issue as below and skip the question. Do not edit its title or body.
 
-Look up the record's own repository (its `repo:` key, or the origin remote) and whether it is public. Then ask one question, in whatever way the host asks questions: "Create an issue for this in owner/name?" If the repository is public, add that anyone will be able to read the issue. If you cannot tell, say so.
+Look up the record's own repository (its `repo:` key, or the origin remote) and whether it is public. Pick a priority to suggest (see Priority). Then ask one question, in whatever way the host asks questions: "Create an issue for this in owner/name, at Medium priority? <why, in a few words>" If the repository is public, add that anyone will be able to read the issue. If you cannot tell, say so.
 
 Approving the record is not a yes to the issue. If the developer approved and asked to build in one go, ask, and start building without waiting for the answer.
 
-- **Yes:** create the issue, then record it.
+- **Yes:** create the issue at the suggested priority, then record it.
+- **Yes, with another priority** ("make it high"): use that one. "No priority" creates the issue without one.
 - **No:** set `issue: none` in the front matter, so no later session asks again.
 - **No answer, or no one to ask:** create nothing and leave `issue:` out. Do not ask again in this session.
+
+## Priority
+
+Suggest one priority, never a list: Urgent, High, Medium or Low.
+
+- **Urgent:** something people rely on is broken, unsafe or losing data now.
+- **High:** it blocks other work or has a near deadline.
+- **Medium:** wanted soon, and nothing waits on it. Use this when the record does not point elsewhere.
+- **Low:** nice to have.
+
+Go by the record and what the developer said, and give that as the reason. If the repository has its own names (such as `P1` or `priority: high`), suggest the closest one by its own name.
+
+Set the chosen priority where the repository already keeps it, trying these in order and stopping at the first that works:
+
+1. Its Priority field on issues, if it has one and the host's tool can set it.
+2. Its existing priority label.
+
+Never create a priority field, an option or a label. If there is neither, or setting it fails, create the issue anyway, keep the priority in the record, and say so in one line. On a public repository, a field may be hidden from people outside it; do not add a label to make up for that.
 
 ## Create it
 
@@ -48,7 +67,7 @@ If there is no issue tool, or creating fails, give the title and body in one cop
 
 ## Record it
 
-1. Set `issue: <url>` in the front matter.
+1. Set `issue: <url>` in the front matter, and `priority: <name>` when a priority was chosen, even if it could not be set on the issue. With no priority chosen, leave `priority:` out.
 2. Put `**Issue:** [#<number>](<url>)` under the title, below the `**View:**` line if there is one, with a blank line between them.
 3. Refresh the view the way this record is always refreshed (`sync.md` for a blueprint, the brief skill's `references/delivery.md` for a brief). For `issue: none`, refresh with the next update.
 4. If building has already started when the issue is recorded, catch up now: add the in-progress label, and add the issue line to the description of every open pull request that builds the record, as While building describes. If the record is already `done`, skip the label.
@@ -61,4 +80,4 @@ This applies only when `issue:` is a link. If any of it fails, say so in one lin
 - **Pull requests:** every pull request that builds the record names the issue in its description from the moment it opens: `Refs #<number>` while any step or criterion is open, `Closes #<number>` once all are ticked. When the last box is ticked after the pull request opened, change `Refs` to `Closes` in its description. If the work spans several pull requests, only the last one says `Closes`. If the issue is in another repository, write `owner/name#<number>`. A host closes the issue only when the pull request merges into the default branch; for any other base, say that the issue has to be closed by hand.
 - **Parked or finished** (`branch:` removed, or `status: done`): remove the label.
 
-Do not copy ticks to the issue, add other labels, assign people or set project fields.
+The priority is set once, when the issue is created: do not change it later, and do not add one to an issue that already existed. Apart from it and the in-progress label, add no labels and set no fields. Do not copy ticks to the issue, assign people or change project boards.

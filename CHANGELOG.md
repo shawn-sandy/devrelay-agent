@@ -4,6 +4,17 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-23
+
+### Added
+
+- The first draft of a brief or blueprint is checked for gaps before the approval question, without being asked. The agent fixes what it can and asks the developer about the rest, one question at a time with a recommended answer. Stopping early takes the recommended answers, and the approval question names them.
+- The question about creating an issue suggests a priority with a short reason. The chosen one is set on the repository's Priority field or its existing priority label, saved as `priority:` in the record, and shown in the view. No field or label is ever created for it.
+
+### Changed
+
+- A brief's size rule is applied after the gap check, so it covers the answers too.
+
 ## [0.10.0] — 2026-12-23
 
 ### Added

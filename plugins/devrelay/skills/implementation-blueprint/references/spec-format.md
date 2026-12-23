@@ -13,7 +13,7 @@ repo: owner/name     # from the origin remote; leave out if there is none (optio
 ---
 ```
 
-One `key: value` per line; a `#` comment after a value is ignored. `branch: <name>` (optional) names the branch that is building the spec; it is added when building starts. `artifact: <slug>` (optional) names the published copy of the view; the Claude adapter writes it and builders read it (see `sync.md`). `issue: <url>` or `issue: none` (optional) records the answer to the issue question (see `issue.md`). Other keys (such as `priority:`) are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
+One `key: value` per line; a `#` comment after a value is ignored. `branch: <name>` (optional) names the branch that is building the spec; it is added when building starts. `artifact: <slug>` (optional) names the published copy of the view; the Claude adapter writes it and builders read it (see `sync.md`). `issue: <url>` or `issue: none` (optional) records the answer to the issue question (see `issue.md`), and `priority: <name>` (optional) the priority chosen with it, which the view shows. Other keys are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
 
 ## Required sections
 
@@ -42,7 +42,7 @@ One `key: value` per line; a `#` comment after a value is ignored. `branch: <nam
 Include a section when it earns its place.
 
 - **`## Context`:** why now, constraints, known risks and their mitigations, and the issue link if there is one. Write for a reader who was not in the planning conversation. Omit for self-evident chores.
-- **`## Decisions`:** settled choices, one bullet each, with the reason. A resumed session reads this instead of re-arguing.
+- **`## Decisions`:** settled choices, one bullet each, with the reason. A resumed session reads this instead of re-arguing. A gap the developer left to you starts with `Assumed:` (see `gap-check.md`).
 - **`## Files`:** `- path (new|modified|deleted|generated) — note`. Lanes' `owns:` lists are checked against your intent here.
 - **`## Developer Handoff`:** work only a person can do. See Developer handoff below.
 - **`## Tests`:** the real tests that ship with the change, objective test first, each with its run command.
