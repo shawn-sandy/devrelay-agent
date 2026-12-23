@@ -52,6 +52,7 @@ Stay inside the task and ask only about what this build needs. Anything it depen
 - **Strategy.** Recommend parallel workers or building one part at a time, with a one-line reason. Parallel work pays off when there are several parts that share little beyond the spec and the host can run isolated workers; a small or tightly linked build is usually cheaper in sequence. If the host cannot run parallel work, say so and plan to build in sequence.
 - **Open decisions** the source leaves unresolved, with the source's own recommendation as the default.
 - **Missing conventions.** If none were found, or gaps affect the code (styling, component source, type strictness, test style), ask rather than guess.
+- **Developer tasks.** The open Before starting tasks of a brief or blueprint (its Developer handoff). If one is not ready, build the parts it does not block, stop at the rest, and say what is waiting.
 - **Readiness questions** from the checklist that the source or the repository did not answer, and any question the source's reference requires (such as rights to a web page).
 
 **Draft the spec and get it approved.** Draft a short spec file that maps each part to its files, its interface (props, function signatures or endpoints), required states, quality requirements, reference excerpt path, and the components and conventions it must use. It also records:
@@ -79,4 +80,4 @@ Tell workers the real time and token budget, and whether to finish quickly or us
 
 ## Report
 
-Summarize what was built, the source and strategy, the conventions followed and their sources, check results, follow-ups, anything still failing or unverified, the checks waiting for the developer to confirm, and the developer's next decision (for example, whether to commit or open a pull request).
+Summarize what was built, the source and strategy, the conventions followed and their sources, check results, follow-ups, anything still failing or unverified, the checks and developer tasks waiting for the developer to confirm, and the developer's next decision (for example, whether to commit or open a pull request).

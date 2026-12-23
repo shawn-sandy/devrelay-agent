@@ -96,6 +96,11 @@ test('a tab the developer chose is no longer a guess', () => {
   expect(merged.map(item => [item.id, item.review])).toEqual([['a', false], ['b', true]])
 })
 
+test('open developer tasks are counted for the pane', () => {
+  const merged = mergeItems([row('a', { developerTasks: ['After merge: Publish.'] }), row('b', { developerTasks: 'x' }), row('c')], [])
+  expect(merged.map(item => [item.id, item.waiting])).toEqual([['a', 1], ['b', 0], ['c', 0]])
+})
+
 test('a correction wins over its item, and only over its item', () => {
   const merged = mergeItems(
     [row('moved', { project: 'one' }), row('hidden'), row('shown'), row('bad')],

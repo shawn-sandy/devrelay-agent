@@ -4,6 +4,76 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-23
+
+### Added
+
+- A blueprint draft with more than 10 steps and no lanes, or more than 4 lanes besides `lead`, is offered as linked parts before approval. Each part is a complete blueprint with its own page, branch, pull request and issue. All parts are written and approved together, and a later part is checked against what the earlier one delivered before it is built.
+- The check and the view warn when a draft is over a limit, or when a lane has more than 6 steps. A long lane is regrouped by what its steps are about, and related steps stay together. Only drafts get these warnings.
+- The view shows which part a blueprint is and links to the others, and its build prompt says to confirm the earlier parts first.
+
+### Changed
+
+- The guidance on lanes is now 2 to 4 lanes plus `lead`, instead of 2 to 5.
+
+## [0.11.0] — 2026-12-23
+
+### Added
+
+- The first draft of a brief or blueprint is checked for gaps before the approval question, without being asked. The agent fixes what it can and asks the developer about the rest, one question at a time with a recommended answer. Stopping early takes the recommended answers, and the approval question names them.
+- The question about creating an issue suggests a priority with a short reason. The chosen one is set on the repository's Priority field or its existing priority label, saved as `priority:` in the record, and shown in the view. No field or label is ever created for it.
+
+### Changed
+
+- A brief's size rule is applied after the gap check, so it covers the answers too.
+
+## [0.10.0] — 2026-12-23
+
+### Added
+
+- After a brief or blueprint is approved and saved, the agent asks once whether to create an issue for it. A yes creates one issue with the goal, scope or steps, acceptance criteria, and links to the markdown record and its artifact page, with a note on how to ask for access. A no is saved as `issue: none`. Without an issue tool, the text is given ready to paste.
+- While that work is built, the issue carries an in-progress label and every pull request names it; the one that finishes the work closes it on merge.
+- The brief and blueprint views show a link to the issue.
+
+## [0.9.0] — 2026-12-23
+
+### Added
+
+- Briefs and blueprints can have a Developer handoff: the work only a person can do, on up to three checklists (Before starting, Before merging, After merge). A brief gives each task one line. A blueprint also says why the agent cannot do it, what it blocks and how to confirm it, and its check fails when one of these is missing.
+- The agent asks for the Before starting tasks before it builds, works around one that is not ready, and ticks a task only when the developer confirms it. A task found while building is added and reported at once.
+- The page views, build prompts, completion hook and Plan Hub show open developer tasks apart from the build's progress. The hook names open Before starting and Before merging tasks before a pull request or a merge. After merge tasks never cause that warning.
+
+### Changed
+
+- A brief or blueprint cannot be `done` while a developer task is open. Documents without a Developer handoff behave as before.
+- A brief is now described as the short spec and a blueprint as the full spec, in both skills, the README and the usage guide. Skill names and trigger phrases are unchanged.
+- A brief that becomes a blueprint keeps its developer tasks word for word. They do not count toward the brief's size limit.
+
+## [0.8.3] — 2026-12-23
+
+### Changed
+
+- The Claude Code hook asks before a merge that names a pull request it cannot match to the checked-out branch: a number, a link, another branch, a `gh api` merge or a GitHub connector merge. It used to check the checked-out branch instead, which could be the wrong one. `gh pr merge` with no number, or with the checked-out branch's name, is still silent when the work is finished, and a repository that has never held a brief or blueprint is not asked about.
+
+### Fixed
+
+- When the hook's check of a merge fails, it asks the user and says the check could not finish. The merge used to go ahead unchecked. Other failures stay silent.
+- A `--repo` that belongs to another command in a chain, or to quoted text, no longer hides a merge or a new pull request in this repository, and every merge in a command is checked.
+- An apostrophe in a shell comment no longer hides a merge that follows it.
+
+## [0.8.2] — 2026-12-23
+
+### Added
+
+- A request to build that names no brief or blueprint now has the session ask which one before building.
+- Opening a pull request with open boxes now tells the session, not only you, to tick what passed and explain the rest.
+
+### Fixed
+
+- Build Task now says to tick a brief's acceptance criteria as their checks pass, not only a blueprint's steps.
+- When no record is linked, the completion hook's note now also asks for the passed boxes to be ticked after linking. The linking commit changes only the record, so no later note asked.
+- The completion hook now follows a folder change made through a variable or on a later line (`W=/path; cd $W`), so it checks the checkout the command ran in.
+
 ## [0.8.0] — 2026-12-22
 
 ### Added

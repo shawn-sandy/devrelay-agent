@@ -31,6 +31,11 @@ REMOTE_RE = re.compile(r"^(?:(?:https?|ssh|git)://[^/]+/|(?:[\w.-]+@)?[\w.-]{2,}
 STATUSES = ("draft", "approved", "in-progress", "done")
 LEGACY_STATUS = {"todo": "draft", "in_progress": "in-progress", "completed": "done"}
 TYPES = ("feature", "fix", "refactor", "docs", "chore")
+# When a draft is long enough to offer a split (references/splitting.md). Keep in step with assets/blueprint.html.
+MAX_STEPS = 10
+MAX_LANES = 4
+MAX_LANE_STEPS = 6
+PART_RE = re.compile(r"^([1-9][0-9]*) of ([1-9][0-9]*)$")
 
 TITLE_RE = re.compile(r"^# (?:Blueprint|Plan):\s*(.+?)\s*$")
 SECTION_RE = re.compile(r"^## (.+?)\s*$")
@@ -42,6 +47,10 @@ CHECK_RE = re.compile(r"^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$")
 OPEN_BOX_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \][ \t]*(.*?)[ \t]*$", re.M)
 # A closed code block. One that never closes is not matched, so a real box after it still counts as open.
 FENCED_RE = re.compile(r"^[ \t]*(`{3,})(?!`)[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1`*[ \t]*$", re.M)
+# The developer handoff: what only a person can do, in up to three checklists.
+HANDOFF = ("Before starting", "Before merging", "After merge")
+HANDOFF_RE = re.compile(r"^(?:#{3,6}\s+)?(?:\*\*)?(" + "|".join(HANDOFF) + r")(?:\*\*)?:?(?:\*\*)?$", re.I)
+TASK_RE = re.compile(r"^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[([ xX])\][ \t]+)?(.*)$")
 LANE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # Best-effort: common outside addresses (including protocol-relative ones such as //localhost:3000 or
 # //127.0.0.1) and common navigation. Indirect navigation can still slip past it.
@@ -56,6 +65,47 @@ ALIASES = {"next steps": "follow-ups", "out of scope": "follow-ups",
 def open_boxes(text):
     """The text of every unticked box in a section, leaving out code examples."""
     return OPEN_BOX_RE.findall(FENCED_RE.sub("", text))
+
+
+def parse_handoff(text):
+    """The developer tasks in a handoff section: which checklist each is on (None outside all three), done or not, and its text.
+
+    A box counts at any depth and in any list style, so an open one cannot be missed."""
+    tasks = []
+    when = None
+    for line in FENCED_RE.sub("", text).split("\n"):
+        stripped = line.strip()
+        match = HANDOFF_RE.match(stripped)
+        if match:
+            when = next(name for name in HANDOFF if name.lower() == match[1].lower())
+            continue
+        match = TASK_RE.match(line)
+        if match and (match[2] or not match[1]):
+            tasks.append({"when": when, "done": (match[2] or " ").lower() == "x", "text": match[3].strip()})
+        elif tasks and stripped and line.startswith((" ", "\t")):
+            tasks[-1]["text"] += " " + stripped
+    return tasks
+
+
+def check_handoff(spec, status, add):
+    """The handoff rules that briefs and blueprints share. A document without the section has nothing to check."""
+    if "developer handoff" not in spec["sections"]:
+        return
+    tasks = spec["handoff"]
+    if not tasks:
+        add("warning", "handoff-empty", "Developer handoff has no tasks; leave the section out")
+    for number, task in enumerate(tasks, 1):
+        if task["when"] is None:
+            add("error", "handoff-list", f"developer task {number} must be under {', '.join(HANDOFF[:2])} or {HANDOFF[2]}")
+    still_open = sum(not task["done"] for task in tasks)
+    if status == "done" and still_open:
+        add("error", "done-handoff", f"status is done but {still_open} developer tasks are not ticked")
+
+
+def handoff_progress(spec):
+    """Developer tasks are counted apart from the build's own progress, and only when there are any."""
+    tasks = spec["handoff"]
+    return {"handoff": {"done": sum(task["done"] for task in tasks), "total": len(tasks)}} if tasks else {}
 
 
 def _norm(name):
@@ -107,6 +157,7 @@ def parse(text):
             "sections": {k: "\n".join(v).strip("\n") for k, v in sections.items()}}
     spec["steps"], spec["lanes"], spec["phases"] = _parse_steps(sections.get("steps", []))
     spec["criteria"] = _parse_checks(sections.get("acceptance criteria", []))
+    spec["handoff"] = parse_handoff(spec["sections"].get("developer handoff", ""))
     spec["previews"] = _parse_previews(sections.get("previews", []))
     return spec
 
@@ -337,12 +388,20 @@ def check(spec):
         if not phase["steps"]:
             add("error", "phase-empty", f"phase '{phase['name']}' has no steps")
     _check_lanes(spec, add)
+    if status == "draft":
+        _check_size(spec, add)
+    _check_part(spec, add)
     for preview in spec["previews"]:
         if preview["html"] is None or "<html" not in preview["html"].lower():
             add("error", "preview-html", f"preview '{preview['label']}' needs one ```html block with a full document")
         elif PREVIEW_OUTSIDE_RE.search(preview["html"]):
             add("warning", "preview-outside", f"preview '{preview['label']}' seems to name an outside address or navigate; "
                 "previews must work offline and stay on their own page")
+    for number, task in enumerate(spec["handoff"], 1):
+        for label in ("Why you:", "Confirm:", *(["Blocks:"] if task["when"] == HANDOFF[0] else [])):
+            if not re.search(re.escape(label) + r"\s*\S", task["text"]):
+                add("error", "handoff-detail", f"developer task {number} has no '{label}'")
+    check_handoff(spec, status, add)
     open_criteria = [c for c in spec["criteria"] if not c["done"]]
     open_steps = [s for s in spec["steps"] if not s["done"]]
     if status == "done" and open_criteria:
@@ -352,9 +411,35 @@ def check(spec):
     if status == "draft" and any(s["done"] for s in spec["steps"]):
         add("warning", "draft-ticked", "status is draft but some steps are ticked; set in-progress")
     if status in ("approved", "in-progress") and spec["criteria"] and not open_criteria and not open_steps \
+            and all(task["done"] for task in spec["handoff"]) \
             and not open_boxes(sections.get("steps", "") + "\n" + sections.get("acceptance criteria", "")):
         add("warning", "ticked-not-done", f"every step and acceptance criterion is ticked but status is {status}; set done")
     return issues
+
+
+def _check_size(spec, add):
+    """Only a draft is measured: approving it settles its size, so one past draft is never nagged."""
+    workers = [lane for lane in spec["lanes"] if lane["name"] != "lead"]
+    if spec["lanes"]:
+        if len(workers) > MAX_LANES:
+            add("warning", "size-lanes", f"{len(workers)} lanes besides lead, limit {MAX_LANES}; offer to split this into parts")
+        for lane in spec["lanes"]:
+            if len(lane["steps"]) > MAX_LANE_STEPS:
+                add("warning", "size-lane-steps", f"lane '{lane['name']}' has {len(lane['steps'])} steps, limit {MAX_LANE_STEPS}; "
+                    "regroup steps that are not related, and keep related ones together")
+    elif len(spec["steps"]) > MAX_STEPS:
+        add("warning", "size-steps", f"{len(spec['steps'])} steps, limit {MAX_STEPS}; offer to split this into parts")
+
+
+def _check_part(spec, add):
+    part = spec["meta"].get("part")
+    if part is None:
+        return
+    match = PART_RE.match(part)
+    if not match or int(match[2]) < 2 or int(match[1]) > int(match[2]):
+        add("warning", "part", "part must look like '1 of 2'")
+    if not spec["sections"].get("parts", "").strip():
+        add("warning", "parts-missing", "a blueprint that is one of several parts needs a ## Parts section linking the others")
 
 
 def _check_lanes(spec, add):
@@ -431,7 +516,8 @@ def progress(spec):
         "steps": {"done": steps_done, "total": len(spec["steps"])},
         "criteria": {"done": criteria_done, "total": len(spec["criteria"])},
         "percent": (200 * (steps_done + criteria_done) + total) // (2 * total) if total else 0,
-        "complete": bool(spec["criteria"]) and criteria_done == len(spec["criteria"]),
+        "complete": bool(spec["criteria"]) and criteria_done == len(spec["criteria"]) and all(t["done"] for t in spec["handoff"]),
+        **handoff_progress(spec),
     }
 
 

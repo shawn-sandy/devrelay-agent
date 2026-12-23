@@ -1,9 +1,11 @@
 ---
 name: implementation-blueprint
-description: Use for "create a blueprint", "write a blueprint", "make a blueprint", "do a blueprint", "draft a blueprint", "blueprint this", "implementation blueprint", "plan this build", "let's plan this" or "write a plan for this". Writes a markdown plan for a large or multi-part build, with verified steps, acceptance criteria and progress tracking.
+description: Use for "create a blueprint", "write a blueprint", "make a blueprint", "do a blueprint", "draft a blueprint", "blueprint this", "implementation blueprint", "plan this build", "let's plan this" or "write a plan for this". Writes a full spec: a markdown plan for a large or multi-part build, with verified steps, acceptance criteria, developer-only tasks and progress tracking. For a small or medium change, use implementation-brief, the short spec.
 ---
 
 # Implementation Blueprint
+
+A blueprint is a **full spec**. Its sibling, the implementation brief, is the **short spec**: a goal, a scope and checks on one screen, for a small or medium change.
 
 Plan a large build so that someone else (a developer, another agent, or you in a fresh session) can carry it out without re-deriving decisions, and so anyone can see how far along it is. The plan is a markdown spec; a static HTML page shows it with status and a progress bar. Work with any coding agent or human developer; the core rules here name no particular model, host or tool.
 
@@ -23,15 +25,19 @@ Large plans fail when "done" is vague, when steps can't be checked, when paralle
 - Every step has an action, a `Why:` naming the criterion it moves, and a `Verify:` someone else can re-run.
 - Every acceptance criterion is a result a user or caller can observe, and `## Verification` walks the whole change end to end.
 - If there are lanes, no two own the same files and each lane's last `Verify:` proves that lane on its own.
+- Work only the developer can do is under `## Developer Handoff`, each task with its `Why you:` and `Confirm:`.
 - Open questions were asked before drafting, or, with no one to ask, listed under `## Open Questions` with the default assumed.
+- The first draft was checked for gaps once, and the developer was interviewed on the ones only they can settle.
+- A draft over the size limits was offered as linked parts, once, and the developer decided.
 - The developer approved the blueprint (`status: approved`), and it was delivered the way the host's adapter describes.
+- The developer was asked once whether to create an issue, and none was created without a yes.
 - Nothing was built, committed, pushed or merged as part of planning.
 
 ## How to work
 
 Use your judgment about the order and depth of everything below, except that questions come before the draft and the check comes before handoff.
 
-**Take stock.** Read the code the plan touches, in proportion to its size: entry points, existing tests and their real commands, and the repository's conventions (agent instruction files such as AGENTS.md or CLAUDE.md, contributing docs, lint and type settings). Note constraints and risks as you go.
+**Take stock.** Read the code the plan touches, in proportion to its size: entry points, existing tests and their real commands, and the repository's conventions (agent instruction files such as AGENTS.md or CLAUDE.md, contributing docs, lint and type settings). Note constraints and risks as you go, and anything only the developer can do: accounts, keys, access, checks on a real device, release steps.
 
 **Ask once, before drafting.** Ask only what changes scope, approach or acceptance, all in one short round, each with your recommended default. If nothing is unclear, skip straight to the draft.
 
@@ -45,9 +51,15 @@ Use your judgment about the order and depth of everything below, except that que
 - `references/red-green-verify.md` when steps change application code and the repository has a test runner.
 - `references/ui-previews.md` when the plan changes something people see.
 
-**Check before handoff.** Where you can run Python 3, run `python3 scripts/blueprint.py check <spec>` from this skill's folder and fix every error in the markdown. Otherwise walk the check list in `references/spec-format.md` by hand. The check covers the required sections, Why and Verify on every step, lane ownership and dependencies, preview blocks, and status.
+**Check before handoff.** Where you can run Python 3, run `python3 scripts/blueprint.py check <spec>` from this skill's folder and fix every error in the markdown. Otherwise walk the check list in `references/spec-format.md` by hand. The check covers the required sections, Why and Verify on every step, lane ownership and dependencies, size, developer tasks, preview blocks, and status.
 
-**Show it and get approval.** Give a one-paragraph summary (objective, number of steps and lanes, the riskiest step, open questions) and the blueprint itself through the host's adapter. Ask "Approve this blueprint, or request changes?" Treat any clear yes, including a short spoken one, as approval, then set `status: approved` and save the record.
+**Show it and close the gaps.** Give a one-paragraph summary (objective, number of steps and lanes, the riskiest step, open questions) and the blueprint itself through the host's adapter. Then, once and without being asked, check the draft for gaps: fix what you can, and interview the developer on the rest, one question at a time. Follow `references/gap-check.md`.
+
+**Offer a split when it is long.** Run the check on the updated draft. If it warns about size, first regroup a lane that mixes unrelated work. If the blueprint still has more than 10 steps without lanes, or more than 4 lanes besides `lead`, offer once to split it into linked parts. The developer decides, and a no is final. Follow `references/splitting.md`.
+
+**Get approval.** Say what the gap check changed and assumed, then ask "Approve this blueprint, or request changes?" Treat any clear yes, including a short spoken one, as approval, then set `status: approved` and save the record.
+
+**Offer an issue.** Once the approved record is saved, ask one question that also suggests a priority with a short reason: "Create an issue for this in owner/name, at Medium priority?", and say so if that repository is public. Approval is not a yes to the issue; if the developer said to approve and build, ask but start building without waiting. Skip it when the front matter has `issue:`. `references/issue.md` has what the issue holds, how to choose and set the priority, how each answer is recorded, and the label and pull request lines while building.
 
 **Deliver through the host's adapter.** Read the one adapter that matches where you are running: `references/adapters/claude.md`, `references/adapters/chatgpt.md`, or `references/adapters/other.md` for any other agent or a human. Each covers how the view is shown, where files go, how to ask questions, and the opt-in planning snippet.
 
@@ -58,10 +70,20 @@ The markdown spec is the only source of truth. The HTML view is generated from i
 - `status:` in the front matter moves `draft` → `approved` → `in-progress` → `done`. Older words (`completed`, `todo`) are read but warned about; write these four.
 - When building starts, set `status: in-progress` and `branch: <branch>` before the first step lands. Writing a blueprint never adds `branch:`; see `references/sync.md` for what the hook does with it.
 - As work lands, tick steps (`1. [x] …`) and criteria (`- [x] …`) in the markdown. The view computes the progress bar from those ticks.
-- A blueprint is `done` only when every step and acceptance criterion is ticked; the check fails on an open criterion and warns on an open step. Then set `status: done`; the check warns while everything is ticked and it is not. In Claude Code the plugin's hook sets it (see `references/sync.md`).
+- A blueprint is `done` only when every step and acceptance criterion is ticked and no developer task is open; the check fails on an open criterion or developer task and warns on an open step. Then set `status: done`; the check warns while everything is ticked and it is not. In Claude Code the plugin's hook sets it (see `references/sync.md`).
 - After editing the spec, regenerate the view (`python3 scripts/blueprint.py render <spec>`, or embed the spec in `assets/blueprint.html` as the adapter describes). A spec with `artifact: <slug>` also has its published copy updated, including once more when the work merges; see `references/sync.md`.
 
 Whoever builds from the blueprint (Build Team, Build Task or a person) owns the ticking; the blueprint never ticks a box without the evidence its `Verify:` names.
+
+## Developer handoff
+
+`## Developer Handoff` sets apart the work only a person can do, on up to three checklists: **Before starting**, **Before merging** and **After merge**. `references/spec-format.md` has the syntax. Leave the section out when there is no such work.
+
+- List a task only if the agent truly cannot do it or is not allowed to. Name a key, never its value.
+- Before building, ask for the open Before starting tasks. If one is not ready, build the steps it does not block, stop at the ones it does, and say what is waiting.
+- Tick a task only when the developer confirms it, as "Prove a step before ticking it" in `references/sync.md` says.
+- A task found while building goes on the right checklist, and the developer hears about it at once. It needs no new approval unless it changes the scope.
+- Open After merge tasks never hold back a pull request or a merge. Once merged, the blueprint stays `in-progress` until they are confirmed.
 
 ## Record
 

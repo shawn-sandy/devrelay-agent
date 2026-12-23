@@ -137,8 +137,9 @@ try { const t = localStorage.getItem('devrelay-theme'); if (t === 'dark' || t ==
 /** @typedef {{name: string, owns: string[], after: string[], steps: number[]}} Lane */
 /** @typedef {{name: string, lane: string|null, steps: number[]}} Phase */
 /** @typedef {{done: boolean, text: string}} Check */
+/** @typedef {{when: string|null, done: boolean, text: string}} Task */
 /** @typedef {{label: string, blocks: string[], notes: string[], html: string|null}} Preview */
-/** @typedef {{meta: Record<string, string>, title: string, order: string[], sections: Record<string, string>, steps: Step[], lanes: Lane[], phases: Phase[], criteria: Check[], previews: Preview[]}} Spec */
+/** @typedef {{meta: Record<string, string>, title: string, order: string[], sections: Record<string, string>, steps: Step[], lanes: Lane[], phases: Phase[], criteria: Check[], handoff: Task[], previews: Preview[]}} Spec */
 /** @typedef {{level: 'error'|'warning', code: string, message: string}} Issue */
 
 const BlueprintCore = (() => {
@@ -146,6 +147,11 @@ const BlueprintCore = (() => {
   /** @type {Record<string, string>} */
   const LEGACY_STATUS = { todo: 'draft', in_progress: 'in-progress', completed: 'done' };
   const TYPES = ['feature', 'fix', 'refactor', 'docs', 'chore'];
+  // When a draft is long enough to offer a split. Keep in step with scripts/blueprint.py.
+  const MAX_STEPS = 10;
+  const MAX_LANES = 4;
+  const MAX_LANE_STEPS = 6;
+  const PART_RE = /^([1-9][0-9]*) of ([1-9][0-9]*)$/;
   /** @type {Record<string, string>} */
   const ALIASES = { 'next steps': 'follow-ups', 'out of scope': 'follow-ups', 'unresolved questions': 'open questions' };
   const TITLE_RE = /^# (?:Blueprint|Plan):\s*(.+?)\s*$/;
@@ -154,6 +160,11 @@ const BlueprintCore = (() => {
   const PHASE_RE = /^### Phase:\s*(.+?)\s*$/;
   const STEP_RE = /^(\d+)\.\s+(?:\[([ xX])\]\s+)?(.*)$/;
   const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
+  // The developer handoff: what only a person can do, in up to three checklists.
+  const HANDOFF = ['Before starting', 'Before merging', 'After merge'];
+  const HANDOFF_RE = new RegExp('^(?:#{3,6}\\s+)?(?:\\*\\*)?(' + HANDOFF.join('|') + ')(?:\\*\\*)?:?(?:\\*\\*)?$', 'i');
+  const TASK_RE = /^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[([ xX])\][ \t]+)?(.*)$/;
+  const FENCED_RE = /^[ \t]*(`{3,})(?!`)[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1`*[ \t]*$/gm;
   const LANE_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
   // Best-effort: common outside addresses (including protocol-relative ones such as //localhost:3000 or
   // //127.0.0.1) and common navigation. Indirect navigation can still slip past it.
@@ -216,7 +227,7 @@ const BlueprintCore = (() => {
     for (const key of Object.keys(raw)) sections[key] = raw[key].join('\n').replace(/^\n+|\n+$/g, '');
     const { steps, lanes, phases } = parseSteps(raw['steps'] || []);
     return { meta, title, order, sections, steps, lanes, phases,
-      criteria: parseChecks(raw['acceptance criteria'] || []), previews: parsePreviews(raw['previews'] || []) };
+      criteria: parseChecks(raw['acceptance criteria'] || []), handoff: parseHandoff(sections['developer handoff'] || ''), previews: parsePreviews(raw['previews'] || []) };
   }
 
   /** @param {string[]} lines */
@@ -286,6 +297,52 @@ const BlueprintCore = (() => {
       if (m) items.push({ done: (m[1] || ' ').toLowerCase() === 'x', text: m[2].trim() });
     }
     return items;
+  }
+
+  /**
+   * The developer tasks in a handoff section: which checklist each is on (null outside all three), done or not, and its text.
+   * A box counts at any depth and in any list style, so an open one cannot be missed.
+   * @param {string} text @returns {Task[]}
+   */
+  function parseHandoff(text) {
+    /** @type {Task[]} */ const tasks = [];
+    /** @type {string|null} */ let when = null;
+    for (const line of text.replace(FENCED_RE, '').split('\n')) {
+      const s = line.trim();
+      const h = HANDOFF_RE.exec(s);
+      if (h) { const name = h[1].toLowerCase(); when = HANDOFF.find((n) => n.toLowerCase() === name) || null; continue; }
+      const m = TASK_RE.exec(line);
+      if (m && (m[2] || !m[1])) tasks.push({ when, done: (m[2] || ' ').toLowerCase() === 'x', text: m[3].trim() });
+      else if (tasks.length && s && indented(line)) tasks[tasks.length - 1].text += ' ' + s;
+    }
+    return tasks;
+  }
+
+  /** The handoff rules that briefs and blueprints share. A document without the section has nothing to check.
+   * @param {{sections: Record<string, string>, handoff: Task[]}} spec @param {string} status
+   * @param {(level: 'error'|'warning', code: string, message: string) => void} add */
+  function checkHandoff(spec, status, add) {
+    if (spec.sections['developer handoff'] === undefined) return;
+    if (!spec.handoff.length) add('warning', 'handoff-empty', 'Developer handoff has no tasks; leave the section out');
+    spec.handoff.forEach((t, i) => { if (t.when === null) add('error', 'handoff-list', `developer task ${i + 1} must be under ${HANDOFF.slice(0, 2).join(', ')} or ${HANDOFF[2]}`); });
+    const open = spec.handoff.filter((t) => !t.done).length;
+    if (status === 'done' && open) add('error', 'done-handoff', `status is done but ${open} developer tasks are not ticked`);
+  }
+
+  /** Developer tasks are counted apart from the build's own progress, and only when there are any.
+   * @param {Task[]} tasks @returns {{handoff?: {done: number, total: number}}} */
+  const handoffProgress = (tasks) => (tasks.length ? { handoff: { done: tasks.filter((t) => t.done).length, total: tasks.length } } : {});
+
+  /** The tasks by checklist, in the order the work needs them. @param {Task[]} tasks @returns {{name: string, tasks: Task[]}[]} */
+  const handoffGroups = (tasks) => [null, ...HANDOFF].map((when) => ({ name: when || '', tasks: tasks.filter((t) => t.when === when) })).filter((g) => g.tasks.length);
+
+  /** What the build prompt says about developer tasks. @param {Task[]} tasks @returns {string[]} */
+  function handoffPrompt(tasks) {
+    if (!tasks.length) return [];
+    const first = tasks.filter((t) => t.when === HANDOFF[0] && !t.done);
+    return [...(first.length ? ['Before building, ask me about these tasks, which only I can do:\n' + first.map((t) => '- ' + oneLine(t.text)).join('\n') +
+      '\nIf one is not ready, build what does not need it, stop at the work that does, and tell me what is waiting.'] : []),
+    'Tick a task under Developer handoff only when I confirm it, and do not set `status: done` while one is open.'];
   }
 
   /** @param {string[]} lines @returns {Preview[]} */
@@ -379,7 +436,7 @@ const BlueprintCore = (() => {
    * @param {string} text
    */
   const hasOpenBox = (text) => /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \]/m
-    .test(text.replace(/^[ \t]*(`{3,})(?!`)[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1`*[ \t]*$/gm, ''));
+    .test(text.replace(FENCED_RE, ''));
 
   /** @param {Spec} spec @returns {Issue[]} */
   function check(spec) {
@@ -408,18 +465,58 @@ const BlueprintCore = (() => {
     if (!(sections['verification'] || '').trim()) add('error', 'verification', 'missing ## Verification');
     for (const phase of spec.phases) if (!phase.steps.length) add('error', 'phase-empty', `phase '${phase.name}' has no steps`);
     checkLanes(spec, add);
+    if (status === 'draft') checkSize(spec, add);
+    checkPart(spec, add);
     for (const p of spec.previews) {
       if (p.html === null || !p.html.toLowerCase().includes('<html')) add('error', 'preview-html', `preview '${p.label}' needs one \`\`\`html block with a full document`);
       else if (PREVIEW_OUTSIDE_RE.test(p.html)) add('warning', 'preview-outside', `preview '${p.label}' seems to name an outside address or navigate; ` +
         'previews must work offline and stay on their own page');
     }
+    spec.handoff.forEach((t, i) => {
+      for (const label of ['Why you:', 'Confirm:', ...(t.when === HANDOFF[0] ? ['Blocks:'] : [])]) {
+        if (!new RegExp(label + '\\s*\\S').test(t.text)) add('error', 'handoff-detail', `developer task ${i + 1} has no '${label}'`);
+      }
+    });
+    checkHandoff(spec, status, add);
     const openCriteria = spec.criteria.filter((c) => !c.done);
     const openSteps = spec.steps.filter((s) => !s.done);
     if (status === 'done' && openCriteria.length) add('error', 'done-open', `status is done but ${openCriteria.length} acceptance criteria are not ticked`);
     if (status === 'done' && openSteps.length && !openCriteria.length) add('warning', 'done-steps', `status is done but ${openSteps.length} steps are not ticked`);
     if (status === 'draft' && spec.steps.some((s) => s.done)) add('warning', 'draft-ticked', 'status is draft but some steps are ticked; set in-progress');
-    if ((status === 'approved' || status === 'in-progress') && spec.criteria.length && !openCriteria.length && !openSteps.length && !hasOpenBox((sections['steps'] || '') + '\n' + (sections['acceptance criteria'] || ''))) add('warning', 'ticked-not-done', `every step and acceptance criterion is ticked but status is ${status}; set done`);
+    if ((status === 'approved' || status === 'in-progress') && spec.criteria.length && !openCriteria.length && !openSteps.length && spec.handoff.every((t) => t.done) && !hasOpenBox((sections['steps'] || '') + '\n' + (sections['acceptance criteria'] || ''))) add('warning', 'ticked-not-done', `every step and acceptance criterion is ticked but status is ${status}; set done`);
     return issues;
+  }
+
+  /** Only a draft is measured: approving it settles its size.
+   * @param {Spec} spec @param {(level: 'error'|'warning', code: string, message: string) => void} add */
+  function checkSize(spec, add) {
+    const workers = spec.lanes.filter((l) => l.name !== 'lead').length;
+    if (spec.lanes.length) {
+      if (workers > MAX_LANES) add('warning', 'size-lanes', `${workers} lanes besides lead, limit ${MAX_LANES}; offer to split this into parts`);
+      for (const lane of spec.lanes) {
+        if (lane.steps.length > MAX_LANE_STEPS) add('warning', 'size-lane-steps', `lane '${lane.name}' has ${lane.steps.length} steps, limit ${MAX_LANE_STEPS}; ` +
+          'regroup steps that are not related, and keep related ones together');
+      }
+    } else if (spec.steps.length > MAX_STEPS) add('warning', 'size-steps', `${spec.steps.length} steps, limit ${MAX_STEPS}; offer to split this into parts`);
+  }
+
+  /**
+   * Which part of a split blueprint this is, from `part: 2 of 3`; null when it is whole or the value is malformed.
+   * @param {string|undefined} value @returns {{number: number, total: number}|null}
+   */
+  function partOf(value) {
+    const match = PART_RE.exec(value || '');
+    if (!match) return null;
+    const number = Number(match[1]);
+    const total = Number(match[2]);
+    return total >= 2 && number <= total ? { number, total } : null;
+  }
+
+  /** @param {Spec} spec @param {(level: 'error'|'warning', code: string, message: string) => void} add */
+  function checkPart(spec, add) {
+    if (spec.meta.part === undefined) return;
+    if (!partOf(spec.meta.part)) add('warning', 'part', "part must look like '1 of 2'");
+    if (!(spec.sections['parts'] || '').trim()) add('warning', 'parts-missing', 'a blueprint that is one of several parts needs a ## Parts section linking the others');
   }
 
   /** @param {Spec} spec @param {(level: 'error'|'warning', code: string, message: string) => void} add */
@@ -491,7 +588,8 @@ const BlueprintCore = (() => {
       steps: { done: stepsDone, total: spec.steps.length },
       criteria: { done: criteriaDone, total: spec.criteria.length },
       percent: total ? Math.floor((200 * (stepsDone + criteriaDone) + total) / (2 * total)) : 0,
-      complete: spec.criteria.length > 0 && criteriaDone === spec.criteria.length,
+      complete: spec.criteria.length > 0 && criteriaDone === spec.criteria.length && spec.handoff.every((t) => t.done),
+      ...handoffProgress(spec.handoff),
     };
   }
 
@@ -538,15 +636,19 @@ const BlueprintCore = (() => {
    * The paste-ready prompt that hands this blueprint to a coding agent, assembled from the spec alone.
    * Returns null when there is nothing to build: the spec has errors or its status is done.
    * @param {Spec} spec @param {string} path the spec's path from the repository root, or '' when unknown
+   * @param {string} repo the repository's name (owner/name), or '' when unknown
    * @returns {string|null}
    */
-  function buildPrompt(spec, path) {
+  function buildPrompt(spec, path, repo = '') {
     const status = statusOf(spec.meta.status);
     if (status === 'done' || check(spec).some((i) => i.level === 'error')) return null;
     const where = path ? '`' + path + '`' : "<path to this blueprint's .md file>";
     const lines = [`Build the implementation blueprint at ${where}: "${spec.title}".`];
+    if (repo) lines.push(`Repository: ${repo}.`);
     if (status === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Read it all first; it is also the progress record.');
+    const part = partOf(spec.meta.part);
+    if (part && part.number > 1) lines.push(`Part ${part.number} of ${part.total}: first confirm the parts it awaits are done, merged and match this plan.`);
     const objective = spec.sections['objective'] || '';
     const doneWhen = /Done when:\s*([\s\S]*?)(?:\n\s*\n|$)/.exec(objective);
     const finish = doneWhen ? oneLine(doneWhen[1]) : '';
@@ -559,13 +661,34 @@ const BlueprintCore = (() => {
       lines.push('Build the steps in their written order, one at a time.');
     }
     lines.push('Set `status: in-progress` when you start. Tick a step (`3. [x]`) or criterion (`- [x]`) only after its Verify passes; leave anything only I can confirm unticked.');
+    lines.push(...handoffPrompt(spec.handoff));
     const questions = openQuestions(spec.sections['open questions'] || '');
     if (questions.length) lines.push('Settle these open questions with me first:\n' + questions.map((q) => '- ' + q).join('\n'));
     lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
     return lines.join('\n');
   }
 
-  return { parse, check, progress, overlap, buildPrompt, hasOpenBox };
+  /**
+   * The record's issue, from `issue: <url>`; null for `none`, a missing key or anything that is not a web address.
+   * @param {string|undefined} value @returns {{url: string, label: string}|null}
+   */
+  function issueLink(value) {
+    const url = (value || '').trim();
+    if (!/^https?:\/\/[^\s"'<>]+$/i.test(url)) return null;
+    const number = /\/(\d+)\/?(?:[?#].*)?$/.exec(url);
+    return { url, label: number ? 'Issue #' + number[1] : 'Issue' };
+  }
+
+  /**
+   * The record's priority, from `priority: <name>`, in the repository's own words; null for `none` or a missing key.
+   * @param {string|undefined} value @returns {string|null}
+   */
+  function priorityName(value) {
+    const name = (value || '').trim();
+    return name && name.toLowerCase() !== 'none' ? name : null;
+  }
+
+  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, handoffProgress, handoffGroups, handoffPrompt };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BlueprintCore;
@@ -574,9 +697,9 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
 <script id="blueprint-view">
 // @ts-check
 (() => {
-  const SHOWN = ['objective', 'context', 'decisions', 'files', 'steps', 'tests', 'acceptance criteria', 'verification', 'previews', 'follow-ups', 'open questions'];
+  const SHOWN = ['objective', 'parts', 'context', 'decisions', 'files', 'developer handoff', 'steps', 'tests', 'acceptance criteria', 'verification', 'previews', 'follow-ups', 'open questions'];
   /** @type {Record<string, string>} */
-  const LABELS = { 'acceptance criteria': 'Acceptance criteria', 'follow-ups': 'Follow-ups', 'open questions': 'Open questions' };
+  const LABELS = { 'developer handoff': 'Developer handoff', 'acceptance criteria': 'Acceptance criteria', 'follow-ups': 'Follow-ups', 'open questions': 'Open questions' };
   /** @param {string} id */
   const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -652,6 +775,10 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
 
   /** @param {boolean} on */
   const box2 = (on) => `<span class="box${on ? ' on' : ''}" role="img" aria-label="${on ? 'done' : 'not done'}">${on ? '✓' : ''}</span>`;
+
+  /** @param {Task[]} tasks */
+  const handoffHtml = (tasks) => BlueprintCore.handoffGroups(tasks).map(({ name, tasks: list }) => (name ? `<h3>${esc(name)}</h3>` : '') + '<ul class="checks">' +
+    list.map((t) => `<li>${box2(t.done)}<span>${inline(t.text.replace(/\b(Why you|Blocks|Confirm):/g, '**$1:**'))}</span></li>`).join('') + '</ul>').join('');
 
   /** @param {Step} step */
   function stepCard(step) {
@@ -729,13 +856,20 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     if (repo) chips.push(`<li class="chip">Repo: ${esc(repo)}</li>`);
     if (spec.meta.type) chips.push(`<li class="chip">Type: ${esc(spec.meta.type)}</li>`);
     if (spec.meta.created) chips.push(`<li class="chip">Created: ${esc(spec.meta.created)}</li>`);
+    const issue = core.issueLink(spec.meta.issue);
+    if (issue) chips.push(`<li class="chip"><a href="${esc(issue.url)}" rel="noopener noreferrer">${esc(issue.label)}</a></li>`);
+    const priority = core.priorityName(spec.meta.priority);
+    if (priority) chips.push(`<li class="chip">Priority: ${esc(priority)}</li>`);
+    const part = core.partOf(spec.meta.part);
+    if (part) chips.push(`<li class="chip">Part ${part.number} of ${part.total}</li>`);
     if (spec.lanes.length) chips.push(`<li class="chip">${spec.lanes.length} lanes</li>`);
     byId('chips').innerHTML = chips.join('');
     const bar = byId('bar');
     bar.setAttribute('aria-valuenow', String(prog.percent));
     bar.classList.toggle('complete', prog.complete);
     /** @type {HTMLElement} */ (bar.firstElementChild).style.width = prog.percent + '%';
-    byId('progress-label').textContent = `${prog.percent}% · ${prog.steps.done}/${prog.steps.total} steps · ${prog.criteria.done}/${prog.criteria.total} criteria`;
+    byId('progress-label').textContent = `${prog.percent}% · ${prog.steps.done}/${prog.steps.total} steps · ${prog.criteria.done}/${prog.criteria.total} criteria` +
+      (prog.handoff && prog.handoff.done < prog.handoff.total ? ` · ${prog.handoff.total - prog.handoff.done} waiting on the developer` : '');
 
     let html = '';
     if (issues.length) {
@@ -751,6 +885,7 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
       let body;
       if (key === 'steps') body = stepsHtml(spec);
       else if (key === 'acceptance criteria') body = '<ul class="checks">' + spec.criteria.map((c) => `<li>${box2(c.done)}<span>${inline(c.text)}</span></li>`).join('') + '</ul>';
+      else if (key === 'developer handoff' && spec.handoff.length) body = handoffHtml(spec.handoff);
       else if (key === 'previews') body = previewsHtml(spec);
       else body = blocks(spec.sections[key]);
       html += `<section aria-labelledby="${id}"><h2 id="${id}">${esc(label)}</h2>${body}</section>`;
@@ -758,7 +893,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     const meta = document.querySelector('meta[name="blueprint-path"]');
     const path = meta ? meta.getAttribute('content') || '' : '';
     const known = path === '__BLUEPRINT' + '_PATH__' ? '' : path;
-    const prompt = core.buildPrompt(spec, known);
+    const promptRepo = spec.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
+    const prompt = core.buildPrompt(spec, known, promptRepo);
     if (prompt !== null) {
       html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
         '<p class="hint">Paste this into your coding agent to build the blueprint. It is assembled from the spec above.</p>' +

@@ -18,6 +18,7 @@ The blueprint already made the plan. Do not re-plan it: the readiness pass fills
 | Steps in the lane | the part's task list, in order |
 | each step's `Verify:` | that part's per-part checks, with the pass condition the step states |
 | Acceptance Criteria and Verification | whole-build checks |
+| Developer Handoff | the question round (Before starting) and the report (the rest); each part waits for the tasks that block its steps |
 | Follow-ups | the spec's follow-ups, unchanged |
 | Open Questions | the spec's open questions; the spec cannot be approved while any remain |
 | Previews | the part's reference excerpt, when a lane has one |
@@ -30,9 +31,11 @@ If the blueprint is wrong or silent on something the build needs (a missing owne
 
 ## Keep it current
 
-As each step is built, follow "Prove a step before ticking it" in the blueprint skill's `references/sync.md`: run its `Verify:`, tick it (`[x]`) in the feature's own commit when everything passes, and ask the developer to confirm what cannot be checked here before ticking. With parallel lanes, the coordinator does this as it integrates each lane. Set `status: in-progress` and `branch: <branch>` (the branch the pull request comes from) when building starts, and `status: done` when every step and acceptance criterion is ticked.
+As each step is built, follow "Prove a step before ticking it" in the blueprint skill's `references/sync.md`: run its `Verify:`, tick it (`[x]`) in the feature's own commit when everything passes, and ask the developer to confirm what cannot be checked here before ticking. Tick a developer task only when the developer confirms it, and add one found while building to the right checklist and tell them at once. With parallel lanes, the coordinator does this as it integrates each lane. Set `status: in-progress` and `branch: <branch>` (the branch the pull request comes from) when building starts, and `status: done` when every step and acceptance criterion is ticked and no developer task is open.
 
 Keep the blueprint's HTML view in step as in the blueprint skill's `references/sync.md`: after each lane is integrated, re-render, and update the artifact named by `artifact:` in the front matter. Only the coordinating session ticks, renders and updates; parallel workers never do. A blueprint with no `artifact:` key and no rendered HTML beside it needs none of this. When the pull request merges, or the blueprint is set to `done`, the coordinator runs the closing step in `sync.md` ("When the work is finished").
+
+If the blueprint's front matter has `issue: <url>`, also follow "While building" in the blueprint skill's `references/issue.md`: the in-progress label, and the issue line in every pull request. Only the coordinating session does this.
 
 ## Front end or back end
 

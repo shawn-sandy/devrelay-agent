@@ -37,7 +37,7 @@ MAX_CRITERIA = 6
 STATUSES = ("draft", "approved", "in-progress", "done")
 TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
 ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+\S")
-LABEL_RE = re.compile(r"^\*\*(Goal and Scope|Goal|Scope|Constraints|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$", re.I)
+LABEL_RE = re.compile(r"^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$", re.I)
 
 
 def _body(text):
@@ -92,8 +92,11 @@ def parse(text):
             raw[current].append(line)
     sections = {key: "\n".join(lines).strip("\n") for key, lines in raw.items()}
     scope = sections.get("scope", sections.get("goal and scope", ""))
+    # The developer handoff does not count toward the size limit, so its lines are taken off.
+    handoff = "\n".join(raw["developer handoff"]).rstrip("\n").count("\n") + 1 if "developer handoff" in raw else 0
     return {"meta": blueprint.parse(text)["meta"], "title": title, "sections": sections,
-            "lines": len(text.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n").split("\n")),
+            "lines": len(text.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n").split("\n")) - handoff,
+            "handoff": blueprint.parse_handoff(sections.get("developer handoff", "")),
             "scope_items": count_items(scope),
             "criteria": blueprint._parse_checks(raw.get("acceptance criteria", []))}
 
@@ -120,9 +123,11 @@ def check(spec):
     open_criteria = [c for c in spec["criteria"] if not c["done"]]
     if status == "done" and open_criteria:
         issues.append(("error", "done-open", f"status is done but {len(open_criteria)} acceptance criteria are not ticked"))
+    blueprint.check_handoff(spec, status, lambda *issue: issues.append(issue))
     if status == "draft" and any(c["done"] for c in spec["criteria"]):
         issues.append(("warning", "draft-ticked", "status is draft but some criteria are ticked; set in-progress"))
     if status in ("approved", "in-progress") and spec["criteria"] and not open_criteria \
+            and all(task["done"] for task in spec["handoff"]) \
             and not blueprint.open_boxes(spec["sections"].get("acceptance criteria", "")):
         issues.append(("warning", "ticked-not-done", f"every acceptance criterion is ticked but status is {status}; set done"))
     over = [f"{n} {what} (limit {cap})" for n, what, cap in (
@@ -138,7 +143,8 @@ def progress(spec):
     total = len(spec["criteria"])
     return {"status": _status(spec), "criteria": {"done": done, "total": total},
             "percent": (200 * done + total) // (2 * total) if total else 0,
-            "complete": bool(total) and done == total}
+            "complete": bool(total) and done == total and all(task["done"] for task in spec["handoff"]),
+            **blueprint.handoff_progress(spec)}
 
 
 def build_shell():
@@ -158,7 +164,7 @@ def build_shell():
          "have a why and a verify, acceptance criteria as checkboxes, and a status chip with a progress bar. Lanes and phases "
          "group the steps. Also called a project plan or implementation plan.",
          "An implementation brief: a short development request shown from its markdown, with a goal, scope, constraints, "
-         "acceptance criteria as checkboxes, delivery, and a status chip with a progress bar."),
+         "developer tasks, acceptance criteria as checkboxes, delivery, and a status chip with a progress bar."),
         ("Open an implementation blueprint", "Open an implementation brief"),
         ("This page shows a blueprint's markdown spec.", "This page shows a brief's markdown."),
         ("Show blueprint", "Show brief"),

@@ -14,7 +14,7 @@ type Kind = Exclude<Tab, 'board'>
 type Status = keyof typeof COLUMNS
 type Action = 'Build' | 'Approve' | 'Refine'
 type Doc = { id: string; data: Record<string, unknown>; version?: unknown }
-type Item = { id: string; title: string; kind: Kind; status: Status; url: string; updated: string; project: string; review: boolean }
+type Item = { id: string; title: string; kind: Kind; status: Status; url: string; updated: string; project: string; review: boolean; waiting: number }
 type Hub = { note: string; slug: string; url: string; items: Item[]; settings: Record<string, unknown> }
 type Row = { slug: string; type_title?: unknown }
 type Summary = { items: number; written: number; removed: number; notSaved: string[]; reposRead: string[]; reposNotRead: string[]; batches: string[] }
@@ -88,6 +88,7 @@ export function mergeItems(items: Doc[], corrections: Doc[]): Item[] {
           updated: String(data.updated ?? ''),
           project: String(project ?? ''),
           review: data.review === true && kind !== fix.kind, // a tab the developer chose is no longer a guess
+          waiting: Array.isArray(data.developerTasks) ? data.developerTasks.length : 0,
         },
       ]
     })
@@ -341,6 +342,7 @@ export const register: Register = on => {
       <Box key={`item-${item.id}`} flexDirection="column">
         <Text bold>{item.title}</Text>
         <Text dimColor>{[TABS[item.kind], COLUMNS[item.status], item.project, item.updated.slice(0, 10)].filter(Boolean).join(' | ')}</Text>
+        {item.waiting > 0 && <Text color="warning">{`Waiting on you: ${item.waiting}`}</Text>}
         {item.review && <Text color="warning">Sorted by a guess: needs review</Text>}
         <Box flexWrap="wrap" gap="sm">
           {item.url && <Link href={item.url} label="Open" />}
