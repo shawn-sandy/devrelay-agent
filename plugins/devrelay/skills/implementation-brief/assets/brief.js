@@ -137,11 +137,13 @@ const BriefCore = (() => {
    * The paste-ready prompt that hands this brief to a coding agent, assembled from the brief alone.
    * Null when there is nothing to build (errors, status done) or no repository path to point at.
    * @param {Brief} brief @param {string} path the brief's path from the repository root, or '' when unknown
+   * @param {string} repo the repository's name (owner/name), or '' when unknown
    * @returns {string|null}
    */
-  function buildPrompt(brief, path) {
+  function buildPrompt(brief, path, repo = '') {
     if (!path || statusOf(brief) === 'done' || check(brief).some((i) => i.level === 'error')) return null;
     const lines = [`Build the implementation brief at \`${path}\`: "${brief.title}".`];
+    if (repo) lines.push(`Repository: ${repo}.`);
     const goal = oneLine(brief.sections['goal'] || brief.sections['goal and scope'] || '');
     if (goal.split(' ').length <= 60) lines.push(`Goal: ${goal}`);
     lines.push('Read it all first; it is the working contract.');
@@ -265,7 +267,8 @@ if (typeof document !== 'undefined') (() => {
     const meta = document.querySelector('meta[name="blueprint-path"]');
     const path = meta ? meta.getAttribute('content') || '' : '';
     const known = path === '__BLUEPRINT' + '_PATH__' ? '' : path;
-    const prompt = BriefCore.buildPrompt(brief, known);
+    const promptRepo = brief.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
+    const prompt = BriefCore.buildPrompt(brief, known, promptRepo);
     if (prompt !== null) {
       html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
         '<p class="hint">Paste this into your coding agent to build the brief. It is assembled from the brief above.</p>' +
