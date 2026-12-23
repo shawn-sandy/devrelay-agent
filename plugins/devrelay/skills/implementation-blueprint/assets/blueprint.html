@@ -597,13 +597,15 @@ const BlueprintCore = (() => {
    * The paste-ready prompt that hands this blueprint to a coding agent, assembled from the spec alone.
    * Returns null when there is nothing to build: the spec has errors or its status is done.
    * @param {Spec} spec @param {string} path the spec's path from the repository root, or '' when unknown
+   * @param {string} repo the repository's name (owner/name), or '' when unknown
    * @returns {string|null}
    */
-  function buildPrompt(spec, path) {
+  function buildPrompt(spec, path, repo = '') {
     const status = statusOf(spec.meta.status);
     if (status === 'done' || check(spec).some((i) => i.level === 'error')) return null;
     const where = path ? '`' + path + '`' : "<path to this blueprint's .md file>";
     const lines = [`Build the implementation blueprint at ${where}: "${spec.title}".`];
+    if (repo) lines.push(`Repository: ${repo}.`);
     if (status === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Read it all first; it is also the progress record.');
     const objective = spec.sections['objective'] || '';
@@ -848,7 +850,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     const meta = document.querySelector('meta[name="blueprint-path"]');
     const path = meta ? meta.getAttribute('content') || '' : '';
     const known = path === '__BLUEPRINT' + '_PATH__' ? '' : path;
-    const prompt = core.buildPrompt(spec, known);
+    const promptRepo = spec.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
+    const prompt = core.buildPrompt(spec, known, promptRepo);
     if (prompt !== null) {
       html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
         '<p class="hint">Paste this into your coding agent to build the blueprint. It is assembled from the spec above.</p>' +

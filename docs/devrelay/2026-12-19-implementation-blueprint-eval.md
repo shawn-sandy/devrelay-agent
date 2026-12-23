@@ -1,3 +1,8 @@
+---
+created: 2026-12-19
+repo: shawn-sandy/devrelay-agent
+---
+
 # Eval: implementation-blueprint compared with Agentics implementation-plan
 
 Run on 2026-12-19 for acceptance criterion 6 of the [implementation brief](2026-12-19-implementation-blueprint-brief.md).

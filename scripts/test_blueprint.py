@@ -611,13 +611,21 @@ class BuildPromptTests(unittest.TestCase):
             script.write_text(core +
                               "\nconst cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
                               "const out = {};\n"
-                              "for (const [k, [t, p]] of Object.entries(cases)) out[k] = module.exports.buildPrompt("
-                              "module.exports.parse(t), p);\n"
+                              "for (const [k, [t, p, r = '']] of Object.entries(cases)) out[k] = module.exports.buildPrompt("
+                              "module.exports.parse(t), p, r);\n"
                               "process.stdout.write(JSON.stringify(out));\n", encoding="utf-8")
             result = subprocess.run(["node", str(script)], input=json.dumps(cases), capture_output=True,
                                     text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
+
+    def test_prompt_names_the_repository_when_known(self):
+        out = self.prompts({
+            "repo": [VALID, "docs/devrelay/plan.md", "octo/app"],
+            "no-repo": [VALID, "docs/devrelay/plan.md", ""],
+        })
+        self.assertIn("\nRepository: octo/app.\n", out["repo"])
+        self.assertNotIn("Repository:", out["no-repo"])
 
     def test_prompt_follows_the_spec(self):
         no_lanes = re.sub(r"^### Lane:.*\n", "", VALID, flags=re.M)

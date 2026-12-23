@@ -269,12 +269,21 @@ class BuildPromptTests(unittest.TestCase):
             script.write_text(core + "\n" + view +
                               "\nconst cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
                               "const out = {};\n"
-                              "for (const [k, [t, p]] of Object.entries(cases)) out[k] = BriefCore.buildPrompt(BriefCore.parse(t), p);\n"
+                              "for (const [k, [t, p, r = '']] of Object.entries(cases)) out[k] = BriefCore.buildPrompt(BriefCore.parse(t), p, r);\n"
                               "process.stdout.write(JSON.stringify(out));\n", encoding="utf-8")
             result = subprocess.run(["node", str(script)], input=json.dumps(cases), capture_output=True,
                                     text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
+
+    def test_prompt_names_the_repository_when_known(self):
+        path = "docs/devrelay/2026-12-20-dialog-brief.md"
+        out = self.prompts({
+            "repo": [SAMPLE, path, "octo/app"],
+            "no-repo": [SAMPLE, path, ""],
+        })
+        self.assertIn("\nRepository: octo/app.\n", out["repo"])
+        self.assertNotIn("Repository:", out["no-repo"])
 
     def test_prompt_follows_the_brief(self):
         path = "docs/devrelay/2026-12-20-dialog-brief.md"

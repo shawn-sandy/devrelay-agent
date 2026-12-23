@@ -1,3 +1,8 @@
+---
+created: 2026-12-19
+repo: shawn-sandy/devrelay-agent
+---
+
 # Implementation brief: add implementation-blueprint to DevRelay
 
 Approved on 2026-12-19, with revisions approved the same day.
