@@ -1,6 +1,7 @@
-"""Tests for the hook that keeps a finished brief or blueprint's status in step with its ticks."""
+"""Tests for the hook that links briefs and blueprints to branches and checks them as work lands."""
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -257,11 +258,351 @@ class PullRequestTests(HookCase):
         self.assertLess(max(map(len, out.split("\n"))), 500)
 
 
+START = BRIEF.replace("in-progress", "approved", 1).replace("- [x]", "- [ ]")
+NO_CRITERIA = BRIEF.split("**Acceptance")[0]
+
+
+class FlowCase(HookCase):
+    """Runs a whole session: prompts, commits, pull requests and merges."""
+
+    def setUp(self):
+        super().setUp()
+        self.session = "s1"
+
+    def event(self, name, **fields):
+        payload = {"hook_event_name": name, "session_id": self.session, "cwd": str(self.project), **fields}
+        result = subprocess.run(["python3", str(HOOK)], input=json.dumps(payload), capture_output=True, text=True, timeout=30,
+                                env={**self.env, "CLAUDE_PROJECT_DIR": str(self.project)})
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        return json.loads(result.stdout) if result.stdout else {}
+
+    def prompt(self, text):
+        self.assertEqual(self.event("UserPromptSubmit", prompt=text), {})
+
+    def after(self, command="git commit -m work", **kwargs):
+        out = self.event("PostToolUse", tool_name="Bash", tool_input={"command": command}, **kwargs)
+        return out["hookSpecificOutput"]["additionalContext"] if out else ""
+
+    def code(self, name="code.txt", command="git commit -m work"):
+        path = self.project / name
+        path.write_text((path.read_text(encoding="utf-8") if path.exists() else "") + "x\n", encoding="utf-8")
+        self.commit()
+        return self.after(command)
+
+    def before(self, command="gh pr merge 1 --squash"):
+        return self.event("PreToolUse", tool_name="Bash", tool_input={"command": command})
+
+    def connector(self, action, event="PreToolUse", **fields):
+        return self.event(event, tool_name=f"mcp__GitHub_2__{action}", tool_input=fields)
+
+    def read(self, name="a-brief.md"):
+        return (self.records / name).read_text(encoding="utf-8")
+
+    def assertAsks(self, out, *texts):
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "ask")
+        for text in texts:
+            self.assertIn(text, out["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def assertWarns(self, out, *texts):
+        self.assertNotIn("permissionDecision", out["hookSpecificOutput"])
+        for text in texts:
+            self.assertIn(text, out["systemMessage"])
+
+
+class LinkTests(FlowCase):
+    def start(self, **records):
+        for name, text in records.items():
+            self.write(f"{name}-brief.md", text)
+        self.branch()
+
+    def test_a_named_record_is_linked_by_the_first_code_commit_only(self):
+        page = START.replace("\n# ", "\n# ", 1).replace("**Goal:**", "**View:** [published page](https://claude.ai/artifact/BLC8rgGHT5RPikmv1YnJbg)\n\n**Goal:**", 1)
+        slug = START.replace("status: approved", "status: approved\nartifact: 53a96175-7db6-4953-9366-3e793fc07b77", 1)
+        for text, prompt in ((START, "build docs/devrelay/a-brief.md."), (START, "build @docs/devrelay/a-brief.md"),
+                             (page, "Build https://claude.ai/artifact/BLC8rgGHT5RPikmv1YnJbg please"),
+                             (slug, "Build https://claude.ai/code/artifact/53a96175-7db6-4953-9366-3e793fc07b77")):
+            with self.subTest(prompt=prompt):
+                self.setUp()
+                self.start(a=text, other=START)
+                self.prompt(prompt)
+                self.assertEqual(self.read(), text)
+                self.git("status")
+                out = self.code()
+                self.assertIn("linked it to this work", out)
+                self.assertIn("0 of 4", out)
+                self.assertEqual(self.read(), text.replace("status: approved", "status: in-progress\nbranch: feature", 1))
+                self.assertEqual(self.read("other-brief.md"), START)
+
+    def test_linking_keeps_line_endings_comments_and_replaces_an_old_branch(self):
+        text = START.replace("status: approved", "status: approved  # was draft\nbranch: gone").replace("\n", "\r\n")
+        self.start(a=text)
+        self.prompt("a-brief.md")
+        self.code()
+        self.assertEqual((self.records / "a-brief.md").read_bytes().decode(),
+                         text.replace("status: approved  # was draft\r\nbranch: gone", "status: in-progress  # was draft\r\nbranch: feature"))
+
+    def test_several_named_records_ask_once(self):
+        self.start(a=START, b=START)
+        self.prompt("compare a-brief.md and b-brief.md")
+        self.assertIn("Ask which one", self.code())
+        self.assertEqual((self.read(), self.read("b-brief.md")), (START, START))
+        self.assertEqual(self.code(), "")
+
+    def test_a_second_named_record_asks_and_does_not_replace(self):
+        self.start(a=START, b=START)
+        self.prompt("a-brief.md")
+        self.code()
+        self.prompt("what does b-brief.md say?")
+        self.assertIn("switch to it, build both", self.code())
+        self.assertEqual(self.read("b-brief.md"), START)
+
+    def test_nothing_named_asks_once_when_records_are_active(self):
+        self.start(a=START)
+        self.assertIn("No record is linked to branch feature. Active records: a-brief.md", self.code())
+        self.assertEqual(self.code(), "")
+        self.assertEqual(self.read(), START)
+
+    def test_an_unknown_artifact_link_is_handed_to_the_session(self):
+        self.start(a=START)
+        self.prompt("build https://claude.ai/artifact/AAAAAAAAAAAAAAAA")
+        self.assertIn("match its title", self.code())
+
+    def test_drafts_and_finished_records_are_never_linked(self):
+        self.start(a=START.replace("approved", "draft", 1), b=BRIEF_DONE.replace("in-progress", "done", 1))
+        self.prompt("a-brief.md b-brief.md")
+        self.assertEqual(self.code(), "")
+
+    def test_a_link_lasts_across_sessions_but_a_mention_does_not(self):
+        self.start(a=START, b=START)
+        self.prompt("a-brief.md")
+        self.code()
+        self.commit()
+        self.session = "s2"
+        self.assertIn("a-brief.md: in-progress, 0 of 4", self.code())
+        self.git("checkout", "-q", "main")
+        self.git("checkout", "-qb", "next")
+        self.assertNotIn("linked it", self.code("next.txt"))
+
+    def test_each_branch_keeps_its_own_record_in_one_session(self):
+        self.start(a=START, b=START)
+        self.prompt("a-brief.md")
+        self.code()
+        self.commit()
+        self.git("checkout", "-q", "main")
+        self.git("checkout", "-qb", "second")
+        self.prompt("now b-brief.md")
+        self.assertIn("The user named b-brief.md", self.code("second.txt"))
+        self.assertEqual(self.read(), START)
+
+    def test_on_the_default_branch_a_link_lasts_for_the_session(self):
+        self.start(a=START)
+        self.git("checkout", "-q", "main")
+        self.prompt("a-brief.md")
+        self.assertIn("for this session", self.code())
+        self.assertNotIn("branch:", self.read())
+        self.commit()
+        self.assertIn("0 of 4", self.code())
+        self.session = "s2"
+        self.assertNotIn("0 of 4", self.code())
+
+    def test_a_parked_record_is_not_linked_again(self):
+        self.start(a=START)
+        self.prompt("a-brief.md")
+        self.code()
+        self.commit()
+        self.write("a-brief.md", START)
+        self.commit()
+        self.code()
+        self.assertEqual(self.read(), START)
+        self.assertWarns(self.before(), "a-brief.md")
+
+    def test_the_session_file_holds_names_only(self):
+        self.start(a=START)
+        self.prompt("my secret is hunter2, build a-brief.md")
+        text = (self.dir / "home/.claude/devrelay/sessions/s1.json").read_text(encoding="utf-8")
+        self.assertIn("a-brief", text)
+        self.assertNotIn("hunter2", text)
+
+
+class CommitTests(FlowCase):
+    def linked(self, text=BRIEF, name="a-brief.md"):
+        self.branch()
+        self.write(name, text.replace("status:", "branch: feature\nstatus:", 1))
+        self.commit()
+        self.after()
+
+    def test_a_code_commit_lists_open_items_and_changes_no_ticks(self):
+        for name, text, shown in (("a-brief.md", BRIEF, "A dialog opened"), ("a-blueprint.md", BLUEPRINT, "Mount the provider")):
+            with self.subTest(name=name):
+                self.setUp()
+                self.linked(text, name)
+                before = self.read(name)
+                out = self.code()
+                self.assertIn(shown, out)
+                self.assertIn("(code.txt)", out)
+                self.assertEqual(self.read(name), before)
+
+    def test_tick_only_commits_and_repeats_are_silent(self):
+        self.linked()
+        self.assertTrue(self.code())
+        self.assertEqual(self.after(), "", "no new commit")
+        self.write("a-brief.md", self.read().replace("- [ ] `npm", "- [x] `npm"))
+        self.commit()
+        self.assertEqual(self.after(), "")
+
+    def test_a_code_commit_followed_by_a_tick_commit_in_one_command_still_counts(self):
+        self.linked()
+        (self.project / "code.txt").write_text("x", encoding="utf-8")
+        self.commit()
+        self.write("a-brief.md", self.read() + "\n")
+        self.commit()
+        self.assertIn("(code.txt)", self.after("git commit -m a && git commit -m b"))
+
+    def test_missing_criteria_are_reported_even_on_a_record_only_commit(self):
+        self.branch()
+        self.write("a-brief.md", NO_CRITERIA.replace("status:", "branch: feature\nstatus:", 1))
+        self.commit()
+        self.assertIn("no acceptance criteria", self.after())
+
+    def test_done_with_open_boxes_is_reported(self):
+        self.linked(BRIEF.replace("in-progress", "done", 1))
+        self.assertIn("It says `done` with open boxes", self.code())
+
+    def test_every_form_of_commit_counts_and_text_does_not(self):
+        self.linked()
+        for command in ("git -c user.name=t commit -m x", "GIT_EDITOR=true git commit", f"cd '{self.project}' && git commit -m x",
+                        "git add -A; git --no-pager commit -m x", "(git commit -m x)"):
+            with self.subTest(command=command):
+                self.assertTrue(self.code(command=command))
+        for command in ("git commit-tree x", "echo git commit", 'echo "a\ngit commit"', "git log"):
+            with self.subTest(command=command):
+                self.assertEqual(self.code(command=command), "")
+
+    def test_a_worktree_made_after_the_prompt_is_covered(self):
+        self.write("a-brief.md", START)
+        self.branch()
+        self.prompt("a-brief.md")
+        tree = self.dir / "tree"
+        self.git("worktree", "add", "-qb", "side", str(tree))
+        (tree / "code.txt").write_text("x", encoding="utf-8")
+        for args in (("add", "-A"), ("commit", "-qm", "x")):
+            subprocess.run(["git", *args], cwd=tree, env=self.env, check=True)
+        self.assertIn("branch: side", self.after(f"cd {tree} && git commit -qm x"))
+        self.assertIn("branch: side", (tree / "docs/devrelay/a-brief.md").read_text(encoding="utf-8"))
+        self.assertEqual(self.read(), START)
+
+    def test_silent_without_records_or_a_repository(self):
+        self.assertEqual(self.after(), "")
+        self.branch()
+        self.assertEqual(self.code(), "")
+
+
+class GateTests(FlowCase):
+    MERGES = ("gh pr merge", "gh pr merge 3 --squash --auto", "GH_TOKEN=x gh pr merge 3", "cd . && gh pr merge 3")
+
+    def build(self, text, name="a-brief.md"):
+        self.branch()
+        self.write(name, text)
+        self.code()
+
+    def both(self):
+        return (self.before("gh pr create --fill"), self.connector("create_pull_request")), (
+            *map(self.before, self.MERGES), self.connector("merge_pull_request"), self.connector("enable_pr_auto_merge"))
+
+    def test_open_items_warn_on_a_pull_request_and_pause_a_merge(self):
+        for text, shown in ((BRIEF, "A dialog opened"), (NO_CRITERIA, "no acceptance criteria"),
+                            (BRIEF.replace("in-progress", "done", 1), "done, 2 of 4"),
+                            (START.replace("status:", "branch: feature\nstatus:"), "0 of 4")):
+            with self.subTest(shown=shown):
+                self.setUp()
+                self.build(text)
+                creates, merges = self.both()
+                for out in creates:
+                    self.assertWarns(out, shown, "branch feature")
+                for out in merges:
+                    self.assertAsks(out, shown, "branch feature")
+
+    def test_finished_records_cause_neither(self):
+        for status in ("done", "in-progress"):
+            with self.subTest(status=status):
+                self.setUp()
+                self.build(BRIEF_DONE.replace("in-progress", status, 1))
+                self.assertEqual(self.both(), (({},) * 2, ({},) * 6))
+
+    def test_other_commands_are_silent(self):
+        self.build(BRIEF)
+        for command in ("gh pr view 1", "gh pr merge 1 --disable-auto", "echo gh pr merge", 'git commit -m "x\ngh pr merge"',
+                        "cat <<'EOF' > x\nit's\ngh pr merge\nEOF"):
+            with self.subTest(command=command):
+                self.assertEqual(self.before(command), {})
+        self.assertEqual(self.connector("merge_branch_list"), {})
+
+    def test_a_branch_that_only_writes_records_is_silent(self):
+        self.branch()
+        self.write("a-brief.md", START)
+        self.write("b-brief.md", BRIEF)
+        self.commit()
+        self.assertEqual(self.after(), "")
+        self.assertEqual(self.both(), (({},) * 2, ({},) * 6))
+
+    def test_a_side_brief_never_pauses(self):
+        self.build(BRIEF_DONE)
+        self.write("b-brief.md", START)
+        self.commit()
+        self.assertWarns(self.before(), "b-brief.md: not started")
+
+    def test_two_records_built_together_are_both_checked(self):
+        self.build(BRIEF_DONE)
+        self.write("b-brief.md", BRIEF)
+        self.commit()
+        self.assertAsks(self.before(), "b-brief.md")
+
+    def test_unlinked_records_only_warn(self):
+        self.write("a-brief.md", BRIEF)
+        self.branch()
+        self.code()
+        self.assertWarns(self.before(), "No brief or blueprint is linked", "a-brief.md")
+
+    def test_a_record_that_belongs_to_another_branch_never_pauses(self):
+        self.build(BRIEF.replace("status:", "branch: feature\nstatus:", 1))
+        self.git("checkout", "-qb", "stacked")
+        self.code("more.txt")
+        self.assertEqual(self.before(), {})
+        self.git("branch", "-D", "feature")
+        self.assertAsks(self.before(), "a-brief.md")
+
+    def test_an_action_on_another_repository_is_ignored(self):
+        self.build(BRIEF)
+        self.git("remote", "add", "origin", "https://github.com/me/app.git")
+        self.assertEqual(self.before("gh pr merge 1 -R you/other"), {})
+        self.assertEqual(self.connector("merge_pull_request", owner="you", repo="other"), {})
+        self.assertAsks(self.before("gh pr merge 1 --repo ME/app"))
+        self.assertAsks(self.connector("merge_pull_request", owner="me", repo="App"))
+
+    def test_a_connector_pull_request_gets_the_note(self):
+        self.build(BRIEF)
+        out = self.connector("create_pull_request", "PostToolUse")
+        self.assertIn("devrelay-completion", out["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(self.connector("merge_pull_request", "PostToolUse"), {})
+
+    def test_bad_input_is_silent(self):
+        for fields in ({}, {"tool_name": "Bash", "tool_input": None}, {"tool_name": "Bash", "tool_input": {"command": 3}}):
+            self.assertEqual(self.event("PreToolUse", **fields), {})
+        self.assertEqual(self.event("UserPromptSubmit"), {})
+
+
 class PluginTests(unittest.TestCase):
     def test_plugin_ships_the_hook(self):
-        entries = json.loads((ROOT / "plugins/devrelay/hooks/hooks.json").read_text(encoding="utf-8"))["hooks"]["PostToolUse"]
-        matchers = "|".join(e["matcher"] for e in entries for h in e["hooks"] if "/hooks/completion.py" in h["command"]).split("|")
-        self.assertEqual(sorted(matchers), ["Bash", "Edit", "Write"])
+        hooks = json.loads((ROOT / "plugins/devrelay/hooks/hooks.json").read_text(encoding="utf-8"))["hooks"]
+
+        def runs(event, tool):
+            return any(re.fullmatch(e.get("matcher", ".*"), tool) for e in hooks[event] for h in e["hooks"] if "/hooks/completion.py" in h["command"])
+        for tool in ("Bash", "Edit", "Write", "mcp__github__create_pull_request"):
+            self.assertTrue(runs("PostToolUse", tool), tool)
+        for tool in ("Bash", "mcp__github__create_pull_request", "mcp__github__merge_pull_request", "mcp__x__enable_pr_auto_merge"):
+            self.assertTrue(runs("PreToolUse", tool), tool)
+        self.assertFalse(runs("PreToolUse", "Edit"))
+        self.assertTrue(runs("UserPromptSubmit", ""))
 
 
 if __name__ == "__main__":

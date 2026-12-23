@@ -13,7 +13,7 @@ repo: owner/name     # from the origin remote; leave out if there is none (optio
 ---
 ```
 
-One `key: value` per line; a `#` comment after a value is ignored. `artifact: <slug>` (optional) names the published copy of the view; the Claude adapter writes it and builders read it (see `sync.md`). Other keys (such as `issue:` or `priority:`) are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
+One `key: value` per line; a `#` comment after a value is ignored. `branch: <name>` (optional) names the branch that is building the spec; it is added when building starts. `artifact: <slug>` (optional) names the published copy of the view; the Claude adapter writes it and builders read it (see `sync.md`). Other keys (such as `issue:` or `priority:`) are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
 
 ## Required sections
 
