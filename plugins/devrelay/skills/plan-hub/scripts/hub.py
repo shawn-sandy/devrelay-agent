@@ -74,6 +74,8 @@ LIKELY_TITLES = (
     ("design", re.compile(r"\b(?:design|spec|architecture)\b", re.I)),
     ("plan", re.compile(r"\b(?:plan|roadmap)\b", re.I)),
 )
+# Titles that are never work documents, whatever the tables above say. The developer's daily digest is one.
+NOT_WORK_TITLES = re.compile(r"\s*morning brief\s*", re.I)
 KINDS = ("plan", "brief", "blueprint", "design", "recap")
 MARKS = {"DevRelay implementation-brief": "brief", "DevRelay implementation-blueprint": "blueprint"}
 
@@ -190,6 +192,8 @@ def kind_of(title, correction, mark):
         return correction["kind"], False
     if mark:
         return mark, False
+    if NOT_WORK_TITLES.fullmatch(title):
+        return None, False
     for table, unsure in ((CLEAR_TITLES, False), (LIKELY_TITLES, True)):
         for kind, pattern in table:
             if pattern.search(title):

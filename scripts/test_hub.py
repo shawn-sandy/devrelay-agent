@@ -268,7 +268,11 @@ class PageTests(HubTest):
                 item = self.item(other, title)
                 self.assertEqual((item["kind"], item.get("review")), (kind, review))
                 self.assertEqual((item["status"], item["reason"], item["madeBy"]), ("unknown", "no-status", "other"))
-        for title in ("Morning brief", "Competitive brief", "Brief: the market"):
+        for title in ("Morning brief", "morning brief ", "Morning Brief"):  # a daily digest, never a work document
+            with self.subTest(title):
+                self.assertIsNone(self.item(other, title))
+        self.assertEqual(self.item(page(brief_text()), "Morning brief")["kind"], "brief")  # DevRelay's mark still wins
+        for title in ("Morning brief for the launch", "Competitive brief", "Brief: the market"):
             with self.subTest(title):
                 item = self.item(other, title)
                 self.assertNotEqual(item["kind"], "brief")
