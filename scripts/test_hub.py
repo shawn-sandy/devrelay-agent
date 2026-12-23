@@ -432,12 +432,22 @@ class RefreshTests(HubTest):
         self.page("a", "")
         self.page("b", "")
         summary, writes = self.refresh()
-        self.assertEqual((summary["notWork"], summary["notSaved"]), ([], ["a"]))
+        self.assertEqual((summary["notWork"], summary["notSaved"]), ([], ["a", "b"]))
         self.assertEqual(writes["items/b"][1]["reason"], "unreadable-page")
         self.assertNotIn("settings/hub", writes)  # nothing says this refresh was complete
         self.docs("items", {"b": writes["items/b"][1]})
         self.docs("settings", {"hub": {"lastRefresh": OLD}})
         self.assertEqual(hub.changed(self.run_dir, HUB)["read"], ["a", "b"])
+
+    def test_a_failed_read_is_reported_when_only_the_title_names_the_kind(self):
+        self.lists([entry("b", title="Blueprint: checkout", version=None)])
+        self.page("b", "")
+        for _ in range(2):  # new, then already in the hub as unreadable
+            summary, writes = self.refresh()
+            self.assertEqual(summary["notSaved"], ["b"])
+            self.assertNotIn("settings/hub", writes)
+            if "items/b" in writes:
+                self.docs("items", {"b": writes["items/b"][1]})
 
     def test_a_claude_doc_is_not_read_again(self):
         self.lists([entry("a", title="Meeting", type_title="Docs"), entry("b", title="Blueprint: checkout", type_title="Docs")])

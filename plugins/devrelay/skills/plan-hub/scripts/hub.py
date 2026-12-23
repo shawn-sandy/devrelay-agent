@@ -503,17 +503,17 @@ def refresh(run, hub_slug):
         html = page.read_text(encoding="utf-8", errors="replace") if slug in read and page.exists() else None
         # An empty file is a page the tool could not read. A Claude Doc never can be; any other is tried again next time.
         failed = html is not None and not html.strip() and row.get("type_title") != "Docs"
+        if failed or (slug in read and html is None):
+            not_saved.append(slug)
         if html is not None and not (failed and old.get(slug) and old[slug].get("reason") != "unreadable-page"):
             if row.get("version") and not failed:
                 entry["version"] = row["version"]
             item = page_item(entry, html, corrections.get(slug, ({},))[0])
             if item is not None:
                 items[slug] = item
-            else:
-                (not_saved if failed else not_work).append(slug)
+            elif not failed:
+                not_work.append(slug)
             continue
-        if slug in read:
-            not_saved.append(slug)
         if old.get(slug):
             items[slug] = {**old[slug], **entry}
     known = {repo for repo in settings.get("repos") or [] if isinstance(repo, str) and safe_repo(repo)}
