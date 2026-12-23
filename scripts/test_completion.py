@@ -696,7 +696,10 @@ class GateTests(FlowCase):
                         "(true)# it's\ngh pr merge\necho 'ok'", "echo $(echo $(date))#1; gh pr merge -b 'a; b'",
                         "echo $(date)#'a;b'; gh pr merge -b 'x'", "(true)# a; it's\ngh pr merge\necho 'ok'",
                         "echo $((1 + 2))#'a;b'; gh pr merge -b 'x'", "echo x >f$(date)#'a;b'; gh pr merge -b 'x'",
-                        "case x in x)# it's\ngh pr merge;; esac; echo 'ok'"):
+                        "case x in x)# it's\ngh pr merge;; esac; echo 'ok'",
+                        "cat < <(echo hi)#x; gh pr merge", "echo x > >(cat)#x; gh pr merge", "gh pr merge 3 # --help (",
+                        "gh pr merge 3 # -R you/other (", "( # note (\ntrue)# it's\ngh pr merge\necho 'ok'",
+                        "echo $(case x in x) echo a;; esac)#1; gh pr merge", "echo `true # note`; gh pr merge"):
             with self.subTest(command=command):
                 self.assertAsks(self.before(command), "A dialog opened")
 
@@ -707,7 +710,8 @@ class GateTests(FlowCase):
                                ("gh pr merge https://github.com/me/app/pull/3", "3"), ("gh pr merge other", "other"),
                                ("gh pr merge $PR", "$PR"), ("gh pr merge $(gh pr view --json number -q .number)", "$"), ("gh pr merge -b $(date) 3", "3"),
                                ("gh pr merge -b `date -u` 3", "3"), ("gh pr merge --body-file <(echo $(date); echo b) 3", "3"),
-                               ("gh pr merge 3 --squash=true", "3"), ("gh api -X PUT repos/me/app/pulls/$PR/merge", "$PR"),
+                               ("gh pr merge 3 --squash=true", "3"),
+                               ("gh pr merge > >(tee merge.log) 3", "3"), ("gh pr merge &>$(mktemp) 3", "3"), ("gh pr merge 3 2>f$(date)", "3"), ("gh api -X PUT repos/me/app/pulls/$PR/merge", "$PR"),
                                ("gh pr merge \\\n  3", "3"), ("(gh pr merge 3)", "3"), ("gh pr merge feature#2", "feature#"),
                                ("# it's ready\ngh pr merge 3\necho 'ok'", "3"),
                                ("gh api -X PUT repos/me/app/pulls/3/merge", "3"), ("gh pr merge && gh pr merge 3", "3")):
@@ -718,7 +722,9 @@ class GateTests(FlowCase):
         for command in ("gh pr merge", "gh pr merge feature", "gh pr merge --squash 2>&1 | tail -3", "(gh pr merge -s)", "gh pr merge -s # 3",
                         "gh pr merge --body 'closes 3' --subject=x -A a@b.c", "gh pr merge https://github.com/you/other/pull/3",
                         "gh pr merge -s --match-head-commit $(git rev-parse HEAD)", "gh pr merge -s --body-file <(echo hi)",
-                        "gh pr merge --squash=true --delete-branch=false", "gh pr merge -R=you/other 1 --auto=true"):
+                        "gh pr merge --squash=true --delete-branch=false", "gh pr merge -R=you/other 1 --auto=true",
+                        "gh pr merge > >(tee merge.log)", "gh pr merge >$(mktemp)", "gh pr merge -s >f$(date +%s).log 2>&1",
+                        "gh pr merge &> $(mktemp)", "gh pr merge 2> >(tee a) -s"):
             with self.subTest(command=command):
                 self.assertEqual(self.before(command), {})
 

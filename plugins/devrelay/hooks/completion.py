@@ -47,8 +47,9 @@ HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?^\s*\2\s*$", re.S | re
 STRING = re.compile(r""""(?:\\.|[^"\\])*"|'[^']*'""", re.S)
 # Quoted text, a parenthesis, an escaped character, `${...}`, a comment, or a redirection such as `2>&1`.
 NOISE = re.compile(STRING.pattern + r"""|[$<>]?\(|\)#?|\\\n|\\.#*|\$\{[^}]*\}|(?<![^\s;&|(])#[^\n]*"""
-                   r"""|(?:(?<!\S)\d+)?(?:&>>?|[<>]{1,3}[&|]?)\s*(?:"[^"]*"|'[^']*'|(?:(?!\$\()[^\s;&|()])+)""", re.S)
+                   r"""|(?:(?<!\S)\d+)?(?:&>>?|[<>]{1,3}[&|]?)\s*(?:"[^"]*"|'[^']*'|(?:(?![$<>]\()[^\s;&|()])+(?![^\s;&|()]))""", re.S)
 OUTPUT = re.compile(r"`[^`]*`|[$<>]\([^()]*\)")  # an innermost command substitution
+REDIRECT = re.compile(r"(?:(?<!\S)\d+|&)?[<>]{1,3}[&|]?\s*[^\s;&|)]*\$COMMAND[^\s;&|)]*")  # one whose target held a substitution
 SWITCH = re.compile(r"(--(?:admin|auto|delete-branch|merge|rebase|squash))=\w+")
 SLUG = re.compile(r"(?:^|/)([\w.-]+/[\w.-]+?)/?$")
 PULL_PAGE = re.compile(r"https?://[^/\s]+/([\w.-]+/[\w.-]+)/pull/(\d+)(?![\w-])")
@@ -443,7 +444,7 @@ def unquoted(command):
         found, start, at = match[0], at, match.end()
         if found[0] in "\"'":
             found = re.sub(r"[;&|\n()<>]", " ", found)
-        elif found[-1] == "(" and found[0] != "\\":
+        elif found in ("(", "$(", "<(", ">("):
             opened.append(found)
         elif found[0] == ")":
             # `#` goes on with a word after `$(...)`, but starts a comment after a subshell or a `case` pattern.
@@ -459,7 +460,18 @@ def arguments(command, match):
     text, found = command[match.end():], 1
     while found:  # one word each, so their own words and separators are not read as this command's
         text, found = OUTPUT.subn("$COMMAND", text)
-    return re.split(r"[;&|\n)]", text, maxsplit=1)[0]
+    return re.split(r"[;&|\n)]", REDIRECT.sub(" ", text), maxsplit=1)[0]
+
+
+def find_merges(command):
+    """(command, match) for each merge. When none is found, look again with only quotes and here-documents handled, so a comment
+    or redirection that `unquoted` misreads cannot hide a merge."""
+    plainer = STRING.sub(lambda m: re.sub(r"[;&|\n()<>]", " ", m[0]), HEREDOC.sub(r"\3", command))
+    for text in (unquoted(command), plainer):
+        found = [(text, match) for match in MERGE.finditer(text)]
+        if found:
+            return found
+    return []
 
 
 def merge_target(command, match):
@@ -526,7 +538,7 @@ def is_merge(event):
         if event["hook_event_name"] != "PreToolUse":
             return False
         if event["tool_name"] == "Bash":
-            return bool(MERGE.search(unquoted(event["tool_input"]["command"])))
+            return bool(find_merges(event["tool_input"]["command"]))
         return bool(CONNECTOR.fullmatch(event["tool_name"])[2])
     except (KeyError, TypeError):
         return False
@@ -537,7 +549,7 @@ def before_tool(event, project, session):
     merges, creates = [], []
     if tool == "Bash":
         command = unquoted(tool_input["command"])
-        merges = [merge_target(command, match) for match in MERGE.finditer(command)]
+        merges = [merge_target(*found) for found in find_merges(tool_input["command"])]
         creates = [create_target(command, match) for match in CREATE.finditer(command)]
         cwd, root = find_root(cwd, command)
     else:
