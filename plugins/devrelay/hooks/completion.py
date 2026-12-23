@@ -43,6 +43,8 @@ FOLDER = re.compile(r"(?:^|\s)-C\s+(" + WORD + ")")
 STEP = re.compile(r"(?:^|[;&\n])[ \t]*(?:cd[ \t]+(" + WORD + r")|(?:export[ \t]+)?(\w+)=(" + WORD + ")?)")
 LEADING_CD = re.compile(r"^\s*cd\s+(" + WORD + r")\s*(?:&&|;|\n)")
 QUOTED = re.compile(r""""([^"]*)"|'([^']*)'""")
+# A shell comment, matched after quoted text so a `#` inside quotes stays.
+COMMENT = re.compile(r"""("(?:\\.|[^"\\])*"|'[^']*')|(?<!\S)#[^\n]*""")
 # Where a later `cd` may not move the rest of the command: subshells, blocks, loops and functions.
 BRANCHING = re.compile(r"(?:^|[;&|\n])[ \t]*(?:[({]|(?:if|for|while|until|case)\b|[\w-]+[ \t]*\(\))")
 GOES_BACK = re.compile(r"\bpopd\b|\bcd[ \t]+-(?![\w/])")
@@ -468,7 +470,7 @@ def find_root(cwd, command="", options=""):
         target = Path(folder) / expand(word)
         return target if target.is_dir() else folder  # after the command, cwd may already be that folder
 
-    code = re.sub(r"(?m)(^|\s)#.*", r"\1", command)
+    code = COMMENT.sub(lambda m: m[1] or "", command)
     straight = not BRANCHING.search(re.sub(r"\$\([^()]*\)", "", code))
     for step in STEP.finditer(code):
         if step[2]:

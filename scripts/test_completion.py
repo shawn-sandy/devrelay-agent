@@ -595,6 +595,16 @@ class CommitTests(FlowCase):
                 self.commit()
                 self.assertIn("(code.txt)", self.after(form.format(p=self.project, up=self.dir), cwd=str(self.dir)))
 
+    def test_a_hash_in_a_quoted_folder_is_not_a_comment(self):
+        self.project = self.dir / "checkout #123"
+        self.records = self.project / "docs/devrelay"
+        self.records.mkdir(parents=True)
+        self.linked()
+        (self.project / "code.txt").write_text("x", encoding="utf-8")
+        self.commit()
+        command = f'# don\'t stop\ncd "{self.project}" && git commit -m x  # done'
+        self.assertIn("(code.txt)", self.after(command, cwd=str(self.dir)))
+
     def test_every_form_of_commit_counts_and_text_does_not(self):
         self.linked()
         for command in ("git -c user.name=t commit -m x", "GIT_EDITOR=true git commit", f"cd '{self.project}' && git commit -m x",
