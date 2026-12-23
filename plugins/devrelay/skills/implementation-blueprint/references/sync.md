@@ -24,11 +24,11 @@ Sync the view only if the spec has an `artifact:` key in its front matter, or a 
 
 ## After each step passes its Verify
 
-1. Tick the step, and any acceptance criterion its Verify now proves, following "Prove a step before ticking it". Criteria proven only by `## Verification` are ticked when that walk passes.
+1. Tick the step, and any acceptance criterion its Verify now proves, following "Prove a step before ticking it". Criteria proven only by `## Verification` are ticked when that walk passes. Set `updated:` to today's date with every tick or other change to the record.
 2. Set `status: in-progress` and `branch: <branch>` when building starts, and `status: done` when every step and acceptance criterion is ticked and no developer task is open. In Claude Code the plugin's hook sets `done` after the edit that ticks the last box (see The completion hook and its limits); read the file again before editing it further.
 3. Run `python3 scripts/blueprint.py check <spec>`, then `render <spec> -o <name>.html` (same path as before). Without Python, rebuild the page as the adapter describes. If the check fails, fix the markdown first.
 4. If the spec names an `artifact:` and the host has an artifact tool, update that artifact with the new HTML, using the artifact's live version (read it from the tool each time; the spec stores only the slug). Without an artifact tool, the regenerated HTML file is the update.
-5. Only after the artifact tool has updated the published page, record `published: <fingerprint>` in the front matter, from `python3 scripts/blueprint.py fingerprint <spec>`. The fingerprint leaves out its own line, so recording it does not make the spec out of date. A regenerated local file alone leaves `published:` as it was, so the page still shows as out of date until it is published.
+5. Only after the artifact tool has updated the published page, record `published: <fingerprint>` in the front matter, from `python3 scripts/blueprint.py fingerprint <spec>`. The fingerprint leaves out its own line, so recording it does not make the spec out of date; leave `updated:` as it is in this write. A regenerated local file alone leaves `published:` as it was, so the page still shows as out of date until it is published.
 
 6. Update the document's item in the developer's plan hub, as Updating the plan hub describes. Its calls go in the same messages as steps 3 to 5, not after them.
 
@@ -103,6 +103,6 @@ The DevRelay plugin for Claude Code ships a hook for briefs and blueprints in th
 
 ## The merge reminder and its limits
 
-The DevRelay plugin for Claude Code ships a hook that runs after `gh pr merge` in a session. It looks in the plans folder (only when it is inside the project) and `docs/devrelay/` for specs with an `artifact:` key whose `published:` value is missing or no longer matches `fingerprint`, and asks the session to republish them. It reacts to `gh pr merge` at the start of a command or after `;`, `&`, `|` or a new line; other forms, such as `(gh pr merge 3)` or `GH_TOKEN=x gh pr merge 3`, get no reminder. It only reminds; it cannot update a page itself, and it is silent when nothing is out of date.
+The DevRelay plugin for Claude Code ships a hook that runs after `gh pr merge` in a session. It looks in the plans folder (only when it is inside the project) and `docs/devrelay/` for specs with an `artifact:` key whose `published:` value is missing or no longer matches `fingerprint`, and asks the session to republish them. It covers briefs too, once they have a `published:` value; older briefs without one are skipped. It reacts to `gh pr merge` at the start of a command or after `;`, `&`, `|` or a new line; other forms, such as `(gh pr merge 3)` or `GH_TOKEN=x gh pr merge 3`, get no reminder. It only reminds; it cannot update a page itself, and it is silent when nothing is out of date.
 
 It sees only merges run inside a Claude Code session with the plugin installed. A merge clicked on GitHub, run from a terminal, or made by another tool is not seen: the next session's closing step, or `fingerprint` compared by hand with `published:`, catches it. A GitHub Action would not help, because CI cannot reach the artifact tool; at most it could fail a check on a stale page and block merges over a display problem.

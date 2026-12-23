@@ -44,6 +44,8 @@ class ArtifactLinkTest(unittest.TestCase):
     def test_brief_republishes_after_adding_the_link(self):
         body = text("implementation-brief", "references", "delivery.md")
         self.assertLess(body.index("**View:**"), body.index("republish once"))
+        # The merge reminder compares this value, so it is recorded only once the page has the change.
+        self.assertLess(body.index("republish once"), body.index("published: <fingerprint>"))
 
     def test_both_views_show_the_markdown_path(self):
         shells = (text("implementation-blueprint", "assets", "blueprint.html"),

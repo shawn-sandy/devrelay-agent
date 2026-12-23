@@ -285,6 +285,23 @@ class BuildPromptTests(unittest.TestCase):
         self.assertIn("\nRepository: octo/app.\n", out["repo"])
         self.assertNotIn("Repository:", out["no-repo"])
 
+    def test_cli_fingerprint_matches_what_the_merge_reminder_compares(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "x-brief.md"
+            path.write_text(SAMPLE, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(brief.main(["fingerprint", str(path)]), 0)
+        self.assertEqual(out.getvalue().strip(), brief.blueprint.fingerprint(SAMPLE))
+
+    def test_prompt_asks_for_the_page_only_when_there_is_one(self):
+        paged = SAMPLE.replace("---\n", "---\nartifact: slug-1\n", 1)
+        path = "docs/devrelay/2026-12-20-dialog-brief.md"
+        out = self.prompts({"page": [paged, path], "none": [SAMPLE, path]})
+        self.assertIn("references/delivery.md", out["page"])
+        self.assertNotIn("slug-1", out["page"])
+        self.assertNotIn("delivery.md", out["none"])
+
     def test_prompt_follows_the_brief(self):
         path = "docs/devrelay/2026-12-20-dialog-brief.md"
         out = self.prompts({

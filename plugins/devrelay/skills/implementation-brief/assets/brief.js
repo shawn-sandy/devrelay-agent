@@ -149,6 +149,7 @@ const BriefCore = (() => {
     lines.push('Read it all first; it is the working contract.');
     if (statusOf(brief) === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Implement within scope and test against the acceptance criteria. Set `status: in-progress` when you start, and tick a criterion (`- [x]`) in the markdown only after it passes.');
+    lines.push(...BlueprintCore.pagePrompt(brief.meta.artifact, "the implementation-brief skill's references/delivery.md"));
     lines.push(...BlueprintCore.handoffPrompt(brief.handoff));
     lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
     return lines.join('\n');
@@ -236,6 +237,7 @@ if (typeof document !== 'undefined') (() => {
     const repo = brief.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
     if (repo) chips.push(`<li class="chip">Repo: ${esc(repo)}</li>`);
     if (brief.meta.created) chips.push(`<li class="chip">Created: ${esc(brief.meta.created)}</li>`);
+    if (brief.meta.updated) chips.push(`<li class="chip">Updated: ${esc(brief.meta.updated)}</li>`);
     const issue = BlueprintCore.issueLink(brief.meta.issue);
     if (issue) chips.push(`<li class="chip"><a href="${esc(issue.url)}" rel="noopener noreferrer">${esc(issue.label)}</a></li>`);
     const priority = BlueprintCore.priorityName(brief.meta.priority);

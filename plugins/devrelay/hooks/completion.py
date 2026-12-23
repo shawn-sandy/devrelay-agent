@@ -14,6 +14,7 @@
 Never ticks a box: a hook cannot know whether a check passed. Offline: local files and local git only.
 Silent (no output, exit 0) whenever nothing applies.
 """
+import datetime
 import getopt
 import hashlib
 import json
@@ -140,12 +141,13 @@ def folders(*projects):
 
 
 def set_front(found, status, branch=""):
-    """Write the status, and the branch if given, in a record's front matter. Everything else stays as it is."""
+    """Write the status, and the branch if given, in a record's front matter, and refresh an `updated:` date it already has."""
     text = found["text"]
     front = FRONT.match(text)
     if not front or not STATUS.search(front[0]):
         return False
     head = STATUS.sub(lambda m: m[1] + status, front[0], count=1)
+    head = re.sub(r"^([ \t]*updated[ \t]*:[ \t]*)(?:[^#\s]+|(?=\r?$))", lambda m: m[1] + datetime.date.today().isoformat(), head, flags=re.M)
     if branch:
         head = re.sub(r"^[ \t]*branch[ \t]*:[^\r\n]*(?:\r?\n)", "", head, flags=re.M)
         head = re.sub(r"^[ \t]*status[ \t]*:[^\r\n]*(\r?\n)", lambda m: f"{m[0]}branch: {branch}{m[1]}", head, count=1, flags=re.M)
