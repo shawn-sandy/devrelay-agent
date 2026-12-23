@@ -14,7 +14,7 @@ Sync only if the spec has an `artifact:` key in its front matter, or a rendered 
 4. If the spec names an `artifact:` and the host has an artifact tool, update that artifact with the new HTML, using the artifact's live version (read it from the tool each time; the spec stores only the slug). Without an artifact tool, the regenerated HTML file is the update.
 5. Only after the artifact tool has updated the published page, record `published: <fingerprint>` in the front matter, from `python3 scripts/blueprint.py fingerprint <spec>`. The fingerprint leaves out its own line, so recording it does not make the spec out of date. A regenerated local file alone leaves `published:` as it was, so the page still shows as out of date until it is published.
 
-6. Update the document's item in the developer's plan hub, as Updating the plan hub describes.
+6. Update the document's item in the developer's plan hub, as Updating the plan hub describes. Its calls go in the same messages as steps 3 to 5, not after them.
 
 One sync per step, not per checkbox: batch every box that step ticked.
 
@@ -22,10 +22,11 @@ One sync per step, not per checkbox: batch every box that step ticked.
 
 A developer who uses the Plan Hub skill has one private page that lists their documents. After this document's own page is updated, and never before or in its place, update its item there:
 
-1. Run `python3 ../plan-hub/scripts/hub.py item <record.md>` from this skill's folder. If it prints `"hub": null` or a `skip`, there is nothing to do: stop here, with no message and no question.
-2. Otherwise read the document at `path` in the artifact whose slug is `hub`, only to get its version, then send one write that merges `data` into `path`, with that version if the document exists. If it does not exist yet, add the fields under `ifNew` to the same write.
+1. Before you update the document's page, run `python3 ../plan-hub/scripts/hub.py item <record.md>` from this skill's folder, in the same command as the check of the record. Run it at every sync, because `data` changes each time. If it prints `"hub": null` or a `skip`, there is nothing to do: stop here, with no message and no question.
+2. Otherwise read the document at `path` in the artifact whose slug is `hub`, only to get its version. Send that read in the same message as the read of the page's own live version, so it adds no round trip.
+3. After the page is updated, send one write that merges `data` into `path`, with that version (`ifVersion`) if the document exists. If it does not exist yet, add the fields under `ifNew` to the same write. Send it in the same message as the next thing the sync does anyway, such as recording the fingerprint.
 
-Send one update per sync. Never list artifacts, read another page or start a refresh from here. If any part fails, or the hub cannot be reached, carry on: nothing stops, and the hub's next refresh catches up. Without Python or a tool that writes to an artifact's database, skip this.
+The update must not add a round trip to a sync: it rides along with calls the sync already makes. Send one update per sync. Never list artifacts, read another page or start a refresh from here. If any part fails, or the hub cannot be reached, carry on: nothing stops, and the hub's next refresh catches up. Without Python or a tool that writes to an artifact's database, skip this.
 
 ## A rejected update
 

@@ -316,13 +316,19 @@ def add_records(items, stored, known):
     for slug, item in items.items():
         if "recordPath" not in item:
             continue
+        old = stored.get(slug) or {}
         try:
             if "repo" in item:
-                add_record(item, stored.get(slug) or {}, listings, known)
+                add_record(item, old, listings, known)
             else:
-                match_record(slug, item, stored.get(slug) or {}, listings)
+                match_record(slug, item, old, listings)
         except GitHubError:
             no_record(item, "record-unreachable")
+        # A status the document sent itself (from its record, with no hash from GitHub yet) stays until GitHub has the
+        # record: it is often just not pushed. One that GitHub had and lost still goes to unknown.
+        if "recordSha" not in item and "recordSha" not in old and old.get("statusFrom") == "record":
+            item.pop("reason", None)
+            item.update({field: old[field] for field in DOC_FIELDS if field in old})
     return set(listings)
 
 
@@ -545,7 +551,7 @@ def item(record):
         return {"hub": None}
     text = Path(record).read_text(encoding="utf-8").lstrip("\ufeff")
     spec, whole = brief.parse(text), blueprint.parse(text)
-    slug, link = str(whole["meta"].get("artifact", "")), VIEW_RE.search(text)
+    slug, link = str(whole["meta"].get("artifact", "")), VIEW_RE.search(blueprint.FENCED_RE.sub("", text))
     if not SLUG_RE.fullmatch(slug):
         return {"hub": hub_slug, "skip": "the record names no artifact"}
     if not link or not safe_link(link[1], "claude.ai"):
@@ -554,11 +560,16 @@ def item(record):
     fields = record_fields(text, {"kind": kind})
     if fields["status"] != "unknown":
         fields["reason"] = {"__delete__": True}  # an earlier "unknown" must not stay beside a real status
+    fields["recordSha"] = {"__delete__": True}  # the record changed, so the next refresh reads it again
     heading = re.search(r"^# (.+)$", blueprint.FENCED_RE.sub("", text), re.M)  # the whole line, as the page is titled
     title = " ".join((heading[1] if heading else "Untitled").split())
-    # The title goes only into a new item: a refresh takes it from the artifact list, which can word it differently.
-    return {"hub": hub_slug, "path": f"items/{slug}", "ifNew": {"title": title},
-            "data": {"kind": kind, "url": link[1], "updated": stamp(now()), "madeBy": "devrelay", **fields}}
+    # Title and link go only into a new item. On one that exists they come from the developer's own artifact list, at
+    # the next refresh, so a record cannot point an existing item at another page.
+    new = {"title": title, "url": link[1]}
+    if safe_repo(str(whole["meta"].get("repo", ""))):
+        new["repo"] = str(whole["meta"]["repo"])  # so a new item has a project before the first refresh
+    return {"hub": hub_slug, "path": f"items/{slug}", "ifNew": new,
+            "data": {"kind": kind, "updated": stamp(now()), "madeBy": "devrelay", **fields}}
 
 
 def page(out):

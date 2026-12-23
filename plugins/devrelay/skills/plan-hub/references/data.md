@@ -97,13 +97,13 @@ Required fields only:
 
 ## The update during a build
 
-Performance comes first here. When a brief or blueprint skill syncs, it sends one partial update to `items/<slug>` holding only what changed, and reads nothing from the hub:
+Performance comes first here. When a brief or blueprint skill syncs, it reads that one item for its version, because a write to an existing document needs it, and sends one partial update to `items/<slug>` with the status and counts. Both calls ride along with calls the sync already makes, and `scripts/hub.py item <record>` prepares the update:
 
 ```json
 {"status": "in-progress", "statusFrom": "record", "criteriaDone": 3, "criteriaTotal": 21, "stepsDone": 9, "stepsTotal": 17}
 ```
 
-No artifact list, no page read and no refresh. If the write fails, the build carries on and the next refresh catches up. A newly published document sends one full item instead.
+No artifact list, no page read and no refresh. If the write fails, the build carries on and the next refresh catches up. For a document the hub does not have yet, the same write also carries its title, link and repository. On an item that exists, those three come only from a refresh. The update also removes the item's `recordSha`, so the next refresh reads the record again, and until GitHub has that record the refresh keeps the status the document sent.
 
 ## Correction
 

@@ -335,6 +335,17 @@ class RecordTests(HubTest):
         pulls = [{"number": 1, "updated": NEW, "many": True, "files": {PATH: brief_text("status: approved")}}]
         self.assertEqual(self.record({PATH: brief_text("status: draft")}, pulls)["status"], "approved")
 
+    def test_a_status_the_document_sent_itself_outlives_an_unreachable_record(self):
+        sent = {"title": "Focus", "kind": "brief", "status": "in-progress", "statusFrom": "record", "criteriaDone": 1,
+                "criteriaTotal": 4, "updated": "2026-12-01T00:00:00Z"}
+        self.docs("items", {"a": sent})
+        kept = self.record({}, text=brief_text("status: approved"))
+        self.assertEqual((kept["status"], kept["statusFrom"], kept["criteriaDone"], kept["criteriaTotal"]), ("in-progress", "record", 1, 4))
+        self.assertNotIn("reason", kept)
+        # One that was read from GitHub before (it has the record's hash) still goes to unknown when the record is gone.
+        self.docs("items", {"a": {**sent, "recordSha": "abc"}})
+        self.assertEqual(self.record({}, text=brief_text("status: approved"))["reason"], "record-unreachable")
+
     def test_a_record_that_cannot_be_reached(self):
         moved = self.record({}, text=brief_text("status: approved"))
         self.assertEqual((moved["status"], moved["reason"], moved["recordPath"]), ("unknown", "record-unreachable", PATH))
@@ -653,11 +664,23 @@ class ItemTests(HubTest):
         data = got["data"]
         self.assertEqual((data["kind"], data["status"], data["statusFrom"], data["criteriaDone"], data["criteriaTotal"]),
                          ("brief", "approved", "record", 2, 4))
-        self.assertEqual((data["url"], data["updated"], data["madeBy"]),
-                         ("https://claude.ai/artifact/abc", "2026-12-22T12:00:00Z", "devrelay"))
-        self.assertNotIn("title", data)  # a refresh owns the title of an item that exists
-        self.assertEqual(got["ifNew"], {"title": "Implementation brief: Focus"})
+        self.assertEqual((data["updated"], data["madeBy"]), ("2026-12-22T12:00:00Z", "devrelay"))
+        for field in ("title", "url"):  # a refresh owns these on an item that exists; a record must not redirect it
+            self.assertNotIn(field, data)
+        self.assertEqual(got["ifNew"], {"title": "Implementation brief: Focus", "url": "https://claude.ai/artifact/abc"})
         self.assertEqual(data["reason"], {"__delete__": True})  # an older "unknown" must not linger
+        self.assertEqual(data["recordSha"], {"__delete__": True})  # so a refresh reads the record again
+
+    def test_a_new_item_gets_the_records_repository_when_it_is_a_safe_name(self):
+        for repo, want in (("acme/shop", "acme/shop"), ("../etc", None), ("<b>x</b>/y", None)):
+            got = self.update(brief_text(f"status: approved\nartifact: {self.SLUG}\nrepo: {repo}", extra=self.VIEW))
+            self.assertEqual(got["ifNew"].get("repo"), want, repo)
+            self.assertNotIn("repo", got["data"])
+
+    def test_a_link_inside_a_code_block_is_not_the_page_link(self):
+        fenced = "```\n" + self.VIEW + "```\n\n"
+        got = self.update(brief_text(f"status: approved\nartifact: {self.SLUG}", extra=fenced))
+        self.assertNotIn("data", got)
 
     def test_a_blueprint_sends_steps_too(self):
         text = BLUEPRINT_TEXT.replace("status: in-progress", f"status: in-progress\nartifact: {self.SLUG}")
