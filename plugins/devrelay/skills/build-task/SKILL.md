@@ -62,7 +62,7 @@ If the spec is a step of an approved implementation blueprint, follow "Prove a s
 
 ## Building from a brief
 
-If the task comes from an approved implementation brief, tick each acceptance criterion (`- [x]`) in the brief only after its check passes, in the feature's own commit. Leave the rest open and say why in the report. Set `status: in-progress` when you start and `done` when every criterion is ticked and no developer task is open. If the brief's front matter has `issue: <url>`, also follow "While building" in the blueprint skill's `references/issue.md`: the in-progress label, and the issue line in every pull request.
+If the task comes from an approved implementation brief, tick each acceptance criterion (`- [x]`) in the brief only after its check passes, in the feature's own commit, and set its `updated:` to today's date. Leave the rest open and say why in the report. Set `status: in-progress` when you start and `done` when every criterion is ticked and no developer task is open. If the brief's front matter has `issue: <url>`, also follow "While building" in the blueprint skill's `references/issue.md`: the in-progress label, and the issue line in every pull request.
 
 ## Developer tasks
 

@@ -237,6 +237,7 @@ if (typeof document !== 'undefined') (() => {
     const repo = brief.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
     if (repo) chips.push(`<li class="chip">Repo: ${esc(repo)}</li>`);
     if (brief.meta.created) chips.push(`<li class="chip">Created: ${esc(brief.meta.created)}</li>`);
+    if (brief.meta.updated) chips.push(`<li class="chip">Updated: ${esc(brief.meta.updated)}</li>`);
     const issue = BlueprintCore.issueLink(brief.meta.issue);
     if (issue) chips.push(`<li class="chip"><a href="${esc(issue.url)}" rel="noopener noreferrer">${esc(issue.label)}</a></li>`);
     const priority = BlueprintCore.priorityName(brief.meta.priority);

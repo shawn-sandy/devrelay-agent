@@ -862,6 +862,7 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     if (repo) chips.push(`<li class="chip">Repo: ${esc(repo)}</li>`);
     if (spec.meta.type) chips.push(`<li class="chip">Type: ${esc(spec.meta.type)}</li>`);
     if (spec.meta.created) chips.push(`<li class="chip">Created: ${esc(spec.meta.created)}</li>`);
+    if (spec.meta.updated) chips.push(`<li class="chip">Updated: ${esc(spec.meta.updated)}</li>`);
     const issue = core.issueLink(spec.meta.issue);
     if (issue) chips.push(`<li class="chip"><a href="${esc(issue.url)}" rel="noopener noreferrer">${esc(issue.label)}</a></li>`);
     const priority = core.priorityName(spec.meta.priority);

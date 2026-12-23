@@ -20,12 +20,13 @@ Create a compact development brief that communicates the outcome, boundaries, an
 
 ## Brief format
 
-Start the markdown with a front matter block, then the sections below. Write each acceptance criterion as a checkbox (`- [ ]`); the view computes progress from the ticks.
+Start the markdown with a front matter block, then the sections below. Write each acceptance criterion as a checkbox (`- [ ]`); the view computes progress from the ticks. Set `created:` when the record is first written and never change it. Set `updated:` to today's date on the same day, and again with every later change to the record. Recording `published:` alone is not a change: leave `updated:` as it is, or the page shows as out of date.
 
 ```markdown
 ---
 status: draft            # draft, approved, in-progress or done
-created: YYYY-MM-DD
+created: YYYY-MM-DD      # set once
+updated: YYYY-MM-DD      # set on every change
 repo: owner/name         # from the origin remote; leave out if there is none
 branch: feat/name        # added when building starts, never when the brief is written
 issue: <url>             # added after approval if an issue was created; none if the developer said no

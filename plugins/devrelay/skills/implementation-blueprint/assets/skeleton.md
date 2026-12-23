@@ -2,6 +2,7 @@
 status: draft
 type: feature
 created: YYYY-MM-DD
+updated: YYYY-MM-DD
 repo: owner/name
 ---
 
