@@ -56,9 +56,9 @@ Use your judgment about the order and depth of everything below, except that que
 The markdown spec is the only source of truth. The HTML view is generated from it and never edited by hand.
 
 - `status:` in the front matter moves `draft` → `approved` → `in-progress` → `done`. Older words (`completed`, `todo`) are read but warned about; write these four.
-- When building starts, set `status: in-progress` before the first step lands.
+- When building starts, set `status: in-progress` and `branch: <branch>` before the first step lands. Writing a blueprint never adds `branch:`; see `references/sync.md` for what the hook does with it.
 - As work lands, tick steps (`1. [x] …`) and criteria (`- [x] …`) in the markdown. The view computes the progress bar from those ticks.
-- A blueprint is `done` only when every acceptance criterion is ticked; the check fails otherwise. Then set `status: done`; the check warns while everything is ticked and it is not. In Claude Code the plugin's hook sets it (see `references/sync.md`).
+- A blueprint is `done` only when every step and acceptance criterion is ticked; the check fails on an open criterion and warns on an open step. Then set `status: done`; the check warns while everything is ticked and it is not. In Claude Code the plugin's hook sets it (see `references/sync.md`).
 - After editing the spec, regenerate the view (`python3 scripts/blueprint.py render <spec>`, or embed the spec in `assets/blueprint.html` as the adapter describes). A spec with `artifact: <slug>` also has its published copy updated, including once more when the work merges; see `references/sync.md`.
 
 Whoever builds from the blueprint (Build Team, Build Task or a person) owns the ticking; the blueprint never ticks a box without the evidence its `Verify:` names.

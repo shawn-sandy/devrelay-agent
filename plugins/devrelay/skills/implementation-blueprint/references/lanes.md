@@ -44,4 +44,4 @@ Never force lanes on a chain: if every lane would wait for the one before it, no
 
 Give Build Team the approved blueprint, with its prototype if it has one: lane = part, `owns:` = the part's files, `after:` = merge order, and the lane's steps and verifies are the part's checks. If its readiness pass finds a question the blueprint did not answer, the answer goes back into the blueprint as an approved change, so the record stays true.
 
-Back-end lanes (a parser, a migration, tooling) work the same way and are checked by the repository's own tests. Without Build Team, run each lane as its own task, in `after:` order, with any agent or person, ticking the blueprint as each lane's verify passes.
+Back-end lanes (a parser, a migration, tooling) work the same way and are checked by the repository's own tests. Without Build Team, run each lane as its own task, in `after:` order, with any agent or person, ticking each step as `references/sync.md` says ("Prove a step before ticking it").

@@ -547,7 +547,7 @@ const BlueprintCore = (() => {
     const where = path ? '`' + path + '`' : "<path to this blueprint's .md file>";
     const lines = [`Build the implementation blueprint at ${where}: "${spec.title}".`];
     if (status === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
-    lines.push('Read it all first: it is both the plan and the progress record.');
+    lines.push('Read it all first; it is also the progress record.');
     const objective = spec.sections['objective'] || '';
     const doneWhen = /Done when:\s*([\s\S]*?)(?:\n\s*\n|$)/.exec(objective);
     const finish = doneWhen ? oneLine(doneWhen[1]) : '';
@@ -559,7 +559,7 @@ const BlueprintCore = (() => {
     } else {
       lines.push('Build the steps in their written order, one at a time.');
     }
-    lines.push('Set `status: in-progress` when you start. Tick a step (`3. [x]`) or a criterion (`- [x]`) in the markdown only after its Verify passes.');
+    lines.push('Set `status: in-progress` when you start. Tick a step (`3. [x]`) or criterion (`- [x]`) only after its Verify passes; leave anything only I can confirm unticked.');
     const questions = openQuestions(spec.sections['open questions'] || '');
     if (questions.length) lines.push('Settle these open questions with me first:\n' + questions.map((q) => '- ' + q).join('\n'));
     lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');

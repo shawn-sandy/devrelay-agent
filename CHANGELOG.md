@@ -4,7 +4,19 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-22
+
+### Changed
+
+- Building from a blueprint proves each step as it is built. `references/sync.md` gains "Prove a step before ticking it", which Build Task and Build Team follow: run the step's `Verify:` with the build, strict type check and tests, tick it in the feature's own commit only when everything passes, and list any check the agent cannot make (how something sounds or looks, a real device, a set time) for the developer to confirm before ticking. It applies to blueprints with no published page too. Commits still need the developer's permission, which can be given once for the build. A check that already failed before the build, or that the repository does not have, does not block a tick.
+- A blueprint is `done` only when its steps are ticked as well as its criteria; three places in the skills named the criteria alone. The copyable build prompt now says to leave checks only you can make unticked.
+
+## [0.7.0] — 2026-12-22
+
 ### Added
+
+- The Claude Code hook links a brief or blueprint to the branch that builds it. Naming the record in a prompt (file path or artifact link) and then committing code writes `branch:` and `status: in-progress`. It asks instead of guessing when several records fit.
+- The hook checks the linked record after every code commit and lists what is still open. It warns before a pull request opens with open items, and asks the user before a merge. A record with no acceptance criteria, or marked `done` with open boxes, counts as unfinished. It covers `gh pr`, `gh api` and GitHub connector tools. It still never ticks a box and never uses the network.
 
 - Briefs and blueprints record their repository as `repo: owner/name` in the front matter, and both views show it. A rendered page also takes it from the `origin` remote, so records without the line show it after a new render.
 - The Repository Security audit helper reports the signed-in account, the ruleset rules in force on the default branch, that branch's recent workflow runs (pull request runs left out) and its recent code scanning analyses.
@@ -20,6 +32,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Fixed
 
+- The hook recognizes `git` and `gh` commands with environment prefixes, global `git` options or parentheses, and no longer reacts to commands quoted inside commit messages or here-documents.
 - The usage guide states the current version, and the README's pinned install points to v0.2.1, the latest tagged release, instead of v0.1.0.
 
 ## [0.6.1] — 2026-12-22
