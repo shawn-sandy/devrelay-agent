@@ -45,9 +45,9 @@ CD = re.compile(r"^\s*cd\s+(" + WORD + r")\s*(?:&&|;|\n)")
 OTHER_REPO = re.compile(r"\s(?:-R|--repo)[ =](?:https?://)?(?:[\w-]+(?:\.[\w-]+)+/)?([\w.-]+/[\w.-]+)")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?^\s*\2\s*$", re.S | re.M)
 STRING = re.compile(r""""(?:\\.|[^"\\])*"|'[^']*'""", re.S)
-# Quoted text, an escaped character, `${...}`, a comment, or a redirection such as `2>&1`.
-NOISE = re.compile(STRING.pattern + r"""|\\\n|\\.#*|\$\{[^}]*\}|(?<=\))#[^\n;&|]*|(?<![^\s;&|(])#[^\n]*"""
-                   r"""|(?:(?<!\S)\d+)?(?:&>>?|[<>]{1,3}[&|]?)\s*(?!\()(?:"[^"]*"|'[^']*'|[^\s;&|()]+)""", re.S)
+# Quoted text, a parenthesis, an escaped character, `${...}`, a comment, or a redirection such as `2>&1`.
+NOISE = re.compile(STRING.pattern + r"""|[$<>]?\(|\)#?|\\\n|\\.#*|\$\{[^}]*\}|(?<![^\s;&|(])#[^\n]*"""
+                   r"""|(?:(?<!\S)\d+)?(?:&>>?|[<>]{1,3}[&|]?)\s*(?:"[^"]*"|'[^']*'|(?:(?!\$\()[^\s;&|()])+)""", re.S)
 OUTPUT = re.compile(r"`[^`]*`|[$<>]\([^()]*\)")  # an innermost command substitution
 SWITCH = re.compile(r"(--(?:admin|auto|delete-branch|merge|rebase|squash))=\w+")
 SLUG = re.compile(r"(?:^|/)([\w.-]+/[\w.-]+?)/?$")
@@ -435,13 +435,23 @@ def before_pull_request(work, merging):
 def unquoted(command):
     """The command without here-documents, comments, redirections or line continuations, and with nothing inside quotes that
     looks like the start or end of a command."""
-    def tidy(match):
-        if match[0][0] in "\"'":
-            return re.sub(r"[;&|\n()<>]", " ", match[0])
-        if match[0][0] == "#" and match.string[:match.start()].endswith(")"):  # a comment after `(...)`, but text after `$(...)`
-            return re.sub("[\"']", "", match[0])  # keep it, without a quote that could hide what follows
-        return match[0] if match[0][0] in "\\$" and match[0] != "\\\n" else " "
-    return NOISE.sub(tidy, HEREDOC.sub(r"\3", command))
+    text, clean, at, opened = HEREDOC.sub(r"\3", command), [], 0, []
+    while True:
+        match = NOISE.search(text, at)
+        if not match:
+            return "".join([*clean, text[at:]])
+        found, start, at = match[0], at, match.end()
+        if found[0] in "\"'":
+            found = re.sub(r"[;&|\n()<>]", " ", found)
+        elif found[-1] == "(" and found[0] != "\\":
+            opened.append(found)
+        elif found[0] == ")":
+            # `#` goes on with a word after `$(...)`, but starts a comment after a subshell or a `case` pattern.
+            if (opened.pop() if opened else "(") == "(" and found == ")#":
+                found, at = ")", (text.find("\n", at) + 1 or len(text) + 1) - 1
+        elif found[0] not in "\\$" or found == "\\\n":
+            found = " "
+        clean += [text[start:match.start()], found]
 
 
 def arguments(command, match):
