@@ -14,6 +14,7 @@ RUN is a folder inside the working directory (the artifact tools may refuse file
   list-1.json, list-2.json, ...   every page of the artifact list, exactly as the tool returned it (ask for paged)
   items.jsonl, corrections.jsonl, settings.jsonl   the hub's documents, one JSON object per line, as the tool returns them
   pages/<slug>.html               each page that `changed` names; an empty file for one the tool could not read
+  pages.json                      optional, {slug: file}: pages to read where the tool saved them instead
 
 `refresh` writes writes-001.json and so on. Send them one at a time, in order, and stop at the first failure: one with
 `files` goes to db_write_files, one with `ops` to db_write. The last one records the refresh. It prints only slugs, counts
@@ -22,6 +23,7 @@ refresh is then not recorded as finished, so the next one asks for it again.
 """
 import argparse
 import base64
+import hashlib
 import importlib.util
 import json
 import re
@@ -81,7 +83,7 @@ KINDS = ("plan", "brief", "blueprint", "design", "recap")
 MARKS = {"DevRelay implementation-brief": "brief", "DevRelay implementation-blueprint": "blueprint"}
 
 # What a document itself says, replaced as a whole when its record is read.
-DOC_FIELDS = ("status", "statusFrom", "reason", "criteriaDone", "criteriaTotal", "stepsDone", "stepsTotal", "notes")
+DOC_FIELDS = ("status", "statusFrom", "reason", "criteriaDone", "criteriaTotal", "stepsDone", "stepsTotal", "notes", "unpushed")
 LINK_FIELDS = ("recordUrl", "recordSha", "prUrl")
 
 
@@ -252,7 +254,7 @@ nodes{number url updatedAt headRefName headRefOid headRepository{nameWithOwner} 
 
 
 def list_records(repo, paths):
-    """Where each record is now, as {path: {recordSha, recordUrl, prUrl?}}, without downloading any.
+    """Where each record is now, as {path: {recordSha, commit, recordUrl, prUrl?}}, without downloading any.
 
     The copy in the most recently updated open pull request that changes a record wins, then the default branch.
     Only pull requests from a branch of the repository itself count: anyone can open one from a fork."""
@@ -277,10 +279,10 @@ def list_records(repo, paths):
     asks = " ".join(f"a{i}:object(expression:{json.dumps(f'{copy[1]}:{copy[0]}')}){{oid}}" for i, copy in enumerate(copies))
     found = gh("graphql", "-f", f"query=query($owner:String!,$name:String!){{repository(owner:$owner,name:$name){{{asks}}}}}", *names)
     records = {}
-    for i, (path, _, home, ref, pull_url) in enumerate(copies):
+    for i, (path, commit, home, ref, pull_url) in enumerate(copies):
         blob = found["data"]["repository"][f"a{i}"]
         if blob and path not in records:
-            records[path] = {"recordSha": blob["oid"]}
+            records[path] = {"recordSha": blob["oid"], "commit": commit}
             for field, link in (("recordUrl", f"https://github.com/{home}/blob/{quote(ref)}/{quote(path)}"), ("prUrl", pull_url)):
                 if safe_link(link, "github.com"):
                     records[path][field] = link
@@ -300,7 +302,7 @@ def no_record(item, reason):
 
 
 def add_records(items, stored, known):
-    """Put each item's record over what its page said. Returns the repositories that could be read."""
+    """Put each item's record over what its page said. Returns the repositories that could be read, and those that could not."""
     wanted = {}
     repos = known | {item["repo"] for item in items.values() if "repo" in item}
     for item in items.values():
@@ -326,10 +328,31 @@ def add_records(items, stored, known):
             no_record(item, "record-unreachable")
         # A status the document sent itself (from its record, with no hash from GitHub yet) stays until GitHub has the
         # record: it is often just not pushed. One that GitHub had and lost still goes to unknown.
-        if "recordSha" not in item and "recordSha" not in old and old.get("statusFrom") == "record":
+        waits = "recordSha" not in old or "unpushed" in old
+        unread = "recordSha" not in item or item.get("reason") == "no-repo-match"
+        if unread and waits and old.get("statusFrom") == "record":
             item.pop("reason", None)
             item.update({field: old[field] for field in DOC_FIELDS if field in old})
-    return set(listings)
+    return set(listings), set(wanted) - set(listings)
+
+
+def links(copy):
+    return {field: copy[field] for field in LINK_FIELDS if field in copy}
+
+
+def newest(repo, path, copy, old):
+    """The fields the document sent to the hub itself, while GitHub's copy of its record is older. None when GitHub's counts."""
+    sent = old.get("unpushed")
+    saved = utc(sent.get("at")) if isinstance(sent, dict) else None
+    if saved is None or sent.get("sha") == copy["recordSha"]:
+        return None
+    if copy["recordSha"] != old.get("recordSha"):  # else an earlier refresh found this copy to be older
+        # ponytail: a pull request merged after the save counts as newer even if it carries an older record; the next push fixes it.
+        found = gh(f"repos/{repo}/commits?sha={copy['commit']}&path={quote(path)}&per_page=1")
+        committed = utc(found[0]["commit"]["committer"]["date"]) if found else None
+        if committed is None or committed > saved:
+            return None
+    return {field: old[field] for field in DOC_FIELDS if field in old}
 
 
 def add_record(item, old, listings, known):
@@ -344,10 +367,10 @@ def add_record(item, old, listings, known):
     if (old.get("repo"), old.get("recordPath"), old.get("recordSha")) == (repo, path, copy["recordSha"]):
         fields = {field: old[field] for field in DOC_FIELDS if field in old}
     else:
-        fields = record_fields(download(repo, copy["recordSha"]), item)
+        fields = newest(repo, path, copy, old) or record_fields(download(repo, copy["recordSha"]), item)
     for field in DOC_FIELDS + LINK_FIELDS:
         item.pop(field, None)
-    item.update(fields, **copy)
+    item.update(fields, **links(copy))
 
 
 def record_fields(text, item):
@@ -367,9 +390,10 @@ def match_record(slug, item, old, listings):
         for repo, copy in copies:
             text = download(repo, copy["recordSha"])
             if blueprint.parse(text.lstrip("\ufeff"))["meta"].get("artifact") == slug:
+                fields = newest(repo, path, copy, old) or record_fields(text, item)
                 for field in DOC_FIELDS:
                     item.pop(field, None)
-                item.update(record_fields(text, item), repo=repo, project=repo.split("/")[1], **copy)
+                item.update(fields, repo=repo, project=repo.split("/")[1], **links(copy))
                 return
     no_record(item, "no-repo-match")
     if only:
@@ -467,13 +491,15 @@ def refresh(run, hub_slug):
     corrections = read_docs(run, "corrections")
     old = {slug: data for slug, (data, _) in stored.items()}
     items, not_work, not_saved, bad = {}, [], [], []
+    places = run / "pages.json"
+    places = json.loads(places.read_text(encoding="utf-8")) if places.exists() else {}
     for slug, row in rows.items():
         updated = utc(row.get("updated_at"))
         if not safe_link(row.get("url"), "claude.ai") or updated is None:
             bad.append(slug)
             continue
         entry = {"title": " ".join(str(row.get("title") or "Untitled").split()), "url": row["url"], "updated": stamp(updated)}
-        page = run / "pages" / f"{slug}.html"
+        page = Path(places[slug]) if slug in places else run / "pages" / f"{slug}.html"
         if slug in read and page.exists():
             if row.get("version"):
                 entry["version"] = row["version"]
@@ -494,7 +520,8 @@ def refresh(run, hub_slug):
             item.pop("repo", None)
             if item.pop("recordPath", None):
                 no_record(item, "unsafe-path")
-    repos = sorted(known | add_records(items, old, known))
+    repos_read, repos_not_read = add_records(items, old, known)
+    repos = sorted(known | repos_read)
 
     def write(op, path, data, version):
         row = {"op": op, "path": path}
@@ -532,7 +559,8 @@ def refresh(run, hub_slug):
         names.append(str(path))
     return {"complete": complete, "owned": len(rows), "old": too_old, "items": len(items), "written": len(sets), "removed": len(deletes),
             "review": [slug for slug, item in items.items() if item.get("review")],
-            "notWork": not_work, "notSaved": not_saved, "badLinks": bad, "batches": names}
+            "notWork": not_work, "notSaved": not_saved, "badLinks": bad,
+            "reposRead": sorted(repos_read), "reposNotRead": sorted(repos_not_read), "batches": names}
 
 
 HUB_FILE = Path.home() / ".devrelay" / "hub.json"
@@ -549,7 +577,8 @@ def item(record):
         return {"hub": None}
     if not isinstance(hub_slug, str) or not SLUG_RE.fullmatch(hub_slug):
         return {"hub": None}
-    text = Path(record).read_text(encoding="utf-8").lstrip("\ufeff")
+    blob = Path(record).read_bytes()
+    text = blob.decode("utf-8").lstrip("\ufeff").replace("\r\n", "\n")
     spec, whole = brief.parse(text), blueprint.parse(text)
     slug, link = str(whole["meta"].get("artifact", "")), VIEW_RE.search(blueprint.FENCED_RE.sub("", text))
     if not SLUG_RE.fullmatch(slug):
@@ -561,6 +590,8 @@ def item(record):
     if fields["status"] != "unknown":
         fields["reason"] = {"__delete__": True}  # an earlier "unknown" must not stay beside a real status
     fields["recordSha"] = {"__delete__": True}  # the record changed, so the next refresh reads it again
+    # Git's own hash of the file, so a refresh can tell when GitHub has it. Until then the refresh keeps these fields.
+    fields["unpushed"] = {"sha": hashlib.sha1(b"blob %d\0" % len(blob) + blob).hexdigest(), "at": stamp(now())}
     heading = re.search(r"^# (.+)$", blueprint.FENCED_RE.sub("", text), re.M)  # the whole line, as the page is titled
     title = " ".join((heading[1] if heading else "Untitled").split())
     # Title and link go only into a new item. On one that exists they come from the developer's own artifact list, at

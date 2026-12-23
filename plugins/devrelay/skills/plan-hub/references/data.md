@@ -42,6 +42,7 @@ Optional fields. Leave a field out when its value is not known; never write `nul
 | `recordUrl` | `https://github.com/...` link to the record |
 | `recordSha` | The record's git blob hash at the last read. Refresh downloads the record again only when this changes |
 | `prUrl` | `https://github.com/...` link to the pull request that carries the record |
+| `unpushed` | `{"sha", "at"}`: the git blob hash of the record a document sent its progress from, and when. A refresh keeps that status and those counts while GitHub's copy is older, and removes this field once GitHub has that record or a newer one |
 | `statusFrom` | `record` or `page`: where `status` was read |
 | `reason` | Why `status` is `unknown`: `no-status`, `unrecognized`, `record-unreachable`, `repo-not-given`, `no-repo-match`, `unsafe-path` or `unreadable-page` |
 | `criteriaDone`, `criteriaTotal` | Ticked and total acceptance criteria. The progress bar uses these |
@@ -100,10 +101,10 @@ Required fields only:
 Performance comes first here. When a brief or blueprint skill syncs, it reads that one item for its version, because a write to an existing document needs it, and sends one partial update to `items/<slug>` with the status and counts. Both calls ride along with calls the sync already makes, and `scripts/hub.py item <record>` prepares the update:
 
 ```json
-{"status": "in-progress", "statusFrom": "record", "criteriaDone": 3, "criteriaTotal": 21, "stepsDone": 9, "stepsTotal": 17}
+{"status": "in-progress", "statusFrom": "record", "criteriaDone": 3, "criteriaTotal": 21, "stepsDone": 9, "stepsTotal": 17, "unpushed": {"sha": "9466d71852c09b889da6ca1dfb215536925fb117", "at": "2026-12-22T21:35:26Z"}}
 ```
 
-No artifact list, no page read and no refresh. If the write fails, the build carries on and the next refresh catches up. For a document the hub does not have yet, the same write also carries its title, link and repository. On an item that exists, those three come only from a refresh. The update also removes the item's `recordSha`, so the next refresh reads the record again, and until GitHub has that record the refresh keeps the status the document sent.
+No artifact list, no page read and no refresh. If the write fails, the build carries on and the next refresh catches up. For a document the hub does not have yet, the same write also carries its title, link and repository. On an item that exists, those three come only from a refresh. The update also removes the item's `recordSha`, so the next refresh reads the record again, and until GitHub has that record or a newer one the refresh keeps the status the document sent.
 
 ## Correction
 

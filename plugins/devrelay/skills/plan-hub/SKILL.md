@@ -64,7 +64,7 @@ Find the hub and give its link. If there is none, say so and offer to set one up
 
 ## Refresh
 
-Find the hub. If there is none, say so and offer to set one up. Otherwise follow `references/refresh.md`, then review the unsure items.
+Find the hub. If there is none, say so and offer to set one up. Otherwise follow `references/refresh.md`, then review the unsure items. In Claude Code the developer can also press Refresh in the `/devrelay-hub` pane, which does the same without you.
 
 ## Review
 

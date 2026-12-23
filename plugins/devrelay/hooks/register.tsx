@@ -1,8 +1,9 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-// The /devrelay-hub pane: draws the developer's plan hub from its database and
-// fills the prompt box with requests. It never writes to the hub. The data shape
-// is skills/plan-hub/references/data.md; everything read from it is plain text.
+// The /devrelay-hub pane: draws the developer's plan hub from its database, fills
+// the prompt box with requests, and refreshes the hub when Refresh is pressed. The
+// data shape is skills/plan-hub/references/data.md and the refresh follows
+// references/refresh.md there; everything read is data and is drawn as plain text.
 
 const PANE = 'devrelay-hub'
 const TABS = { plan: 'Plans', brief: 'Briefs', blueprint: 'Blueprints', design: 'Design docs', recap: 'Recaps', board: 'Board' } as const
@@ -12,13 +13,27 @@ type Tab = keyof typeof TABS
 type Kind = Exclude<Tab, 'board'>
 type Status = keyof typeof COLUMNS
 type Action = 'Build' | 'Approve' | 'Refine'
-type Doc = { id: string; data: Record<string, unknown> }
+type Doc = { id: string; data: Record<string, unknown>; version?: unknown }
 type Item = { id: string; title: string; kind: Kind; status: Status; url: string; updated: string; project: string; review: boolean }
-type Hub = { note: string; url: string; items: Item[] }
+type Hub = { note: string; slug: string; url: string; items: Item[]; settings: Record<string, unknown> }
+type Row = { slug: string; type_title?: unknown }
+type Summary = { items: number; written: number; removed: number; notSaved: string[]; reposRead: string[]; reposNotRead: string[]; batches: string[] }
+
+const SERVER = 'claude-artifacts'
+/** A run older than this has failed. The hub page counts the same way. */
+const STALE_RUN = 30 * 60 * 1000
+const PAGES_AT_ONCE = 4
+const EMPTY = { url: '', slug: '', items: [], settings: {} }
 
 // Module variables, not $.state: the hub is read again on every command run, so
 // a plugin reload that clears these costs one more /devrelay-hub.
-let hub: Hub = { note: 'Run /devrelay-hub to load your plan hub.', url: '', items: [] }
+let hub: Hub = { ...EMPTY, note: 'Run /devrelay-hub to load your plan hub.' }
+/** What the refresh started here is doing, or '' when none is. */
+let doing = ''
+/** When the refresh started here began, until the hub says how it ended. A lost connection can leave it saying "running". */
+let mine = ''
+/** Counts loads, so an older one that answers late never replaces a newer one. */
+let loads = 0
 let query = ''
 let tab: Tab = 'plan'
 /** Counts command runs, so each run draws a fresh, empty search field. */
@@ -49,7 +64,7 @@ export function parseList(text: string): { docs: Doc[]; cursor: string } {
   if (!isObject(summary) || !('count' in summary || 'docs' in summary)) throw new Error(text)
   const docs = rest.flatMap(line => {
     const doc = parseJson(line)
-    return isObject(doc) && typeof doc.id === 'string' && isObject(doc.data) ? [{ id: doc.id, data: doc.data }] : []
+    return isObject(doc) && typeof doc.id === 'string' && isObject(doc.data) ? [{ id: doc.id, data: doc.data, version: doc.version }] : []
   })
   return { docs, cursor: typeof summary.nextCursor === 'string' ? summary.nextCursor : '' }
 }
@@ -104,16 +119,28 @@ export function requestText(action: Action, { kind, url }: Item): string {
   return `${action} this ${kind}: ${url}\n${rest}`
 }
 
+const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').trim().slice(0, 250)
+
+/** The text of one artifact tool's answer. Throws when the tool refuses or the session does not have it. */
+async function ask($: EngineInterface, tool: string, args: Record<string, unknown>): Promise<string> {
+  let answer
+  try {
+    answer = await $.mcp.call(SERVER, tool, args)
+  } catch (error) {
+    throw new Error(`the ${SERVER} tools did not answer. In the Claude desktop app, send Claude "refresh my plan hub". (${reasonOf(error)})`)
+  }
+  const text = answer.content.map(block => ('text' in block ? String(block.text) : '')).join('\n')
+  if (answer.isError) throw new Error(text)
+  return text
+}
+
 async function readAll($: EngineInterface, slug: string, collection: string): Promise<Doc[]> {
   const docs: Doc[] = []
   const seen = new Set<string>()
   let cursor = ''
   do {
     seen.add(cursor)
-    const answer = await $.mcp.call('claude-artifacts', 'db_list', { slug, collection, ...(cursor && { cursor }) })
-    const text = answer.content.map(block => ('text' in block ? String(block.text) : '')).join('\n')
-    if (answer.isError) throw new Error(text)
-    const page = parseList(text)
+    const page = parseList(await ask($, 'db_list', { slug, collection, ...(cursor && { cursor }) }))
     docs.push(...page.docs)
     cursor = page.cursor
     if (seen.has(cursor) && cursor) throw new Error('the hub repeated a page of its list')
@@ -121,23 +148,160 @@ async function readAll($: EngineInterface, slug: string, collection: string): Pr
   return docs
 }
 
+const settingsOf = (docs: Doc[]): Doc => docs.find(doc => doc.id === 'hub') ?? { id: 'hub', data: {} }
+
 async function load($: EngineInterface): Promise<Hub> {
   let url = ''
+  let slug = ''
   try {
     const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
     const file = `${home}/.devrelay/hub.json`
-    if (!(await $.fs.exists(file))) return { note: 'There is no hub yet. Run /devrelay:plan-hub to make one.', url, items: [] }
+    if (!(await $.fs.exists(file))) return { ...EMPTY, note: 'There is no hub yet. Run /devrelay:plan-hub to make one.' }
     const saved = parseJson(String(await $.fs.read(file)))
     if (!isObject(saved) || typeof saved.slug !== 'string' || !saved.slug) throw new Error('~/.devrelay/hub.json does not name a hub')
+    slug = saved.slug
     url = safeUrl(saved.url)
-    const [items, corrections] = await Promise.all([readAll($, saved.slug, 'items'), readAll($, saved.slug, 'corrections')])
+    const [items, corrections, settings] = await Promise.all([readAll($, slug, 'items'), readAll($, slug, 'corrections'), readAll($, slug, 'settings')])
     const merged = mergeItems(items, corrections)
-    const note = merged.length > 0 ? `Items in your hub: ${merged.length}` : 'Your hub is empty. Run /devrelay:plan-hub refresh to fill it.'
-    return { note, url, items: merged }
+    const note = merged.length > 0 ? `Items in your hub: ${merged.length}` : 'Your hub is empty. Press Refresh to fill it.'
+    return { note, slug, url, items: merged, settings: settled(settingsOf(settings).data) }
   } catch (error) {
-    const reason = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').trim().slice(0, 200)
-    return { note: `Your hub could not be reached: ${reason}`, url, items: [] }
+    return { ...EMPTY, note: `Your hub could not be reached: ${reasonOf(error)}`, slug, url }
   }
+}
+
+/** The settings, with a run from here that could not record its end shown as failed, so it does not block the next one. */
+const settled = (settings: Record<string, unknown>) => (mine && settings.refreshStarted === mine ? { ...settings, refreshState: 'failed', refreshMessage: '' } : settings)
+
+/** Loads the hub and shows it, unless a newer load began meanwhile. */
+async function show($: EngineInterface, problem = ''): Promise<void> {
+  const turn = ++loads
+  const loaded = await load($)
+  if (turn === loads) hub = problem && !refreshLine(loaded.settings, Date.now()).includes(problem) ? { ...loaded, note: `The refresh did not finish: ${problem}` } : loaded
+}
+
+/** Whether a refresh is going, here or from the hub page or Claude. The hub page decides it the same way. */
+export function isRunning(settings: Record<string, unknown>, now: number): boolean {
+  return settings.refreshState === 'running' && Math.abs(now - Date.parse(String(settings.refreshStarted))) < STALE_RUN
+}
+
+/** The line about the last refresh. */
+export function refreshLine(settings: Record<string, unknown>, now: number): string {
+  const said = typeof settings.refreshMessage === 'string' ? settings.refreshMessage : ''
+  const last = Date.parse(String(settings.lastRefresh))
+  if (isRunning(settings, now)) return 'A refresh is running.'
+  if (settings.refreshState === 'running' || settings.refreshState === 'failed') return `The last refresh did not finish. ${settings.refreshState === 'failed' ? said : ''}`.trim()
+  return last ? `Last refreshed ${new Date(last).toLocaleString()}. ${said}`.trim() : ''
+}
+
+/** Collects the documents, sorts them with hub.py and writes the result to the hub. Returns the line to show. */
+async function collect($: EngineInterface, slug: string, run: string): Promise<string> {
+  const say = (text: string) => {
+    doing = text
+    $.ui.invalidate('ui.render')
+  }
+  const python = async (command: string): Promise<unknown> => {
+    const args = ['python3', `${$.plugin.root}/skills/plan-hub/scripts/hub.py`, command, run, '--hub', slug]
+    const done = await $.process.run(args, { timeoutMs: 600_000 })
+    if (done.exitCode !== 0) throw new Error(`hub.py ${command} failed: ${done.stderr.trim().split('\n').at(-1)}`)
+    return JSON.parse(done.stdout)
+  }
+
+  say('Reading your artifact list.')
+  const isDoc = new Set<string>()
+  const seen = new Set<string>()
+  let cursor = ''
+  do {
+    seen.add(cursor)
+    const text = await ask($, 'list_artifacts', { paged: true, limit: 100, ...(cursor && { cursor }) })
+    const page = text.split('\n').map(parseJson).find(isObject)
+    if (!page || !Array.isArray(page.artifacts)) throw new Error('the artifact list could not be read')
+    await $.fs.write(`${run}/list-${seen.size}.json`, JSON.stringify(page))
+    for (const row of page.artifacts as Row[]) if (row?.type_title === 'Docs') isDoc.add(row.slug)
+    cursor = typeof page.next_cursor === 'string' ? page.next_cursor : ''
+    if (seen.has(cursor) && cursor) throw new Error('the artifact list repeated a page')
+  } while (cursor)
+  for (const name of ['items', 'corrections', 'settings']) {
+    const docs = await readAll($, slug, name)
+    await $.fs.write(`${run}/${name}.jsonl`, docs.map(doc => JSON.stringify(doc)).join('\n'))
+  }
+
+  const { complete, read } = (await python('changed')) as { complete: boolean; read: string[] }
+  if (!complete) throw new Error('the artifact list came back incomplete')
+  const places: Record<string, string> = {}
+  const save = async (page: string) => {
+    if (!isDoc.has(page)) {
+      try {
+        const text = await ask($, 'read_file', { slug: page, paths: ['index.html'] })
+        // Claude Code saves the file itself and answers with where. hub.py reads it there: a page can be too big for $.fs.
+        const place = text.split('\n').find(line => line.startsWith(`[Resource from ${SERVER} at artifact://${page}/index.html]`))?.split(' saved to ')[1]
+        if (place) places[page] = place
+        return
+      } catch (error) {
+        if (!/^(not found|this artifact is a Claude Doc)/.test(reasonOf(error))) return // hub.py reports it in notSaved
+      }
+    }
+    await $.fs.write(`${run}/pages/${page}.html`, '') // no tool can read it, so hub.py lists it as unknown
+  }
+  for (let from = 0; from < read.length; from += PAGES_AT_ONCE) {
+    say(`Reading changed pages: ${from} of ${read.length}.`)
+    await Promise.all(read.slice(from, from + PAGES_AT_ONCE).map(save))
+  }
+
+  await $.fs.write(`${run}/pages.json`, JSON.stringify(places))
+
+  say('Reading saved records from GitHub.')
+  const found = (await python('refresh')) as Summary
+  if (found.reposNotRead.length > 0 && found.reposRead.length === 0) throw new Error('GitHub could not be read. Check `gh auth status`')
+  for (const [index, file] of found.batches.entries()) {
+    say(`Saving to your hub: ${index + 1} of ${found.batches.length}.`)
+    if (index > 0) await $.clock.sleep(2000) // the database asks for a pause between large writes
+    const batch = JSON.parse(String(await $.fs.read(file))) as { files?: { file_path: string }[]; ops?: object[] }
+    const ops = batch.ops ?? (await Promise.all((batch.files ?? []).map(async ({ file_path, ...op }) => ({ ...op, data: JSON.parse(String(await $.fs.read(file_path))) }))))
+    await ask($, 'db_write', { slug, ops })
+  }
+  if (found.notSaved.length > 0) throw new Error(`pages that could not be read: ${found.notSaved.length}. The rest are saved`)
+  const unread = found.reposNotRead.length > 0 ? ` GitHub could not be read for: ${found.reposNotRead.join(', ')}.` : ''
+  return `${found.items} items, ${found.written} changed, ${found.removed} removed.${unread}`
+}
+
+/** One whole refresh. The hub's settings say who is running, so the pane, the page and Claude never run at once. */
+async function refresh($: EngineInterface): Promise<void> {
+  if (doing) return
+  doing = 'Starting a refresh.'
+  $.ui.invalidate('ui.render')
+  const { slug } = hub
+  const refreshStarted = new Date().toISOString()
+  const settings = async () => settingsOf(await readAll($, slug, 'settings'))
+  const mark = async ({ version }: Doc, data: Record<string, unknown>) => {
+    await ask($, 'db_write', { slug, ops: [{ op: 'merge', path: 'settings/hub', data, ...(version !== undefined && { ifVersion: version }) }] })
+  }
+  let problem = ''
+  try {
+    const before = await settings()
+    if (!isRunning(settled(before.data), Date.now())) {
+      mine = refreshStarted
+      // Refused when another run started since the read, so only one of them goes on.
+      await mark(before, { refreshState: 'running', refreshStarted, refreshMessage: 'Started from the Claude Code pane.' })
+      let result: Record<string, unknown>
+      try {
+        const temp = (await $.env.get('TMPDIR')) ?? (await $.env.get('TEMP')) ?? '/tmp'
+        const refreshMessage = await collect($, slug, `${temp.replace(/[\\/]+$/, '')}/devrelay-hub-${crypto.randomUUID()}`)
+        result = { refreshState: 'idle', refreshMessage }
+      } catch (error) {
+        problem = reasonOf(error)
+        result = { refreshState: 'failed', refreshMessage: `${problem}.` }
+      }
+      const after = await settings()
+      if (after.data.refreshStarted === refreshStarted) await mark(after, result)
+      mine = ''
+    }
+  } catch (error) {
+    problem ||= reasonOf(error)
+  }
+  await show($, problem)
+  doing = ''
+  $.ui.invalidate('ui.render')
 }
 
 export const register: Register = on => {
@@ -149,10 +313,10 @@ export const register: Register = on => {
   on('command.run', { command: 'devrelay-hub' }, async $ => {
     query = ''
     runs += 1
-    hub = { note: 'Loading your plan hub.', url: '', items: [] }
+    hub = { ...EMPTY, note: 'Loading your plan hub.' }
     $.ui.invalidate('ui.render')
     const { isPlaced } = await $.ui.open({ id: PANE, title: 'DevRelay hub' })
-    hub = await load($)
+    await show($)
     $.ui.invalidate('ui.render')
     // Claude reads this line too, so it holds nothing that came from the hub.
     return { text: isPlaced ? 'DevRelay hub opened in a pane.' : 'The DevRelay hub needs a pane, and this session cannot show one.' }
@@ -160,7 +324,8 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Input, Link, Text } = $.ui.resolve(e)
-    const { note, url, items } = hub
+    const { note, slug, url, items, settings } = hub
+    const status = doing || refreshLine(settings, Date.now())
     const shown = visible(items, tab, query)
     const search = (value: string) => {
       query = value
@@ -210,6 +375,8 @@ export const register: Register = on => {
           ))}
         </Box>
         <Text dimColor>{note}</Text>
+        {status && <Text dimColor>{status}</Text>}
+        {slug && <Button key="refresh" label={doing ? 'Refreshing' : 'Refresh'} onPress={() => void refresh($)} />}
         {url && <Link href={url} label="Open the full page" />}
         {items.length > 0 && shown.length === 0 && <Text>{query.trim() ? 'No items here match your search.' : 'No items here.'}</Text>}
         {tab === 'board' && items.length > 0

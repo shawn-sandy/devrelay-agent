@@ -97,6 +97,7 @@ class FakeGitHub:
         self.listings = []
         self.lookups = []
         self.downloads = []
+        self.dated = []
 
     def __call__(self, *args):
         if args[0] == "graphql":
@@ -120,6 +121,12 @@ class FakeGitHub:
             trees = [self.repos[repo]["files"]] + [p["files"] for p in self.repos[repo].get("pulls", [])]
             text = next(t for tree in trees for t in tree.values() if sha(t) == wanted)
             return {"encoding": "base64", "content": base64.encodebytes(text.encode("utf-8")).decode()}
+        match = re.fullmatch(r"repos/([^/]+/[^/]+)/commits\?sha=(\w+)&path=([^&]+)&per_page=1", args[-1])
+        if match:
+            self.dated.append(match[3])
+            if "committed" not in self.repos[match[1]]:
+                raise hub.GitHubError("no dates")
+            return [{"commit": {"committer": {"date": self.repos[match[1]]["committed"]}}}]
         match = re.fullmatch(r"repos/([^/]+/[^/]+)/pulls/(\d+)/files\?per_page=100", args[-1])
         pull = next(p for p in self.repos[match[1]]["pulls"] if p["number"] == int(match[2]))
         return [[{"filename": path} for path in pull["files"]]]
@@ -448,6 +455,75 @@ class RefreshTests(HubTest):
         self.assertEqual((op, version), ("set", 7))
         self.assertEqual((item["status"], item["criteriaDone"], item["criteriaTotal"], item["recordSha"]), ("done", 5, 5, sha(new)))
 
+    def unpushed(self, text, remote, committed=None, **more):
+        """Refresh a hub whose item holds progress sent from `text` at 08:00, while GitHub has `remote`."""
+        self.github({REPO: {"files": {PATH: remote}, **({"committed": committed} if committed else {})}})
+        self.lists([entry("a", version="v2", updated=NEW)])
+        self.page("a", page(text, PATH, more.pop("repo", REPO)))
+        sent = {**self.with_record(remote), "status": "in-progress", "criteriaDone": 3, "unpushed": {"sha": sha(text), "at": NEW}}
+        del sent["recordSha"]
+        self.docs("items", {"a": {**sent, **more}})
+        self.docs("settings", {"hub": {"lastRefresh": LAST, "repos": [REPO]}})
+        return self.refresh()[1]["items/a"][1]
+
+    def test_progress_that_is_not_pushed_outlives_a_refresh(self):
+        ticked, pushed = brief_text("status: in-progress", "xxx "), brief_text("status: approved", "    ")
+        item = self.unpushed(ticked, pushed, committed="2026-12-21T07:00:00Z")
+        self.assertEqual((item["status"], item["criteriaDone"], item["statusFrom"]), ("in-progress", 3, "record"))
+        self.assertEqual((item["recordSha"], item["unpushed"]["sha"]), (sha(pushed), sha(ticked)))
+        # The next refresh finds the same copy on GitHub, so it keeps the progress and asks for nothing.
+        self.lists([entry("a", version="v2", updated=NEW)])
+        self.docs("items", {"a": item})
+        summary, _ = self.refresh()
+        self.assertEqual((summary["written"], self.fake.dated), (0, [PATH]))
+
+    def test_unpushed_progress_ends_when_github_has_that_record_or_a_newer_one(self):
+        ticked = brief_text("status: in-progress", "xxx ")
+        item = self.unpushed(ticked, ticked)
+        self.assertEqual((item["criteriaDone"], item["recordSha"], self.fake.dated), (3, sha(ticked), []))
+        self.assertNotIn("unpushed", item)
+        item = self.unpushed(ticked, brief_text("status: done", "xxxx"), committed="2026-12-21T09:00:00Z")
+        self.assertEqual((item["status"], item["criteriaDone"]), ("done", 4))
+        self.assertNotIn("unpushed", item)
+
+    def test_unpushed_progress_outlives_a_github_that_cannot_be_read(self):
+        ticked, pushed = brief_text("status: in-progress", "xxx "), brief_text("status: approved", "    ")
+        for more in ({}, {"recordSha": "abc"}):  # with and without a copy that an earlier refresh saw
+            item = self.unpushed(ticked, pushed, **more)  # the fake has no commit date, so it raises
+            self.assertEqual((item["status"], item["criteriaDone"]), ("in-progress", 3))
+            self.assertIn("unpushed", item)
+            self.assertNotIn("reason", item)
+
+    def test_unpushed_progress_of_a_page_that_names_no_repository(self):
+        named = "\nartifact: a"
+        ticked, pushed = brief_text("status: in-progress" + named, "xxx "), brief_text("status: approved" + named, "    ")
+        item = self.unpushed(ticked, pushed, committed="2026-12-21T07:00:00Z", repo="")
+        self.assertEqual((item["status"], item["criteriaDone"], item["repo"]), ("in-progress", 3, REPO))
+
+    def test_unpushed_progress_when_githubs_copy_does_not_name_the_page_yet(self):
+        ticked = brief_text("status: in-progress\nartifact: a", "xxx ")
+        item = self.unpushed(ticked, brief_text("status: approved", "    "), repo="")
+        self.assertEqual((item["status"], item["criteriaDone"]), ("in-progress", 3))
+        self.assertIn("unpushed", item)
+        self.assertNotIn("reason", item)
+
+    def test_pages_can_be_read_where_the_tool_saved_them(self):
+        self.lists([entry("a"), entry("b")])
+        saved = self.run_dir / "elsewhere.html"
+        saved.write_text(page(brief_text("status: done")), encoding="utf-8")
+        (self.run_dir / "pages.json").write_text(json.dumps({"a": str(saved), "b": str(self.run_dir / "gone.html")}), encoding="utf-8")
+        summary, writes = self.refresh()
+        self.assertEqual(writes["items/a"][1]["status"], "done")
+        self.assertEqual(summary["notSaved"], ["b"])
+
+    def test_a_repository_that_cannot_be_read_is_reported(self):
+        self.github({REPO: {"files": {PATH: brief_text()}}})
+        self.lists([entry("a"), entry("b")])
+        self.page("a", page(brief_text(), PATH, REPO))
+        self.page("b", page(brief_text(), PATH, "octo/gone"))
+        summary, _ = self.refresh()
+        self.assertEqual((summary["reposRead"], summary["reposNotRead"]), ([REPO], ["octo/gone"]))
+
     def test_a_changed_page_does_not_download_an_unchanged_record(self):
         text = brief_text()
         self.github({REPO: {"files": {PATH: text}}})
@@ -670,6 +746,9 @@ class ItemTests(HubTest):
         self.assertEqual(got["ifNew"], {"title": "Implementation brief: Focus", "url": "https://claude.ai/artifact/abc"})
         self.assertEqual(data["reason"], {"__delete__": True})  # an older "unknown" must not linger
         self.assertEqual(data["recordSha"], {"__delete__": True})  # so a refresh reads the record again
+        # The hash is git's own, so a refresh can tell when GitHub has this very file.
+        blob = (self.run_dir / "record.md").read_bytes()
+        self.assertEqual(data["unpushed"], {"sha": hashlib.sha1(b"blob %d\0" % len(blob) + blob).hexdigest(), "at": "2026-12-22T12:00:00Z"})
 
     def test_a_new_item_gets_the_records_repository_when_it_is_a_safe_name(self):
         for repo, want in (("acme/shop", "acme/shop"), ("../etc", None), ("<b>x</b>/y", None)):

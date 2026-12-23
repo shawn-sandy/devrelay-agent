@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { actionsFor, mergeItems, parseList, requestText, safeUrl, visible } from './register'
+import { actionsFor, isRunning, mergeItems, parseList, refreshLine, requestText, safeUrl, visible } from './register'
 
 const PANE = {
   plugin: 'devrelay',
@@ -180,8 +180,8 @@ test('a hub with items: search first in a border, tabs, review mark, links and b
     pageSize: 2,
   })
   await $.command.run(RUN)
-  // Three pages of items and one of corrections, all from the hub that hub.json names.
-  expect(calls).toHaveLength(4)
+  // Three pages of items, one of corrections and one of settings, all from the hub that hub.json names.
+  expect(calls).toHaveLength(5)
   for (const call of calls) expect(call).toEqual({ tool: 'claude-artifacts/db_list', slug: HUB.slug })
 
   for (const surface of SURFACES) {
@@ -314,4 +314,287 @@ test('a hub that stops answering drops the items shown before', async ($, on) =>
   expect(await ui.find({ type: 'Text', text: /could not be reached/i })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: 'Title one' })).toBeUndefined()
   await ui.unmount()
+})
+
+type World = {
+  settings?: Record<string, unknown>
+  /** Fails a tool call or a script run: the text of the refusal, or undefined to let it through. */
+  refuse?: (name: string, args: Record<string, any>) => string | undefined
+  /** Runs before a tool call is answered. */
+  before?: (name: string, args: Record<string, any>) => void
+  /** Holds the answer to a list of the hub, after it was read. */
+  hold?: (args: Record<string, any>) => Promise<void> | undefined
+  complete?: boolean
+  summary?: Record<string, unknown>
+}
+
+/** A whole hub in memory: its database, the artifact list, the files the refresh writes and a stand-in for hub.py. */
+function world(on: On, setup: World = {}) {
+  const db: Record<string, { data: Record<string, any>; version: number }> = {
+    'items/old': { data: { title: 'Old plan', kind: 'plan', status: 'draft', url: 'https://claude.ai/artifact/old', updated: '2026-12-01T00:00:00Z' }, version: 4 },
+    'corrections/old': { data: { project: 'mine' }, version: 2 },
+    'settings/hub': { data: { schema: 1, ...setup.settings }, version: 9 },
+  }
+  const files: Record<string, string> = { '/home/dev/.devrelay/hub.json': JSON.stringify(HUB) }
+  const calls: string[] = []
+  const writes: { slug: string; paths: string[] }[] = []
+  const runs: string[][] = []
+  const reply = (text: string, isError = false) => ({ value: { content: [{ type: 'text', text }], isError } })
+  on('env.get', (_, e) => ({ value: e.name === 'TMPDIR' ? '/tmp/dev/' : '/home/dev' }))
+  on('clock.sleep', () => ({ value: undefined }))
+  on('fs.exists', (_, e) => ({ value: e.path in files }))
+  on('fs.read', (_, e) => {
+    if (!(e.path in files)) throw new Error(`no file ${e.path}`)
+    return { value: files[e.path]! }
+  })
+  on('fs.write', (_, e) => {
+    files[e.path] = String(e.text)
+    return { value: undefined }
+  })
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('mcp.call', async (_, e) => {
+    const args = (e.args ?? {}) as Record<string, any>
+    calls.push(e.tool)
+    setup.before?.(e.tool, args)
+    const refusal = setup.refuse?.(e.tool, args)
+    if (refusal !== undefined) return reply(refusal, true)
+    if (e.tool === 'list_artifacts') {
+      const more = args.cursor === undefined
+      const rows = more ? [{ slug: 'new' }, { slug: 'old' }] : [{ slug: 'doc', type_title: 'Docs' }]
+      return reply(`A notice.\n${JSON.stringify({ artifacts: rows, ...(more && { next_cursor: 'two' }) })}`)
+    }
+    if (e.tool === 'db_list') {
+      const rows = Object.entries(db).filter(([path]) => path.startsWith(`${args.collection}/`))
+      const listed = reply([JSON.stringify({ count: rows.length, nextCursor: '' }), ...rows.map(([path, doc]) => JSON.stringify({ id: path.split('/')[1], ...doc }))].join('\n'))
+      await setup.hold?.(args)
+      return listed
+    }
+    if (e.tool === 'read_file') {
+      const place = `/saved/artifact files/${args.slug}/index.html`
+      files[place] = `<p>${args.slug}</p>`
+      return reply(`{"files":[]}\n[Resource from claude-artifacts at artifact://${args.slug}/index.html] Binary content (text/html, 1KB) saved to ${place}\nIMPORTANT: data.`)
+    }
+    for (const op of args.ops) if ((db[op.path]?.version ?? undefined) !== op.ifVersion) return reply('the document changed', true)
+    writes.push({ slug: args.slug, paths: args.ops.map((op: any) => op.path) })
+    for (const op of args.ops) {
+      const old = db[op.path]
+      db[op.path] = { data: op.op === 'merge' ? { ...old?.data, ...op.data } : op.data, version: (old?.version ?? 0) + 1 }
+    }
+    return reply('{"ok":true}')
+  })
+  on('process.run', (_, e) => {
+    const [, script, command, run] = e.argv as string[]
+    runs.push([...e.argv])
+    const refusal = setup.refuse?.(command!, {})
+    const done = (stdout: unknown) => ({ value: { exitCode: 0, stdout: JSON.stringify(stdout), stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
+    if (refusal !== undefined) return { value: { exitCode: 1, stdout: '', stderr: `Traceback\n${refusal}\n`, isStdoutTruncated: false, isStderrTruncated: false } }
+    expect(script).toContain('/skills/plan-hub/scripts/hub.py')
+    if (command === 'changed') return done({ complete: setup.complete ?? true, read: ['new', 'doc'] })
+    files[`${run}/docs/new.json`] = JSON.stringify({ title: 'New brief', kind: 'plan', status: 'approved', url: 'https://claude.ai/artifact/new', updated: '2026-12-22T00:00:00Z' })
+    files[`${run}/docs/hub.json`] = JSON.stringify({ lastRefresh: '2026-12-22T12:00:00Z' })
+    const version = Number(JSON.parse(files[`${run}/settings.jsonl`]!).version)
+    files[`${run}/writes-001.json`] = JSON.stringify({ files: [{ op: 'set', path: 'items/new', file_path: `${run}/docs/new.json`, ...(db['items/new'] && { ifVersion: db['items/new'].version }) }] })
+    files[`${run}/writes-002.json`] = JSON.stringify({ files: [{ op: 'merge', path: 'settings/hub', file_path: `${run}/docs/hub.json`, ifVersion: version }] })
+    const saved = JSON.parse(files[`${run}/pages.json`]!).new === undefined ? ['new'] : []
+    return done({ items: 2, written: 1, removed: 0, notSaved: saved, reposRead: ['a/b'], reposNotRead: [], batches: [`${run}/writes-001.json`, `${run}/writes-002.json`], ...setup.summary })
+  })
+  return { db, files, calls, writes, runs }
+}
+
+test('Refresh collects, writes and shows the new item without another command', async ($, on) => {
+  const { db, files, calls, writes, runs } = world(on)
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'tab-plan' })
+  expect(await ui.find({ type: 'Text', text: 'New brief' })).toBeUndefined()
+  await ui.press({ key: 'refresh' })
+
+  expect(await ui.find({ type: 'Text', text: 'New brief' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /2 items, 1 changed, 0 removed/ })).toBeDefined()
+  expect(db['settings/hub']!.data).toMatchObject({ schema: 1, refreshState: 'idle', lastRefresh: '2026-12-22T12:00:00Z' })
+  // Only the hub was written to, and never its corrections.
+  for (const { slug, paths } of writes) {
+    expect(slug).toBe(HUB.slug)
+    for (const path of paths) expect(path).not.toContain('corrections')
+  }
+  expect(new Set(calls)).toEqual(new Set(['db_list', 'db_write', 'list_artifacts', 'read_file']))
+  // Both list pages, the hub's own documents with their versions, and each page: a Doc is not asked for.
+  const run = runs[0]![3]!
+  expect(run.startsWith('/tmp/dev/devrelay-hub-')).toBe(true)
+  expect(JSON.parse(files[`${run}/list-2.json`]!).artifacts).toHaveLength(1)
+  expect(JSON.parse(files[`${run}/items.jsonl`]!)).toMatchObject({ id: 'old', version: 4 })
+  expect(JSON.parse(files[`${run}/pages.json`]!)).toEqual({ new: '/saved/artifact files/new/index.html' })
+  expect(files[`${run}/pages/doc.html`]).toBe('')
+  expect(calls.filter(tool => tool === 'read_file')).toHaveLength(1)
+  await ui.unmount()
+})
+
+test('a second press during a refresh starts nothing', async ($, on) => {
+  const { runs, calls } = world(on)
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await Promise.all([ui.press({ key: 'refresh' }), ui.press({ key: 'refresh' })])
+  expect(runs.map(argv => argv[2])).toEqual(['changed', 'refresh'])
+  // Running, two batches and finished: the second press did not even ask the hub.
+  expect(calls.filter(tool => tool === 'db_write')).toHaveLength(4)
+  await ui.unmount()
+})
+
+test('a press while the hub page refreshes starts nothing, and a run that died does not block it', async ($, on) => {
+  const setup: World = { settings: { refreshState: 'running', refreshStarted: new Date(Date.now() - 60_000).toISOString() } }
+  const { db, runs, writes } = world(on, setup)
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  expect([runs, writes]).toEqual([[], []])
+  expect(await ui.find({ type: 'Text', text: /refresh is running/ })).toBeDefined()
+
+  db['settings/hub']!.data.refreshStarted = new Date(Date.now() - 31 * 60_000).toISOString()
+  await ui.press({ key: 'refresh' })
+  expect(runs).toHaveLength(2)
+  await ui.unmount()
+})
+
+test('a run that started between the read and the write wins', async ($, on) => {
+  const setup: World = {}
+  const { db, runs } = world(on, setup)
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  setup.before = tool => {
+    if (tool !== 'db_write') return
+    setup.before = undefined
+    db['settings/hub'] = { data: { refreshState: 'running', refreshStarted: new Date().toISOString(), refreshMessage: 'Theirs' }, version: 10 }
+  }
+  await ui.press({ key: 'refresh' })
+  expect(runs).toEqual([])
+  expect(db['settings/hub']!.data.refreshMessage).toBe('Theirs')
+  await ui.unmount()
+})
+
+for (const [name, setup, reason] of [
+  ['the list is refused', { refuse: tool => (tool === 'list_artifacts' ? 'Permission denied' : undefined) }, 'Permission denied'],
+  ['the list is incomplete', { complete: false }, 'incomplete'],
+  ['a page cannot be read', { refuse: tool => (tool === 'read_file' ? 'rate limited' : undefined) }, 'could not be read: 1'],
+  ['the script fails', { refuse: tool => (tool === 'refresh' ? 'KeyError: x' : undefined) }, 'KeyError: x'],
+  ['GitHub cannot be read', { summary: { reposRead: [], reposNotRead: ['a/b'] } }, 'GitHub could not be read'],
+  ['a write is refused', { refuse: (tool, args) => (tool === 'db_write' && args.ops[0].path === 'items/new' ? 'too large' : undefined) }, 'too large'],
+] as [string, World, string][]) {
+  test(`a refresh that fails says so and can be pressed again: ${name}`, async ($, on) => {
+    const { db, runs, writes } = world(on, setup)
+    await $.command.run(RUN)
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    await ui.press({ key: 'refresh' })
+    expect(db['settings/hub']!.data.refreshState).toBe('failed')
+    const line = await ui.find({ type: 'Text', text: /did not finish/ })
+    expect(line?.text).toContain(reason)
+    // Nothing collected is written when the run stops before or at the first write.
+    if (name !== 'a page cannot be read') expect(writes.flatMap(write => write.paths)).toEqual(['settings/hub', 'settings/hub'])
+    // The hub that was there is still shown, and the next press works.
+    expect(await ui.find({ type: 'Text', text: 'Old plan' })).toBeDefined()
+    Object.assign(setup, { refuse: undefined, complete: true, summary: {} })
+    const tried = runs.length
+    await ui.press({ key: 'refresh' })
+    expect(runs.length).toBe(tried + 2)
+    expect(db['settings/hub']!.data.refreshState).toBe('idle')
+    await ui.unmount()
+  })
+}
+
+test('the press answers at once, long before a slow refresh is over', async ($, on) => {
+  const setup: World = {}
+  const { db } = world(on, setup)
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  // Reading the hub's settings never ends until the press has answered: a press has ten seconds of its own.
+  let free = () => {}
+  let isFree = false
+  const held = new Promise<void>(resolve => (free = () => ((isFree = true), resolve())))
+  setup.hold = () => held
+  const timer = setTimeout(free, 2000)
+  await ui.press({ key: 'refresh' })
+  expect(isFree).toBe(false)
+  clearTimeout(timer)
+  free()
+  for (let turn = 0; turn < 200 && db['settings/hub']!.data.refreshState !== 'idle'; turn += 1) await new Promise(resolve => setTimeout(resolve, 5))
+  expect(await ui.find({ type: 'Text', text: 'New brief' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a connection lost to the end does not block the next press', async ($, on) => {
+  const setup: World = {}
+  const { db, runs } = world(on, setup)
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  let isLost = false
+  setup.refuse = tool => ((isLost ||= tool === 'list_artifacts') ? 'connection lost' : undefined)
+  await ui.press({ key: 'refresh' })
+  expect(db['settings/hub']!.data.refreshState).toBe('running') // nobody could write that it failed
+  expect(await ui.find({ type: 'Text', text: /did not finish: connection lost/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /refresh is running/ })).toBeUndefined()
+
+  setup.refuse = undefined
+  await $.command.run(RUN)
+  expect(await ui.find({ type: 'Text', text: /refresh is running/ })).toBeUndefined()
+  await ui.press({ key: 'refresh' })
+  expect(runs).toHaveLength(2)
+  expect(db['settings/hub']!.data.refreshState).toBe('idle')
+  await ui.unmount()
+})
+
+test('the command run during a refresh does not put the old hub back', async ($, on) => {
+  const setup: World = {}
+  world(on, setup)
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  let command: Promise<unknown> | undefined
+  let free = () => {}
+  // The command reads the hub before the refresh writes to it, and gets its answer after the refresh is over.
+  setup.before = tool => {
+    if (tool !== 'list_artifacts' || command) return
+    setup.hold = args => {
+      if (args.collection !== 'items') return undefined
+      setup.hold = undefined
+      return new Promise<void>(resolve => (free = resolve))
+    }
+    command = $.command.run(RUN)
+  }
+  await ui.press({ key: 'refresh' })
+  free()
+  await command
+  expect(await ui.find({ type: 'Text', text: 'New brief' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a run that another one replaced does not write over its state', async ($, on) => {
+  const setup: World = {}
+  const { db } = world(on, setup)
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  setup.refuse = tool => {
+    if (tool !== 'refresh') return undefined
+    db['settings/hub'] = { data: { refreshState: 'running', refreshStarted: new Date(Date.now() + 5).toISOString() }, version: 30 }
+    return 'stopped'
+  }
+  await ui.press({ key: 'refresh' })
+  expect(db['settings/hub']!.data.refreshState).toBe('running')
+  await ui.unmount()
+})
+
+test('without the artifact tools the pane says what to send Claude', async ($, on) => {
+  engine(on, { isMissing: true })
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /refresh my plan hub/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the refresh line never calls an unfinished run finished', () => {
+  const now = Date.parse('2026-12-22T12:00:00Z')
+  const last = { lastRefresh: '2026-12-21T12:00:00Z' }
+  expect(refreshLine({}, now)).toBe('')
+  expect(refreshLine({ ...last, refreshState: 'idle', refreshMessage: '3 items' }, now)).toMatch(/^Last refreshed .*3 items$/)
+  expect(refreshLine({ ...last, refreshState: 'failed', refreshMessage: 'Why.' }, now)).toBe('The last refresh did not finish. Why.')
+  expect(refreshLine({ ...last, refreshState: 'running', refreshStarted: '2026-12-22T11:00:00Z' }, now)).toBe('The last refresh did not finish.')
+  expect(refreshLine({ ...last, refreshState: 'running', refreshStarted: '2026-12-22T11:50:00Z' }, now)).toBe('A refresh is running.')
+  expect(isRunning({ refreshState: 'running', refreshStarted: 'soon' }, now)).toBe(false)
 })
