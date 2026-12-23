@@ -26,6 +26,7 @@ import base64
 import hashlib
 import importlib.util
 import json
+import math
 import re
 import subprocess
 import sys
@@ -495,7 +496,7 @@ def read_setup():
         return [], None, notes
     repos = [name.strip() for name in values["hubRepositories"]]
     notes += [f"{name[:80]!r} in your DevRelay setup is not a repository. Write it as owner/name." for name in repos if not safe_repo(name)]
-    return [name for name in repos if safe_repo(name)], int(values["hubDaysBack"]), notes
+    return [name for name in repos if safe_repo(name)], math.ceil(values["hubDaysBack"]), notes
 
 
 def load_run(run, hub_slug, days=None):

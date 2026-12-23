@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import shutil
 import sys
@@ -149,15 +150,20 @@ export async function readSetup(host: SettingsHost, project?: string): Promise<{
 """
 
 
-# Only the checks a setup needs go in, because an unused one fails a strict project's type check.
+# The same rules as value_problem in setup.py. Only the checks a setup needs go in, because an unused one fails a strict project's type check.
 GUARDS = {
-    'isText': "const isText = (value: unknown): value is string => typeof value === 'string'",
+    'CONTROL': 'const CONTROL = /[\\x00-\\x08\\x0b-\\x1f\\x7f-\\x9f\\u2028\\u2029]/',
+    'SECRET': 'const SECRET = /%s/',
+    'isText': "const isText = (required: boolean) => (value: unknown): value is string =>\n  typeof value === 'string' && [...value].length <= 10000 && !CONTROL.test(value) && !SECRET.test(value) && (!required || value.trim() !== '')",
+    'isLine': "const isLine = (required: boolean) => (value: unknown): value is string => isText(required)(value) && (value.trim() === '' || !value.includes('\\n'))",
+    'isEnvName': "const isEnvName = (required: boolean) => (value: unknown): value is string => isText(required)(value) && (value.trim() === '' || /^[A-Z_][A-Z0-9_]*$/.test(value))",
+    'isList': 'const isList = (required: boolean) => (value: unknown): value is string[] =>\n  Array.isArray(value) && value.length <= 500 && (!required || value.length > 0) && value.every(isLine(true))',
     'isToggle': "const isToggle = (value: unknown): value is boolean => typeof value === 'boolean'",
-    'isList': 'const isList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText)',
     'isNumber': "const isNumber = (min: number, max: number) => (value: unknown): value is number => typeof value === 'number' && value >= min && value <= max",
     'isOneOf': 'const isOneOf = <T extends string>(options: readonly T[]) => (value: unknown): value is T => options.some(option => option === value)',
-    'isSomeOf': 'const isSomeOf = <T extends string>(options: readonly T[]) => (value: unknown): value is T[] => Array.isArray(value) && value.every(isOneOf(options))',
+    'isSomeOf': 'const isSomeOf = <T extends string>(options: readonly T[], required: boolean) => (value: unknown): value is T[] =>\n  Array.isArray(value) && (!required || value.length > 0) && value.every(isOneOf(options))',
 }
+NEEDS = {"isText": ("CONTROL", "SECRET"), "isLine": ("isText",), "isEnvName": ("isText",), "isList": ("isLine",), "isSomeOf": ("isOneOf",)}
 
 
 def reader_text(setup, script):
@@ -171,6 +177,7 @@ def reader_text(setup, script):
     for field in fields:
         kind, key, default = field["type"], field["key"], field.get("default")
         fallback = js(default if default is not None else script.blank(field))
+        required = js(bool(field.get("required")))
         options = " | ".join(js(o) for o in field.get("options", []))
         if kind == "number":
             shown, fits = "number", f"isNumber({js(field['min']) if 'min' in field else '-Infinity'}, {js(field['max']) if 'max' in field else 'Infinity'})"
@@ -185,11 +192,11 @@ def reader_text(setup, script):
                 options += ' | ""'
             shown, fits = options, f"isOneOf<{options}>({js(allowed)})"
         elif kind == "choices":
-            shown, fits = f"({options})[]", f"isSomeOf<{options}>({js(field['options'])})"
+            shown, fits = f"({options})[]", f"isSomeOf<{options}>({js(field['options'])}, {required})"
         elif kind == "list":
-            shown, fits = "string[]", "isList"
+            shown, fits = "string[]", f"isList({required})"
         else:
-            shown, fits = "string", "isText"
+            shown, fits = "string", f"{ {'long-text': 'isText', 'env-name': 'isEnvName'}.get(kind, 'isLine') }({required})"
         when = field.get("showWhen")
         types.append(f"  /** {field['label'].replace('*/', '* /')} */\n  {js(key)}{'?' if when else ''}: {shown}")
         value = f"pick<{shown}>({js(key)}, {fits}, {fallback})"
@@ -212,9 +219,9 @@ def reader_text(setup, script):
     head = READER_HEAD.replace("%(type)s", "export type SetupSettings = {\n" + "\n".join(types) + "\n}")
     checks = "\n".join(lines)
     needed = {name for name in GUARDS if re.search(rf"\b{name}\b", checks)}
-    needed |= {"isOneOf"} if "isSomeOf" in needed else set()
-    needed |= {"isText"} if "isList" in needed else set()
-    head = head.replace("%(guards)s", "\n".join(text for name, text in GUARDS.items() if name in needed))
+    for name in reversed(list(GUARDS)):  # a check comes after those it uses
+        needed |= set(NEEDS.get(name, ())) if name in needed else set()
+    head = head.replace("%(guards)s", "\n".join(text.replace("%s", script.SECRET_VALUE_RE.pattern) for name, text in GUARDS.items() if name in needed))
     return (head + "\n".join(paths) + "\n" + "\n".join(lines) + "\n  return {\n    settings: {\n" + "\n".join(result) + "\n    },\n    problems,\n  }\n}\n")
 
 
@@ -256,10 +263,11 @@ def bundle(target, setup_file=None, name=None, reader=None, write=False):
     mark = {"skill": "devrelay:manage-setup", "version": version(), "source": "https://github.com/shawn-sandy/devrelay-agent",
             "note": "Copied by create-setup. Change setup.json, not the other files; create-setup replaces them on an update.",
             "files": {n: digest(data) for n, data in sorted(files.items())}}
-    files[MARK] = (json.dumps(mark, indent=2) + "\n").encode("utf-8")
     files["setup.json"] = raw.read_bytes()
     out = {folder / n: data for n, data in files.items()}
     if setup["usedBy"] == "mod":
+        if not reader and old and isinstance(old.get("reader"), str):
+            reader = folder / old["reader"]  # where the last run put it
         place = Path(reader).resolve() if reader else (plugin / "hooks/setup-settings.ts" if plugin else None)
         if place is None:
             raise BundleError("Say where the mod's reader goes with --reader.")
@@ -268,28 +276,40 @@ def bundle(target, setup_file=None, name=None, reader=None, write=False):
         if place.exists() and "Made by DevRelay create-setup" not in place.read_text(encoding="utf-8", errors="replace"):
             raise BundleError(f"{place} already exists and was not made by create-setup, so it was left alone.")
         out[place] = reader_text(setup, script).encode("utf-8")
+        mark["reader"] = Path(os.path.relpath(place, folder)).as_posix()
     elif reader:
         raise BundleError("Only a setup with usedBy mod gets a reader.")
+    out[folder / MARK] = (json.dumps(mark, indent=2) + "\n").encode("utf-8")
     result = {"name": folder.name, "belongsTo": owner, "folder": str(folder), "version": mark["version"],
               "was": old.get("version") if old else None, "files": sorted(str(p) for p in out), "written": write}
     if write:
         folder.parent.mkdir(parents=True, exist_ok=True)
         # Build it beside its place and swap it in, so a stop half way never leaves a broken skill.
         temp = Path(tempfile.mkdtemp(dir=folder.parent, prefix=".setup-"))
+        outside = {path: path.read_bytes() if path.exists() else None for path in out if folder not in path.parents}
         try:
             fresh = temp / "new"
             if folder.exists():
                 shutil.copytree(folder, fresh)  # keeps files the developer added
             for path, data in out.items():
-                place = fresh / path.relative_to(folder) if folder in path.parents else path
-                place.parent.mkdir(parents=True, exist_ok=True)
-                place.write_bytes(data)
+                if path not in outside:
+                    place = fresh / path.relative_to(folder)
+                    place.parent.mkdir(parents=True, exist_ok=True)
+                    place.write_bytes(data)
+            for path in outside:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                script.replace_file(path, out[path], 0o644)
             if folder.exists():
                 folder.rename(temp / "old")
             fresh.rename(folder)
         except BaseException:
             if (temp / "old").exists() and not folder.exists():
                 (temp / "old").rename(folder)
+            for path, before in outside.items():
+                if before is None:
+                    path.unlink(missing_ok=True)
+                elif path.read_bytes() != before:
+                    script.replace_file(path, before, 0o644)
             raise
         finally:
             shutil.rmtree(temp, ignore_errors=True)

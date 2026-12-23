@@ -159,6 +159,9 @@ class FormTests(FileCase):
         opened = setup.form(VALID, "personal")
         self.assertEqual((opened["values"]["days"], opened["values"]["tone"]), (3, "plain"))
         self.assertEqual(len(opened["notes"]), 2)
+        self.put(self.home, {"days": "", "folder": " ", "key": ""})  # blank is not a number, and a required setting is not blank
+        opened = setup.form(VALID, "personal")
+        self.assertEqual((opened["values"]["days"], opened["values"]["folder"], len(opened["notes"])), (3, "drafts", 2))
 
     def test_show_leaves_out_fields_that_do_not_apply(self):
         self.assertNotIn("reviewers", setup.show(VALID)["settings"])
@@ -199,6 +202,20 @@ class WriteTests(FileCase):
         self.save({"key": ""}, scope="project", project=self.one)
         self.assertEqual(setup.show(VALID, self.one)["settings"]["key"], "")
 
+    def test_a_personal_change_after_the_project_form_opened_does_not_become_the_projects(self):
+        opened = setup.form(VALID, "project", self.one)
+        self.put(self.home, {"tone": "playful", "days": 6})
+        answers = {"openId": opened["openId"], "values": {**opened["values"], "folder": "notes"}}
+        self.assertEqual([c["key"] for c in setup.diff(VALID, opened, answers, self.one)["changes"]], ["folder"])
+
+    def test_a_secret_put_in_a_file_by_hand_is_not_repeated(self):
+        for key, value in (("folder", "ghp_" + "a" * 36), ("key", "hunter2")):
+            with self.subTest(key=key):
+                self.put(self.home, {key: value})
+                changes = self.save({"folder": "x", "key": "MAIL_KEY"})["changes"]
+                self.assertNotIn(value, json.dumps(changes))
+                self.assertIn("not shown", json.dumps(changes))
+
     def test_answers_for_another_form_or_project_are_refused(self):
         opened = setup.form(VALID, "project", self.one)
         answers = {"openId": opened["openId"], "values": {**opened["values"], "days": 5}}
@@ -210,6 +227,9 @@ class WriteTests(FileCase):
             setup.diff(changed(id="other"), opened, answers, self.one)
         with self.assertRaisesRegex(setup.SetupError, "changed since"):
             setup.diff(VALID, opened, {**answers, "values": {"gone": 1}}, self.one)
+        more = changed(fields=VALID["fields"] + [{"key": "new", "label": "New", "type": "toggle", "default": True}])
+        with self.assertRaisesRegex(setup.SetupError, "changed since.*new"):
+            setup.diff(more, opened, answers, self.one)  # a field the person never saw
         self.assertEqual([*self.one.iterdir(), *self.two.iterdir()], [])
 
     def test_invalid_answers_write_nothing(self):
@@ -286,8 +306,18 @@ class FormatTests(FileCase):
         self.save({"tone": "playful", "days": 4}, self.YAML)
         text = path.read_text(encoding="utf-8")
         self.assertIn("# mine\n", text)
+        self.assertIn('tone: "playful" # quiet\n', text)
+        self.assertEqual(setup.show(self.YAML)["settings"]["tone"], "playful")
         self.assertIn("  text: |\n    tone: loud\n", text)
         self.assertEqual(yaml.safe_load(text), {"tone": "playful", "nested": {"deep": [1, 2], "text": "tone: loud\n"}, "reviewers": ["Ana", "Bo"], "folder": "a: b", "days": 4})
+
+    def test_comments_of_a_changed_setting_stay(self):
+        path = self.put(self.home, "folder: \"a # b\" # one\nreviewers: # two\n  - Ana\n  # three\n  - Bo\ntone: 'playful' # four\n", "s.yaml")
+        for names in (["Cy"], ["Dee", "a # b"]):  # the second change reads what the first one wrote
+            self.save({"folder": names[0], "reviewers": names}, self.YAML)
+        text = path.read_text(encoding="utf-8")
+        self.assertEqual([text.count(c) for c in ("# one", "# two", "# three", "# four")], [1, 1, 1, 1])
+        self.assertEqual({k: yaml.safe_load(text)[k] for k in ("folder", "reviewers")}, {"folder": "Dee", "reviewers": ["Dee", "a # b"]})
 
     def test_what_is_written_reads_back_the_same_in_a_real_yaml_parser(self):
         for value in ("yes", "3", "a: b # c", "- x", 'q"\\', "Zoë 🎉", "{a}", "null", "'", "2026-01-01"):

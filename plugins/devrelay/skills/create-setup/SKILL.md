@@ -66,7 +66,7 @@ The format is `../manage-setup/references/data.md`. Read it before writing.
 
 ## Change a setup
 
-Edit the `setup.json` in the plugin's setup skill, after showing the changed table and getting a yes. Then run the check, and `bundle.py <folder> --write`, which also updates the copied files to this DevRelay version and rewrites a mod's reader.
+Edit the `setup.json` in the plugin's setup skill, after showing the changed table and getting a yes. Then run the check, and `bundle.py <folder> --write`, with the same `--name` if the setup skill is not called `setup`. It also updates the copied files to this DevRelay version and rewrites a mod's reader where it was.
 
 - A new setting needs a default, because people already have saved files.
 - Keep a key when you rename its label. Changing a key or the `id` drops what people saved: say so before doing it.

@@ -210,6 +210,28 @@ class ReaderTests(BundleCase):
             with self.subTest(wrong=wrong):
                 self.assertNotEqual(self.compile(f"export const f = (s: SetupSettings) => {wrong}\nexport {{ readSetup }}\nexport type A = SettingsHost\n").returncode, 0)
 
+    def test_an_update_finds_a_reader_that_was_put_elsewhere(self):
+        elsewhere = self.plugin / "lib/greeter.ts"
+        bundle.bundle(self.plugin, self.file, reader=elsewhere, write=True)
+        elsewhere.write_text("// Made by DevRelay create-setup\n", encoding="utf-8")
+        bundle.bundle(self.plugin, write=True)
+        self.assertIn("readSetup", elsewhere.read_text(encoding="utf-8"))
+        self.assertFalse((self.plugin / "hooks").exists())
+
+    def test_a_stopped_write_leaves_the_old_copy_and_reader_whole(self):
+        self.make()
+        before = self.tree(self.plugin)
+        self.put(usedBy="mod", fields=self.FIELDS[:1])
+        real = Path.rename
+
+        def fail(path, target):
+            if path.name == "new":
+                raise OSError("disk full")
+            return real(path, target)
+        with unittest.mock.patch.object(Path, "rename", fail), self.assertRaises(OSError):
+            self.make()
+        self.assertEqual(self.tree(self.plugin), before)
+
     @unittest.skipUnless(shutil.which("tsc"), "tsc is not installed; the type check needs it")
     def test_a_reader_for_one_field_has_nothing_unused(self):
         for field in self.FIELDS:
@@ -229,6 +251,8 @@ class ReaderTests(BundleCase):
         cases = [
             (None, None, 0),
             ({"tone": "playful", "reviewers": ["Ana"], "days": 5, "limit": 2, "where": []}, {"days": 7, "on-air": False}, 0),
+            ({"mail": "not a name", "class": "a\nb", "tone": "playful", "reviewers": ["Ana", " "], "where": [], "note": "a\nb"}, {"mail": "ghp_" + "a" * 36, "place": ""}, 4),
+            ({"class": "a\u0085", "note": "x" * 10_001, "days": ""}, None, 3),
             ({"days": 99, "tone": "loud", "where": ["z"]}, {"class": 3}, 4),
         ]
         for personal, own, problems in cases:

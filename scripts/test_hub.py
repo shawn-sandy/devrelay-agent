@@ -796,7 +796,7 @@ class SetupTests(HubTest):
     def test_a_damaged_setup_is_reported_and_the_refresh_goes_on(self):
         self.lists([entry("a")])
         self.page("a", page(brief_text("status: draft")))
-        for text in ("{broken", {"hubDaysBack": 9999}):
+        for text in ("{broken", {"hubDaysBack": 9999}, {"hubDaysBack": ""}, {"hubDaysBack": []}):
             self.setup(text)
             summary, writes = self.refresh()
             self.assertEqual((len(summary["setupNotes"]), summary["items"]), (1, 1))
@@ -804,6 +804,8 @@ class SetupTests(HubTest):
 
     def test_without_a_setup_or_without_manage_setup_nothing_changes(self):
         self.assertEqual(hub.read_setup(), ([], None, []))
+        self.setup({"hubDaysBack": 7.5})
+        self.assertEqual(hub.read_setup()[1], 8)  # a part of a day counts whole, so nothing asked for is left out
         self.setup({"hubDaysBack": 60})
         with mock.patch.object(hub, "SETUP", self.run_dir / "missing"):
             self.assertEqual(hub.read_setup(), ([], None, []))

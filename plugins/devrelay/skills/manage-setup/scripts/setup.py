@@ -333,7 +333,10 @@ def yaml_value(first, rest):
         bare = first.strip()
         if bare.startswith("["):
             try:
-                return parse_json(bare)
+                found, end = json.JSONDecoder(object_pairs_hook=unique, parse_constant=no_constant).raw_decode(bare)
+                if not re.fullmatch(r"(?:\s+#.*|\s*)", bare[end:]):
+                    raise ValueError("more follows the list")
+                return found
             except ValueError:
                 inner = re.fullmatch(r"\[([^\[\]{}\"']*)\](?:\s+#.*)?", bare)
                 if not inner:
@@ -343,6 +346,14 @@ def yaml_value(first, rest):
     if yaml_scalar(first) is not None or not all(re.match(r"\s*-\s+\S", line) for line in rest):
         raise ValueError("it has a value this script cannot read")
     return [yaml_scalar(re.sub(r"^\s*-\s+", "", line)) for line in rest]
+
+
+def yaml_comment(first):
+    """The comment after a value this script could read, with a space before it, or nothing."""
+    first = first.strip()
+    quoted = re.match(r"""(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|\[(?:"(?:[^"\\]|\\.)*"|[^\]"])*\])""", first)
+    found = re.search(r"(?:^|\s)(#.*)$", first[quoted.end():] if quoted else first)
+    return f" {found[1]}" if found else ""
 
 
 def yaml_file(text, keys):
@@ -377,7 +388,9 @@ def yaml_file(text, keys):
             if key not in changes:
                 out += lines[start:end]
             elif changes[key] is not None:
-                out.append(yaml_line(key, changes[key]))
+                out.append(yaml_line(key, changes[key]) + yaml_comment(blocks[key]))
+            if key in changes:
+                out += [line for line in lines[start + 1:end] if line.lstrip().startswith("#")]
             at = end
         out += lines[at:]
         while out and not out[-1].strip():
@@ -457,7 +470,7 @@ def usable(setup, files, notes):
         for key, value in stored.items():
             if value is None:
                 continue
-            wrong = value_problem({**fields[key], "required": False}, value)
+            wrong = value_problem(fields[key], value) or ("Enter a number." if fields[key]["type"] == "number" and is_empty(value) else None)
             if wrong:
                 notes.append(f"{path.name}: the saved {fields[key]['label']!r} was not used. {wrong}")
             else:
@@ -516,6 +529,13 @@ def form(setup, scope, project=None):
     return data
 
 
+def showable(field, value):
+    """An old value as it may be repeated. One that could be a key someone put in the file by hand is not."""
+    texts = value if isinstance(value, list) else [value]
+    hidden = any(isinstance(t, str) and SECRET_VALUE_RE.search(t) for t in texts) or (field["type"] == "env-name" and value_problem(field, value))
+    return "(not shown: it may be a secret)" if hidden and not is_empty(value) else value
+
+
 def plan(setup, opened, answers, project=None):
     """Check the answers against the form they came from. Returns (changes to show, [(path, old, new)], confirm code)."""
     if not isinstance(opened, dict) or not isinstance(answers, dict) or not opened.get("openId"):
@@ -531,9 +551,12 @@ def plan(setup, opened, answers, project=None):
     if not isinstance(values, dict):
         raise SetupError("The answers are missing. Press Save in the form again.")
     fields = {f["key"]: f for f in setup["fields"]}
-    unknown = [key for key in values if key not in fields]
-    if unknown:
-        raise SetupError(f"The setup changed since the form was opened ({', '.join(unknown)}). Open it again.")
+    # A field the person never saw must not be saved as if they had left it empty.
+    asked = {f.get("key") for f in opened["setup"].get("fields") or [] if isinstance(f, dict)}
+    moved = sorted(str(key) for key in (asked | set(values)) ^ set(fields))
+    if moved:
+        raise SetupError(f"The setup changed since the form was opened ({', '.join(moved)}). Open it again.")
+    was, source = (opened.get(part) if isinstance(opened.get(part), dict) else {} for part in ("values", "from"))
     values = {**{key: blank(f) for key, f in fields.items()}, **values}
     shown = visible(setup["fields"], values)
     wrong = [f"- {f['label']}: {value_problem(f, values[key])}" for key, f in shown.items() if value_problem(f, values[key])]
@@ -549,6 +572,8 @@ def plan(setup, opened, answers, project=None):
         edits = {}
         for key in output.get("fields") or list(fields):
             new = values[key] if key in shown else None
+            if inherited and key in shown and source.get(key) != "project" and key in was and same(new, was[key]):
+                continue  # shown from the person's own settings and not touched, so it stays theirs
             if key not in stored:
                 if new is None or (inherited and same(new, inherited[key])):
                     continue
@@ -559,7 +584,7 @@ def plan(setup, opened, answers, project=None):
             # Back to the person's own value: take the project's out, so the project follows them again.
             edits[key] = None if key in stored and inherited and same(new, inherited[key]) else new
             changes.append({"file": shown_path(path, scope, project), "setting": fields[key]["label"], "key": key,
-                            "from": stored.get(key), "to": new})
+                            "from": showable(fields[key], stored.get(key)), "to": new})
         if edits:
             text = edit(edits)
             # Read the result back before trusting it: a file this script cannot read again is never written.

@@ -337,7 +337,7 @@ if (typeof document !== 'undefined') (() => {
     }
   }
 
-  $('reload').addEventListener('click', () => { if (newer) { draw(newer); $('title').focus(); } });
+  $('reload').addEventListener('click', () => { if (newer && !busy) { draw(newer); $('title').focus(); } });
 
   $('form').addEventListener('submit', async (event) => {
     event.preventDefault();
