@@ -39,7 +39,7 @@ When the blueprint is over the step or lane limit, make one offer before asking 
 
 Write every part in full now, so the developer sees and approves the whole plan at once. Keep a copy of the unsplit draft in the scratch folder until the last check below.
 
-1. Each part is a complete blueprint with its own objective, `Done when:`, steps, criteria and verification. Its file is `YYYY-MM-DD-<slug>-part-1-blueprint.md`, and so on.
+1. Each part is a complete blueprint with its own objective, `Done when:`, steps, criteria and verification. Its file is `YYYY-MM-DD-<slug>-part-1-blueprint.md`, and so on. Rename the draft's own file to part 1, so no unsplit draft is left among the records.
 2. Every step, criterion and developer task goes to exactly one part, word for word. Only step numbers change: restart them at 1 in each part, and correct every mention of a step number. A mention of a step in another part names that part.
 3. A criterion goes to the part whose steps prove it. One that needs several parts goes to the last of them, and so do checks on the whole result.
 4. Copy the context and decisions a part needs. Add a criterion, a verification or a `lead` step where a part could not stand alone without it.

@@ -646,7 +646,7 @@ const BlueprintCore = (() => {
     if (status === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Read it all first; it is also the progress record.');
     const part = partOf(spec.meta.part);
-    if (part && part.number > 1) lines.push(`This is part ${part.number} of ${part.total}. Confirm the parts it waits for are finished, and check it against what they delivered, before you start.`);
+    if (part && part.number > 1) lines.push(`Part ${part.number} of ${part.total}: first confirm the parts it awaits are done, merged and match this plan.`);
     const objective = spec.sections['objective'] || '';
     const doneWhen = /Done when:\s*([\s\S]*?)(?:\n\s*\n|$)/.exec(objective);
     const finish = doneWhen ? oneLine(doneWhen[1]) : '';

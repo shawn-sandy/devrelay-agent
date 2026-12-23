@@ -54,7 +54,7 @@ class RuleTests(unittest.TestCase):
 
     def test_nothing_is_lost_and_all_parts_are_written_now(self):
         write = section("Write the parts")
-        for rule in ("Write every part in full now", "exactly one part, word for word", "nothing lost, repeated or reworded",
+        for rule in ("Rename the draft's own file to part 1", "Write every part in full now", "exactly one part, word for word", "nothing lost, repeated or reworded",
                      "approval of all the parts in one question",
                      "that part's own number and the real total", "`part: 2 of 2` in the second"):
             self.assertIn(rule, write)
@@ -63,7 +63,10 @@ class RuleTests(unittest.TestCase):
         build = section("Build the parts")
         for rule in ("its own branch, pull request and issue", "`done` and merged", "Compare it with what they delivered", "ask for approval again"):
             self.assertIn(rule, build)
-        self.assertIn("`splitting.md`", text("references/sync.md"))
+        # Build Task and Build Team are sent to "Prove a step" in sync.md, so the rule has to come before it.
+        before_proving = text("references/sync.md").split("## Prove a step before ticking it", 1)[0]
+        self.assertIn("`splitting.md`", before_proving)
+        self.assertIn("`part:`", before_proving)
         self.assertIn("one issue per part", text("references/issue.md"))
 
     def test_the_view_shows_the_part_and_its_links(self):

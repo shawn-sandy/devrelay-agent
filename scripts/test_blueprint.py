@@ -665,7 +665,9 @@ class BuildPromptTests(unittest.TestCase):
             "done": [all_ticked.replace("status: in-progress", "status: done"), "docs/devrelay/plan.md"],
             "broken": [CASES["no-why"][0], "docs/devrelay/plan.md"],
             "no-path": [VALID, ""],
+            "later-part": [VALID.replace("status: in-progress", "status: in-progress\npart: 2 of 2").replace("## Steps\n", PARTS + "## Steps\n", 1), "docs/devrelay/plan.md"],
         })
+        self.assertIn("Part 2 of 2", out["later-part"])  # so the word limit below covers the longest line a part adds
         lanes = out["lanes"]
         self.assertTrue(lanes.startswith('Build the implementation blueprint at `docs/devrelay/plan.md`: '
                                          '"Readers keep dark mode on every page".'))
@@ -690,8 +692,8 @@ class BuildPromptTests(unittest.TestCase):
 
     def test_a_later_part_checks_the_earlier_ones_first(self):
         out = self.prompts({str(n): [sized(3, "approved", f"\npart: {n} of 2", PARTS), "p.md"] for n in (1, 2)})
-        self.assertNotIn("This is part", out["1"])
-        self.assertIn("This is part 2 of 2. Confirm the parts it waits for are finished", out["2"])
+        self.assertNotIn("of 2", out["1"])
+        self.assertRegex(out["2"], r"Part 2 of 2: first confirm .*\bdone\b.*\bmerged\b")
 
     def test_every_open_question_is_kept(self):
         numbered = "\n## Open Questions\n\n1. Which tenant gets the migration?\n   Default: staging only.\n2) Keep the old API?\n"

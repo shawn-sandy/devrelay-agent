@@ -418,7 +418,7 @@ def check(spec):
 
 
 def _check_size(spec, add):
-    """Only a draft is measured: approving it settles its size, so an approved or older blueprint is never nagged."""
+    """Only a draft is measured: approving it settles its size, so one past draft is never nagged."""
     workers = [lane for lane in spec["lanes"] if lane["name"] != "lead"]
     if spec["lanes"]:
         if len(workers) > MAX_LANES:

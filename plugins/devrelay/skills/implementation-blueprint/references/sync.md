@@ -2,6 +2,10 @@
 
 Load this when you build from a blueprint and tick its steps or criteria as work lands (Build Team, Build Task, or a person). The markdown spec stays the source of truth; the HTML view and any published copy are regenerated from it, never edited.
 
+## When the blueprint is one of several parts
+
+If the front matter has `part:`, follow "Build the parts" in `splitting.md` before building starts. Tick, sync and finish each part on its own.
+
 ## Prove a step before ticking it
 
 This applies to every blueprint, published or not, as soon as each step is built. Do not leave it for the end of the branch.
@@ -55,10 +59,6 @@ A result that integration makes impossible to repeat is proven from the worker's
 ## First publish
 
 The adapter publishes the view first, then records `artifact: <slug>` in the front matter, puts the line `**View:** [published page](<url>)` under the `# Blueprint:` title (the URL the artifact tool returns; it cannot be built from the slug), renders again and updates the same artifact so the page's markdown includes the line, and only then records `published: <fingerprint>`. Publishing is not finished until both keys are in the file: without `artifact:` no later sync or reminder can find the page. The view ignores both keys; the second update is for the link line, which is part of the markdown the page embeds.
-
-## When the blueprint is one of several parts
-
-If the front matter has `part:`, follow "Build the parts" in `splitting.md` before building starts. Tick, sync and finish each part on its own.
 
 ## When the blueprint has an issue
 

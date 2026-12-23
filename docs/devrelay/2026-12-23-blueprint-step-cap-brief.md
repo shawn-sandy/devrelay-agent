@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 branch: feat/blueprint-step-cap
 artifact: cb69c576-78db-4472-b598-f4a78120d5bb
 created: 2026-12-23
@@ -32,11 +32,11 @@ repo: shawn-sandy/devrelay-agent
 
 **Acceptance criteria:**
 - [x] Without lanes, 10 steps get no warning and 11 do. With lanes, 4 plus `lead` get none and 5 plus `lead` do. A lane of 7 steps gets one. Each shows in the check and the view, and the check still passes.
-- [ ] A draft over the limit leads to one split offer before approval. Declining goes straight to approval and is not asked again.
-- [ ] After a split, each part passes the check within the limits, and no step, criterion or developer task is lost, repeated or reworded. Lanes of related steps stay whole.
-- [ ] Each part links to the others, and the links work in the view. Finishing part one does not mark part two as done.
+- [x] A draft over the limit leads to one split offer before approval. Declining goes straight to approval and is not asked again.
+- [x] After a split, each part passes the check within the limits, and no step, criterion or developer task is lost, repeated or reworded. Lanes of related steps stay whole.
+- [x] Each part links to the others, and the links work in the view. Finishing part one does not mark part two as done.
 - [x] Existing blueprints check and render as before, apart from the new warning.
-- [ ] New regression tests, the full suite and `validate_marketplace.py` pass, and one live run splits a real draft that is over a limit.
+- [x] New regression tests, the full suite and `validate_marketplace.py` pass, and one live run splits a real draft that is over a limit.
 
 **Delivery:** One PR with the skill, format rules, check, view, tests, usage guide, changelog and version bump.
 
