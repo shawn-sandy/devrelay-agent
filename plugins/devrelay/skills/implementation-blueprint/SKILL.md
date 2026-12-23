@@ -1,6 +1,6 @@
 ---
 name: implementation-blueprint
-description: Write an implementation blueprint for a large or multi-part build, a markdown plan with steps that each carry a Why and a Verify, acceptance criteria, optional lanes for parallel work, and a status and progress view. Use for "blueprint this", "plan this build", "let's plan this", "write a plan for this" or "implementation blueprint". For small or medium jobs use implementation-brief; for one-off tasks use build-task.
+description: Use for "create a blueprint", "write a blueprint", "make a blueprint", "do a blueprint", "draft a blueprint", "blueprint this", "implementation blueprint", "plan this build", "let's plan this" or "write a plan for this". Writes a markdown plan for a large or multi-part build, with verified steps, acceptance criteria and progress tracking.
 ---
 
 # Implementation Blueprint

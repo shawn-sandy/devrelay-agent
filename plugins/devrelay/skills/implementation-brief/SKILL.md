@@ -1,6 +1,6 @@
 ---
 name: implementation-brief
-description: Turn a small or medium development request into a concise, goal-driven implementation brief for a human or agent, with acceptance checks and a mandatory approval gate. Use for "write a brief", "implementation brief", "brief the developer", or "scope this task" when a full implementation plan is unnecessary. Do not invoke for ordinary implementation requests unless a brief is requested.
+description: Use for "create a brief", "write a brief", "make a brief", "do a brief", "draft a brief", "implementation brief", "brief the developer" or "scope this task". Writes a concise, goal-driven development brief for a human or agent, with acceptance checks and an approval gate.
 ---
 
 # Implementation Brief
