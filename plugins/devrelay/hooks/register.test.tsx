@@ -90,6 +90,12 @@ test('items come newest first, compared as times', () => {
   expect(merged.map(item => item.id)).toEqual(['mid', 'new', 'old', 'none'])
 })
 
+test('a tab the developer chose is no longer a guess', () => {
+  const guess = [row('a', { review: true }), row('b', { review: true })]
+  const merged = mergeItems(guess, [{ id: 'a', data: { kind: 'plan' } }, { id: 'b', data: { project: 'app' } }])
+  expect(merged.map(item => [item.id, item.review])).toEqual([['a', false], ['b', true]])
+})
+
 test('a correction wins over its item, and only over its item', () => {
   const merged = mergeItems(
     [row('moved', { project: 'one' }), row('hidden'), row('shown'), row('bad')],
@@ -418,6 +424,8 @@ test('Refresh collects, writes and shows the new item without another command', 
     for (const path of paths) expect(path).not.toContain('corrections')
   }
   expect(new Set(calls)).toEqual(new Set(['db_list', 'db_write', 'list_artifacts', 'read_file']))
+  // The hub before the list: an item added between the two is then unknown to this run, not taken for a deleted one.
+  expect(calls.slice(calls.indexOf('db_write'), calls.indexOf('list_artifacts'))).toContain('db_list')
   // Both list pages, the hub's own documents with their versions, and each page: a Doc is not asked for.
   const run = runs[0]![3]!
   expect(run.startsWith('/tmp/dev/devrelay-hub-')).toBe(true)

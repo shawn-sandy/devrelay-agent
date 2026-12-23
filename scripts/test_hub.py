@@ -415,6 +415,39 @@ class RefreshTests(HubTest):
         return self.stored(project="app", repo=REPO, recordPath=PATH, statusFrom="record", criteriaDone=2, criteriaTotal=4,
                            recordUrl=f"https://github.com/{REPO}/blob/main/{PATH}", recordSha=sha(text))
 
+    def test_a_page_that_could_not_be_read_loses_nothing(self):
+        for title in ("Checkout form", "Blueprint: checkout"):
+            with self.subTest(title):
+                self.lists([entry("a", title=title, version="v2")])
+                self.docs("items", {"a": self.stored(title=title)})
+                self.page("a", "")
+                summary, writes = self.refresh()
+                self.assertEqual((summary["removed"], summary["notWork"], summary["notSaved"]), (0, [], ["a"]))
+                item = writes["items/a"][1] if "items/a" in writes else self.stored(title=title)
+                self.assertEqual((item["status"], item["version"]), ("approved", "v1"))  # so the next refresh reads it again
+                self.assertNotIn("settings/hub", writes)
+
+    def test_a_new_page_that_could_not_be_read_is_read_again(self):
+        self.lists([entry("a", title="Checkout form"), entry("b", title="Blueprint: checkout")])
+        self.page("a", "")
+        self.page("b", "")
+        summary, writes = self.refresh()
+        self.assertEqual((summary["notWork"], summary["notSaved"]), ([], ["a"]))
+        self.assertEqual(writes["items/b"][1]["reason"], "unreadable-page")
+        self.assertNotIn("settings/hub", writes)  # nothing says this refresh was complete
+        self.docs("items", {"b": writes["items/b"][1]})
+        self.docs("settings", {"hub": {"lastRefresh": OLD}})
+        self.assertEqual(hub.changed(self.run_dir, HUB)["read"], ["a", "b"])
+
+    def test_a_claude_doc_is_not_read_again(self):
+        self.lists([entry("a", title="Meeting", type_title="Docs"), entry("b", title="Blueprint: checkout", type_title="Docs")])
+        self.page("a", "")
+        self.page("b", "")
+        _, writes = self.refresh()
+        self.docs("items", {"b": writes["items/b"][1]})
+        self.docs("settings", {"hub": writes["settings/hub"][1]})
+        self.assertEqual(hub.changed(self.run_dir, HUB)["read"], [])
+
     def test_250_artifacts_across_three_pages(self):
         rows = [entry(f"a{i}") for i in range(250)]
         rows[120] = entry("a120", "Implementation brief: not yours", rel="shared")

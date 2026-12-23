@@ -15,6 +15,8 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 - A hub refresh no longer replaces progress that a brief or blueprint sent to the hub with an older copy from GitHub. It keeps the progress until GitHub has that record or a newer one.
 - A hub refresh reports the repositories it could not read.
+- A page that cannot be read no longer removes its item from the hub or resets its status. The refresh says it did not finish, and the next one tries that page again.
+- The pane no longer marks an item as a guess after the developer has chosen its tab.
 
 ## [0.7.1] — 2026-12-22
 

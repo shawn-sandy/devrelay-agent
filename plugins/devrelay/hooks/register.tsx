@@ -87,7 +87,7 @@ export function mergeItems(items: Doc[], corrections: Doc[]): Item[] {
           url: safeUrl(data.url),
           updated: String(data.updated ?? ''),
           project: String(project ?? ''),
-          review: data.review === true,
+          review: data.review === true && kind !== fix.kind, // a tab the developer chose is no longer a guess
         },
       ]
     })
@@ -208,6 +208,11 @@ async function collect($: EngineInterface, slug: string, run: string): Promise<s
   }
 
   say('Reading your artifact list.')
+  // The hub first: an item added in between must not look like one whose artifact is gone.
+  for (const name of ['items', 'corrections', 'settings']) {
+    const docs = await readAll($, slug, name)
+    await $.fs.write(`${run}/${name}.jsonl`, docs.map(doc => JSON.stringify(doc)).join('\n'))
+  }
   const isDoc = new Set<string>()
   const seen = new Set<string>()
   let cursor = ''
@@ -221,10 +226,6 @@ async function collect($: EngineInterface, slug: string, run: string): Promise<s
     cursor = typeof page.next_cursor === 'string' ? page.next_cursor : ''
     if (seen.has(cursor) && cursor) throw new Error('the artifact list repeated a page')
   } while (cursor)
-  for (const name of ['items', 'corrections', 'settings']) {
-    const docs = await readAll($, slug, name)
-    await $.fs.write(`${run}/${name}.jsonl`, docs.map(doc => JSON.stringify(doc)).join('\n'))
-  }
 
   const { complete, read } = (await python('changed')) as { complete: boolean; read: string[] }
   if (!complete) throw new Error('the artifact list came back incomplete')

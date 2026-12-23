@@ -500,14 +500,17 @@ def refresh(run, hub_slug):
             continue
         entry = {"title": " ".join(str(row.get("title") or "Untitled").split()), "url": row["url"], "updated": stamp(updated)}
         page = Path(places[slug]) if slug in places else run / "pages" / f"{slug}.html"
-        if slug in read and page.exists():
-            if row.get("version"):
+        html = page.read_text(encoding="utf-8", errors="replace") if slug in read and page.exists() else None
+        # An empty file is a page the tool could not read. A Claude Doc never can be; any other is tried again next time.
+        failed = html is not None and not html.strip() and row.get("type_title") != "Docs"
+        if html is not None and not (failed and old.get(slug) and old[slug].get("reason") != "unreadable-page"):
+            if row.get("version") and not failed:
                 entry["version"] = row["version"]
-            item = page_item(entry, page.read_text(encoding="utf-8", errors="replace"), corrections.get(slug, ({},))[0])
-            if item is None:
-                not_work.append(slug)
-            else:
+            item = page_item(entry, html, corrections.get(slug, ({},))[0])
+            if item is not None:
                 items[slug] = item
+            else:
+                (not_saved if failed else not_work).append(slug)
             continue
         if slug in read:
             not_saved.append(slug)
