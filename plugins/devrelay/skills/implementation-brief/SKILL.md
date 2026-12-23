@@ -13,7 +13,7 @@ Create a compact development brief that communicates the outcome, boundaries, an
 2. Write the brief using the format below. Aim for one screen or approximately 150–350 words; shorter is better when the task is simple. Do not write a full implementation plan, detailed architecture, speculative file list, code, or step-by-step schedule.
 3. Apply the size rule (see Size rule) to the draft. Then present the brief for explicit approval, with its view (see View). Do not implement, create files in the target project, commit, open a PR, deploy, or make external changes before approval. Read-only discovery is allowed. If the user requests revisions, revise the brief, refresh the view, and request approval again.
 4. Once approved, set `status: approved`, save the final brief as a markdown record (see Record), and refresh the view. Save only the approved version, never drafts or rejected revisions.
-5. After approval, if asked to implement, use the approved brief as the working contract. Implement within scope, test against the acceptance criteria, and report evidence and limitations. Approval to implement does not automatically authorize a merge, release, production deployment, or other separate irreversible action. Follow the host's permissions. Pause for approval if a material scope change is needed. As work proceeds, set `status: in-progress`, tick each acceptance criterion (`- [x]`) only after its check passes, set `status: done` when all are ticked (in Claude Code the plugin's hook does this after the last tick; the check warns if it was missed), and refresh the view. If the hook gives you a pull request note, post it as one comment and update that comment later.
+5. After approval, if asked to implement, use the approved brief as the working contract. Implement within scope, test against the acceptance criteria, and report evidence and limitations. Approval to implement does not automatically authorize a merge, release, production deployment, or other separate irreversible action. Follow the host's permissions. Pause for approval if a material scope change is needed. When work starts, set `status: in-progress` and `branch: <branch>` (in Claude Code the plugin's hook does this on the first code commit if the developer's prompt named the brief). Tick each acceptance criterion (`- [x]`) only after its check passes, set `status: done` when all are ticked (in Claude Code the plugin's hook does this after the last tick; the check warns if it was missed), and refresh the view. After each code commit the hook lists what is still open: tick only what you have evidence for. If the developer parks the brief or switches to another, remove `branch:` and set `status: approved`. If the hook gives you a pull request note, post it as one comment and update that comment later.
 
 ## Brief format
 
@@ -24,6 +24,7 @@ Start the markdown with a front matter block, then the sections below. Write eac
 status: draft            # draft, approved, in-progress or done
 created: YYYY-MM-DD
 repo: owner/name         # from the origin remote; leave out if there is none
+branch: feat/name        # added when building starts, never when the brief is written
 ---
 
 # Implementation brief: [short task name]

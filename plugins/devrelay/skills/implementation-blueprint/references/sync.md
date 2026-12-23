@@ -9,7 +9,7 @@ Sync only if the spec has an `artifact:` key in its front matter, or a rendered 
 ## After each step passes its Verify
 
 1. Tick the step, and any acceptance criterion its Verify now proves. Criteria proven only by `## Verification` are ticked when that walk passes.
-2. Set `status: in-progress` on the first tick, and `status: done` when every step and acceptance criterion is ticked. In Claude Code the plugin's hook sets `done` after the edit that ticks the last box (see The completion hook and its limits); read the file again before editing it further.
+2. Set `status: in-progress` and `branch: <branch>` when building starts, and `status: done` when every step and acceptance criterion is ticked. In Claude Code the plugin's hook sets `done` after the edit that ticks the last box (see The completion hook and its limits); read the file again before editing it further.
 3. Run `python3 scripts/blueprint.py check <spec>`, then `render <spec> -o <name>.html` (same path as before). Without Python, rebuild the page as the adapter describes. If the check fails, fix the markdown first.
 4. If the spec names an `artifact:` and the host has an artifact tool, update that artifact with the new HTML, using the artifact's live version (read it from the tool each time; the spec stores only the slug). Without an artifact tool, the regenerated HTML file is the update.
 5. Only after the artifact tool has updated the published page, record `published: <fingerprint>` in the front matter, from `python3 scripts/blueprint.py fingerprint <spec>`. The fingerprint leaves out its own line, so recording it does not make the spec out of date. A regenerated local file alone leaves `published:` as it was, so the page still shows as out of date until it is published.
@@ -40,10 +40,28 @@ Run this once more when the work's pull request merges, or when `status` is set 
 
 The DevRelay plugin for Claude Code ships a hook for briefs and blueprints in the plans folder (only when it is inside the project) and `docs/devrelay/`. It never ticks a box, because it cannot know whether a check passed.
 
-- **After an edit** that ticks the last box (criteria for a brief; steps and criteria for a blueprint) in an `approved` or `in-progress` record, it sets `status: done`. A `draft` is left alone, and so is a finished record someone sets back to `in-progress`.
-- **After `git push` or `gh pr create`**, it looks at the records changed on the branch, names their open boxes, and says when a finished record is not `done` or not committed. Tick an open box only with evidence that its check passed. It also writes the text of a pull request note, starting with `<!-- devrelay-completion -->`. Post it as one comment, and update that comment when the text changes. A push that changes nothing in the records is silent.
+**Which record is being built.** A record is linked to a branch when its front matter has `branch: <that branch>`, or when the branch edited it and it is `in-progress` or `done`. Writing a record does not link it, and a record that names another existing branch stays with that branch.
 
-It uses local files and local git only, so it cannot see or post pull request comments itself. It reacts to the two commands at the start of a command or after `;`, `&`, `|` or a new line; forms such as `git --no-pager push`, `(git push)` or `GH_TOKEN=x gh pr create` get no reminder. It does not see edits made by shell commands until the next push, a pull request opened outside a Claude Code session with the plugin, or a record the branch did not change. Other hosts have no hook: set the status by hand; `check` warns when it was forgotten.
+- **A prompt that names a record** (its file name or path, or an artifact link saved in the record) is remembered for the session. The first code commit then writes `branch:` and `status: in-progress`. If the branch already builds a record, or several were named, ask the developer. If nothing was named and records are active, the hook asks once.
+- **On the default branch** the link lasts for the session only, and no `branch:` is written.
+- **To park or switch**, remove `branch:` and set `status: approved`, then link the other record.
+
+**What it does.**
+
+- **After a commit of code**, it lists the linked record's open boxes and the files committed. Tick a box only with evidence that its check passed. It is silent for commits that change only records, unless a linked record has no acceptance criteria.
+- **Before a pull request opens**, it warns the user what is still open. **Before a merge**, it pauses and asks the user. A record with no criteria, or marked `done` with open boxes, counts as unfinished. Unlinked and unstarted records only get a warning, and a branch that changes nothing but records is silent. Both work for `gh pr`, `gh api` and GitHub connector tools.
+- **After an edit** that ticks the last box (criteria for a brief; steps and criteria for a blueprint) in an `approved` or `in-progress` record, it sets `status: done`. A `draft` is left alone, and so is a finished record someone sets back to `in-progress`.
+- **After `git push` or a new pull request**, it names the open boxes of records changed on the branch, and says when a finished record is not `done` or not committed. It also writes the text of a pull request note, starting with `<!-- devrelay-completion -->`. Post it as one comment, and update that comment when the text changes. A push that changes nothing in the records is silent.
+
+**Limits.**
+
+- It uses local files and local git only. It checks the branch that is checked out and names it in the message, so merging a different pull request can check the wrong record.
+- It does not see merges clicked on GitHub, `git merge`, or commands inside a script or `bash -c "..."`.
+- An unattended run cannot answer the merge question, so that merge is refused.
+- Renaming a branch leaves the old name in `branch:`; the record still counts as linked only if the branch edited it.
+- An artifact link that is not saved in a record cannot be matched; the hook asks the session to open it and match the title.
+- Names from prompts are kept outside the repository, in the plugin's data folder, for 30 days. The prompt text is not.
+- Other hosts have no hook: set the status and branch by hand; `check` warns when `done` was forgotten.
 
 ## The merge reminder and its limits
 
