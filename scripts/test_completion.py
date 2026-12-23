@@ -400,6 +400,14 @@ class LinkTests(FlowCase):
         self.start(a=START, b=START.replace("approved", "draft"))
         self.assertEqual(self.asked("implement b-brief.md"), "")
 
+    def test_an_artifact_link_to_a_draft_or_done_record_is_naming_it(self):
+        for status in ("draft", "done"):
+            with self.subTest(status=status):
+                self.setUp()
+                linked = START.replace("approved", status).replace("status:", "artifact: AAAAAAAAAAAAAAAA\nstatus:", 1)
+                self.start(a=START, b=linked)
+                self.assertEqual(self.asked("build https://claude.ai/artifact/AAAAAAAAAAAAAAAA"), "")
+
     def test_a_linked_branch_is_not_asked(self):
         self.start(a=START)
         self.prompt("a-brief.md")
@@ -416,7 +424,11 @@ class LinkTests(FlowCase):
         merge = "gh pr merge 3"
         for command in (f"(\n  cd {other}\n  ls\n)\n{merge}", f"cd {other}; ls; cd -; {merge}", f"{merge} && cd {other}",
                         f"if false; then\n  cd {other}\nfi\n{merge}", f"f() {{\n  cd {other}\n}}\n{merge}",
-                        f"ls # later; cd {other}\n{merge}", f"true; pushd {other}; popd; {merge}"):
+                        f"ls # later; cd {other}\n{merge}", f"true; pushd {other}; popd; {merge}", f"true; cd {other} | cat; {merge}",
+                        f"true; cd {other} & wait; {merge}", f"false && cd {other}; {merge}", f"false && cd {other}\n{merge}",
+                        f"true || cd {other}; {merge}", f"W={other}; cd '$W'; {merge}",
+                        f"W=.\nif false; then\n  W={other}\nfi\ngit -C \"$W\" status; {merge}",
+                        f"W=.; (W={other}); cd $W; {merge}"):
             with self.subTest(command=command):
                 self.assertAsks(self.before(command), "a-brief.md")
 
@@ -586,7 +598,8 @@ class CommitTests(FlowCase):
                  'W={p}; git -C "$W" commit -m x', 'W={p}\ngit -C "$W" commit -m x',
                  'W={p}; cd $W; git commit -m x; W=/nowhere', 'B={up}; cd "$B"/project && git commit -m x',
                  'B={up}; git -C "$B"/project commit -m x', 'W=/nowhere; W={p}; H=$(date); cd $W; git commit -m x',
-                 'cd {p}; git commit -m x && cd {up}')
+                 'cd {p}; git commit -m x && cd {up}', 'W={p}; cd $W; for f in a; do ls; done; git commit -m x',
+                 'true && cd {p} && git commit -m x', 'cd {p} || exit 1; git commit -m x')
         for form in forms:
             with self.subTest(form=form):
                 self.setUp()

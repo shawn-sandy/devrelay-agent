@@ -40,12 +40,15 @@ MERGE = re.compile(START + r"(?:gh\s+pr\s+merge(?![\w-])(?![^;&|\n]*\s--(?:disab
                    + API + r"/\d+/(?:merge|ccr/auto_merge)(?![\w/-]))(?=[^;&|\n]*\s(?:-X|--method)[\s=]*[\"']?PUT\b))", re.I)
 FOLDER = re.compile(r"(?:^|\s)-C\s+(" + WORD + ")")
 # A `cd DIR` or a `NAME=value` that starts a command, read in the order they run.
-STEP = re.compile(r"(?:^|[;&\n])[ \t]*(?:cd[ \t]+(" + WORD + r")|(?:export[ \t]+)?(\w+)=(" + WORD + ")?)")
-LEADING_CD = re.compile(r"^\s*cd\s+(" + WORD + r")\s*(?:&&|;|\n)")
-QUOTED = re.compile(r""""([^"]*)"|'([^']*)'""")
+STEP = re.compile(r"(?:^|(&&|\|\|)|[;&\n])[ \t]*(?:cd[ \t]+(" + WORD + r")|(?:export[ \t]+)?(\w+)=(" + WORD + ")?)")
+# A `cd` in a pipeline or sent to the background moves only its own subshell.
+APART = re.compile(r"[ \t]*(?:\|(?!\|)|&(?!&))")
+SKIPPABLE = re.compile(r"[;\n]|\|\|")
+SUBSTITUTION = re.compile(r"\$\([^()]*\)")
+QUOTED = re.compile(r"""("[^"]*"|'[^']*')""")
 # A shell comment, matched after quoted text so a `#` inside quotes stays.
 COMMENT = re.compile(r"""("(?:\\.|[^"\\])*"|'[^']*')|(?<!\S)#[^\n]*""")
-# Where a later `cd` may not move the rest of the command: subshells, blocks, loops and functions.
+# Where later steps may be skipped or stay inside: subshells, blocks, loops and functions.
 BRANCHING = re.compile(r"(?:^|[;&|\n])[ \t]*(?:[({]|(?:if|for|while|until|case)\b|[\w-]+[ \t]*\(\))")
 GOES_BACK = re.compile(r"\bpopd\b|\bcd[ \t]+-(?![\w/])")
 USE = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
@@ -339,9 +342,9 @@ def ask_first(work, prompt):
     free = unclaimed(work)
     if work.linked or not free:
         return ""
-    files = set(NAMED_FILE.findall(prompt))  # any record counts, a draft too
-    if any(path.stem in files for folder in work.where for path in folder.glob("*.md")) or any(
-            r["pages"] & set(NAMED_PAGE.findall(prompt)) for r in free):
+    files, pages = set(NAMED_FILE.findall(prompt)), set(NAMED_PAGE.findall(prompt))
+    records = [path for folder in work.where for path in folder.glob("*.md")]  # any record counts, a draft too
+    if any(path.stem in files for path in records) or pages and any((load(path) or {}).get("pages", set()) & pages for path in records):
         return ""
     return (f"Active DevRelay records: {', '.join(r['name'] for r in free)}. This request names none. If it asks to build "
             "something one of them may cover, and the user has not already said which, ask the user which one (or none) "
@@ -455,30 +458,34 @@ def unquoted(command):
 
 
 def find_root(cwd, command="", options=""):
-    """The folder and repository a git command ran in. `command` is what came before it in the same call.
+    """The folder and repository a git command ran in. `command` is what came before it, with the separator.
 
-    ponytail: follows `NAME=value`, `cd` and `-C` in a straight line. With a subshell, block or loop only a
-    leading `cd` counts, and after `cd -` or `popd` none does. A shell parser would be the upgrade.
+    ponytail: follows `NAME=value`, `cd` and `-C` up to the first subshell, block or loop, and no `cd` after
+    `cd -` or `popd`. A shell parser would be the upgrade.
     """
     values = dict(os.environ)
 
     def expand(word):
-        word = QUOTED.sub(lambda m: m[1] if m[1] is not None else m[2], word)
-        return os.path.expanduser(USE.sub(lambda m: values.get(m[1] or m[2], m[0]), word))
+        parts = QUOTED.split(word)  # the shell expands nothing inside single quotes
+        text = "".join(part[1:-1] if part.startswith("'") else USE.sub(lambda m: values.get(m[1] or m[2], m[0]), part.strip('"'))
+                       for part in parts)
+        return os.path.expanduser(text) if word.startswith("~") else text
 
     def move(folder, word):
         target = Path(folder) / expand(word)
         return target if target.is_dir() else folder  # after the command, cwd may already be that folder
 
-    code = COMMENT.sub(lambda m: m[1] or "", command)
-    straight = not BRANCHING.search(re.sub(r"\$\([^()]*\)", "", code))
+    code = SUBSTITUTION.sub("$_SUBSTITUTED", COMMENT.sub(lambda m: m[1] or "", command))
+    block = BRANCHING.search(code)
+    code = code[:block.start()] if block else code
     for step in STEP.finditer(code):
-        if step[2]:
-            values[step[2]] = expand(step[3] or "")
-        elif straight and not GOES_BACK.search(code):
-            cwd = move(cwd, step[1])
-    if not straight and not GOES_BACK.search(code) and LEADING_CD.match(code):
-        cwd = move(cwd, LEADING_CD.match(code)[1])
+        chained, target, name, value = step.groups()
+        if name:
+            values[name] = expand(value or "")
+        # After `&&` or `||` a cd may be skipped, unless only `&&` leads from it to the git command.
+        elif not (GOES_BACK.search(command) or APART.match(code, step.end())
+                  or chained == "||" or chained == "&&" and (block or SKIPPABLE.search(code, step.end()))):
+            cwd = move(cwd, target)
     for word in FOLDER.findall(options or ""):
         cwd = move(cwd, word)
     top = git(cwd, "rev-parse", "--show-toplevel").strip()
@@ -507,7 +514,7 @@ def before_tool(event, project, session):
         other = OTHER_REPO.search(command)
         named = other[1] if other else (merging or creating)[1] or "" if merging or creating else ""
         action = merging or creating
-        root = find_root(cwd, command[:action.start()] if action else "")[1]
+        root = find_root(cwd, command[:action.start() + 1] if action else "")[1]
     else:
         match = CONNECTOR.fullmatch(tool or "")
         creating, merging = match.groups() if match else (None, None)
@@ -537,12 +544,12 @@ def after_tool(event, project, session):
         commit, push, created = COMMIT.search(command), PUSH.search(command), CREATE.search(command)
         messages = []
         if commit:
-            root = find_root(cwd, command[:commit.start()], commit[1])[1]
+            root = find_root(cwd, command[:commit.start() + 1], commit[1])[1]
             if root:
                 messages.append(after_commit(Work(root, project, session)))
                 session.save()
         if push or created:
-            messages.append(after_push(find_root(cwd, command[:(push or created).start()], push[1] if push else "")[0], project, bool(created)))
+            messages.append(after_push(find_root(cwd, command[:(push or created).start() + 1], push[1] if push else "")[0], project, bool(created)))
         return "\n\n".join(filter(None, messages))
     if CONNECTOR.fullmatch(tool or ""):
         root = find_root(cwd)[1] or session.data["root"]
