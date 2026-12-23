@@ -4,6 +4,10 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+### Added
+
+- Briefs and blueprints record `created:` and `updated:` dates in their front matter, and their pages show both. The completion hook refreshes `updated:` when it changes a record's status.
+
 ## [0.12.0] — 2026-12-23
 
 ### Added

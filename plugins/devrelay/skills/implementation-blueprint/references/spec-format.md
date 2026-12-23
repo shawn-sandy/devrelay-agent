@@ -8,10 +8,13 @@ The spec is one markdown file: optional front matter, a title line, then `## ` s
 ---
 status: draft        # draft | approved | in-progress | done (default draft)
 type: feature        # feature | fix | refactor | docs | chore (optional)
-created: 2026-12-19  # YYYY-MM-DD (optional)
+created: 2026-12-19  # YYYY-MM-DD, set once
+updated: 2026-12-19  # YYYY-MM-DD, set on every change
 repo: owner/name     # from the origin remote; leave out if there is none (optional)
 ---
 ```
+
+Set `created:` when the record is first written and never change it. Set `updated:` to today's date on the same day, and again with every later change to the record. The view shows both; an older record without them still opens.
 
 One `key: value` per line; a `#` comment after a value is ignored. `branch: <name>` (optional) names the branch that is building the spec; it is added when building starts. `artifact: <slug>` (optional) names the published copy of the view; the Claude adapter writes it and builders read it (see `sync.md`). `issue: <url>` or `issue: none` (optional) records the answer to the issue question (see `issue.md`), and `priority: <name>` (optional) the priority chosen with it, which the view shows. `part: 1 of 2` (optional) marks one part of a split blueprint (see `splitting.md`). Other keys are kept and ignored. Older plan-agent specs open too: `todo` reads as `draft` and `completed` as `done`, and `# Plan:` titles are accepted.
 
