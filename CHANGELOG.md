@@ -15,6 +15,12 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 - The build prompt for a brief or blueprint with a published page says to republish it after every tick and status change, so an agent that starts from the prompt alone keeps the page current.
 - The reminder after `gh pr merge` covers briefs. A brief now records `published:` after each publish, as blueprints do; briefs without that value are skipped.
 
+## [0.12.1] — 2026-12-23
+
+### Changed
+
+- The build prompt in the brief and blueprint views names the repository, and this project's records name `shawn-sandy/devrelay-agent`.
+
 ## [0.12.0] — 2026-12-23
 
 ### Added
