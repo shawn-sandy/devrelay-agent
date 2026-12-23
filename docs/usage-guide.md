@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.11.0 provides seven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security and Plan Hub. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.12.0 provides seven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security and Plan Hub. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -101,6 +101,8 @@ A blueprint is the full spec. Use it before a large or multi-part build: a migra
 > Blueprint the move of our settings pages to the new design system. Split it into lanes Build Team can run in parallel, and wait for my approval.
 
 Expected: one round of questions, then a markdown blueprint. Every step carries a Why and a Verify, the acceptance criteria are checkable, and lanes own separate files. The blueprint passes its check before you see it. The first draft is shown, then [checked for gaps](#gap-check) before you are asked to approve it. The agent runs the helper from the installed skill's own folder, `python3 <skill folder>/scripts/blueprint.py check <blueprint.md>`, or walks the same rules by hand. In a copy of this repository the skill folder is `plugins/devrelay/skills/implementation-blueprint`. An HTML view shows status and a progress bar computed from the ticked boxes in the markdown. In Claude it arrives as an artifact where available; in ChatGPT and other agents, as `.md` and `.html` files. Once you approve it, the record is saved (see [Records](../README.md#records)), you are asked whether to [create an issue](#issues-for-approved-work), and nothing is built until you ask. When a published blueprint's pull request merges, the page is republished from the spec; in Claude Code a plugin hook reminds the session after `gh pr merge`, but a merge clicked on GitHub is not seen and is caught at the next closing step.
+
+**Long blueprints.** A draft with more than 10 steps and no lanes, or with more than 4 lanes besides the final `lead` lane, is offered as linked parts before you approve it. Each part is a complete blueprint that leaves the project working, with its own branch, pull request and issue. You see and approve them all at once, and a later part is checked against what the earlier one delivered before it is built. Say no and the blueprint stays whole. A lane with more than 6 steps is regrouped only when its steps are not related.
 
 **Tracking progress.** The markdown is the only source of truth. As work lands, steps and criteria are ticked in the `.md` file and the view is regenerated. Status moves from draft to approved, in progress and done, and the check refuses "done" while any acceptance criterion is unticked.
 

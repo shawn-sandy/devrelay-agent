@@ -2,6 +2,10 @@
 
 Load this when you build from a blueprint and tick its steps or criteria as work lands (Build Team, Build Task, or a person). The markdown spec stays the source of truth; the HTML view and any published copy are regenerated from it, never edited.
 
+## When the blueprint is one of several parts
+
+If the front matter has `part:`, follow "Build the parts" in `splitting.md` before building starts. Tick, sync and finish each part on its own.
+
 ## Prove a step before ticking it
 
 This applies to every blueprint, published or not, as soon as each step is built. Do not leave it for the end of the branch.

@@ -148,6 +148,11 @@ const BlueprintCore = (() => {
   /** @type {Record<string, string>} */
   const LEGACY_STATUS = { todo: 'draft', in_progress: 'in-progress', completed: 'done' };
   const TYPES = ['feature', 'fix', 'refactor', 'docs', 'chore'];
+  // When a draft is long enough to offer a split. Keep in step with scripts/blueprint.py.
+  const MAX_STEPS = 10;
+  const MAX_LANES = 4;
+  const MAX_LANE_STEPS = 6;
+  const PART_RE = /^([1-9][0-9]*) of ([1-9][0-9]*)$/;
   /** @type {Record<string, string>} */
   const ALIASES = { 'next steps': 'follow-ups', 'out of scope': 'follow-ups', 'unresolved questions': 'open questions' };
   const TITLE_RE = /^# (?:Blueprint|Plan):\s*(.+?)\s*$/;
@@ -461,6 +466,8 @@ const BlueprintCore = (() => {
     if (!(sections['verification'] || '').trim()) add('error', 'verification', 'missing ## Verification');
     for (const phase of spec.phases) if (!phase.steps.length) add('error', 'phase-empty', `phase '${phase.name}' has no steps`);
     checkLanes(spec, add);
+    if (status === 'draft') checkSize(spec, add);
+    checkPart(spec, add);
     for (const p of spec.previews) {
       if (p.html === null || !p.html.toLowerCase().includes('<html')) add('error', 'preview-html', `preview '${p.label}' needs one \`\`\`html block with a full document`);
       else if (PREVIEW_OUTSIDE_RE.test(p.html)) add('warning', 'preview-outside', `preview '${p.label}' seems to name an outside address or navigate; ` +
@@ -479,6 +486,38 @@ const BlueprintCore = (() => {
     if (status === 'draft' && spec.steps.some((s) => s.done)) add('warning', 'draft-ticked', 'status is draft but some steps are ticked; set in-progress');
     if ((status === 'approved' || status === 'in-progress') && spec.criteria.length && !openCriteria.length && !openSteps.length && spec.handoff.every((t) => t.done) && !hasOpenBox((sections['steps'] || '') + '\n' + (sections['acceptance criteria'] || ''))) add('warning', 'ticked-not-done', `every step and acceptance criterion is ticked but status is ${status}; set done`);
     return issues;
+  }
+
+  /** Only a draft is measured: approving it settles its size.
+   * @param {Spec} spec @param {(level: 'error'|'warning', code: string, message: string) => void} add */
+  function checkSize(spec, add) {
+    const workers = spec.lanes.filter((l) => l.name !== 'lead').length;
+    if (spec.lanes.length) {
+      if (workers > MAX_LANES) add('warning', 'size-lanes', `${workers} lanes besides lead, limit ${MAX_LANES}; offer to split this into parts`);
+      for (const lane of spec.lanes) {
+        if (lane.steps.length > MAX_LANE_STEPS) add('warning', 'size-lane-steps', `lane '${lane.name}' has ${lane.steps.length} steps, limit ${MAX_LANE_STEPS}; ` +
+          'regroup steps that are not related, and keep related ones together');
+      }
+    } else if (spec.steps.length > MAX_STEPS) add('warning', 'size-steps', `${spec.steps.length} steps, limit ${MAX_STEPS}; offer to split this into parts`);
+  }
+
+  /**
+   * Which part of a split blueprint this is, from `part: 2 of 3`; null when it is whole or the value is malformed.
+   * @param {string|undefined} value @returns {{number: number, total: number}|null}
+   */
+  function partOf(value) {
+    const match = PART_RE.exec(value || '');
+    if (!match) return null;
+    const number = Number(match[1]);
+    const total = Number(match[2]);
+    return total >= 2 && number <= total ? { number, total } : null;
+  }
+
+  /** @param {Spec} spec @param {(level: 'error'|'warning', code: string, message: string) => void} add */
+  function checkPart(spec, add) {
+    if (spec.meta.part === undefined) return;
+    if (!partOf(spec.meta.part)) add('warning', 'part', "part must look like '1 of 2'");
+    if (!(spec.sections['parts'] || '').trim()) add('warning', 'parts-missing', 'a blueprint that is one of several parts needs a ## Parts section linking the others');
   }
 
   /** @param {Spec} spec @param {(level: 'error'|'warning', code: string, message: string) => void} add */
@@ -607,6 +646,8 @@ const BlueprintCore = (() => {
     const lines = [`Build the implementation blueprint at ${where}: "${spec.title}".`];
     if (status === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Read it all first; it is also the progress record.');
+    const part = partOf(spec.meta.part);
+    if (part && part.number > 1) lines.push(`Part ${part.number} of ${part.total}: first confirm the parts it awaits are done, merged and match this plan.`);
     const objective = spec.sections['objective'] || '';
     const doneWhen = /Done when:\s*([\s\S]*?)(?:\n\s*\n|$)/.exec(objective);
     const finish = doneWhen ? oneLine(doneWhen[1]) : '';
@@ -646,7 +687,7 @@ const BlueprintCore = (() => {
     return name && name.toLowerCase() !== 'none' ? name : null;
   }
 
-  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, parseHandoff, checkHandoff, handoffProgress, handoffGroups, handoffPrompt };
+  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, handoffProgress, handoffGroups, handoffPrompt };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BlueprintCore;

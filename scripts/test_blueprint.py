@@ -79,8 +79,44 @@ def mutate(old, new):
 
 
 # Each case: (spec text, error and warning codes the checker must report).
+def sized(lanes, status="draft", meta="", parts=""):
+    """A blueprint with one lane per count in `lanes` (the last is `lead`), or one chain when `lanes` is a number."""
+    chain = isinstance(lanes, int)
+    counts = [lanes] if chain else lanes
+    names = [f"l{i}" for i in range(1, len(counts))] + ["lead"]
+    body, number = "", 0
+    for name, count in zip(names, counts):
+        if not chain:
+            body += f"### Lane: {name} " + (f"(owns: src/{name}/**)" if name != "lead" else f"(after: {', '.join(names[:-1])})") + "\n\n"
+        for _ in range(count):
+            number += 1
+            body += f"{number}. Do it. Why: a. Verify: b.\n"
+        body += "\n"
+    head, rest = VALID.split("## Steps\n", 1)
+    head = head.replace("status: in-progress", f"status: {status}{meta}")
+    return head + parts + "## Steps\n\n" + body + "## Acceptance Criteria" + rest.split("## Acceptance Criteria", 1)[1]
+
+
+PARTS = "## Parts\n\n- **Part 1:** Import (this part).\n- **Part 2:** [Reports](https://claude.ai/artifact/x). Waits for part 1.\n\n"
+
 CASES = {
     "valid": (VALID, set()),
+    "chain-at-limit": (sized(10), set()),
+    "chain-over": (sized(11), {"size-steps"}),
+    "chain-over-phases": (sized(11).replace("## Steps\n", "## Steps\n\n### Phase: One\n"), {"size-steps"}),
+    "chain-over-approved": (sized(16, "approved"), set()),
+    "chain-over-in-progress": (sized(16, "in-progress"), set()),
+    "lanes-at-limit": (sized([3, 3, 3, 3, 1]), set()),
+    "lanes-over": (sized([1, 1, 1, 1, 1, 1]), {"size-lanes"}),
+    "lane-steps-at-limit": (sized([6, 6, 1]), set()),
+    "lane-steps-over": (sized([7, 1, 1]), {"size-lane-steps"}),
+    "lanes-over-approved": (sized([7, 1, 1, 1, 1, 1], "approved"), set()),
+    "part": (sized(3, meta="\npart: 2 of 2", parts=PARTS), set()),
+    "part-no-section": (sized(3, meta="\npart: 1 of 2"), {"parts-missing"}),
+    "part-malformed": (sized(3, meta="\npart: two", parts=PARTS), {"part"}),
+    "part-out-of-range": (sized(3, meta="\npart: 3 of 2", parts=PARTS), {"part"}),
+    "part-of-one": (sized(3, meta="\npart: 1 of 1", parts=PARTS), {"part"}),
+    "part-empty": (sized(3, meta="\npart:", parts=PARTS), {"part"}),
     "no-why": (mutate("Why: pages need it. ", ""), {"step-why"}),
     "no-verify": (mutate(" Verify: the toggle flips `data-theme`.", ""), {"step-verify"}),
     "no-done-when": (mutate("Done when: toggling", "Toggling"), {"done-when"}),
@@ -629,7 +665,9 @@ class BuildPromptTests(unittest.TestCase):
             "done": [all_ticked.replace("status: in-progress", "status: done"), "docs/devrelay/plan.md"],
             "broken": [CASES["no-why"][0], "docs/devrelay/plan.md"],
             "no-path": [VALID, ""],
+            "later-part": [VALID.replace("status: in-progress", "status: in-progress\npart: 2 of 2").replace("## Steps\n", PARTS + "## Steps\n", 1), "docs/devrelay/plan.md"],
         })
+        self.assertIn("Part 2 of 2", out["later-part"])  # so the word limit below covers the longest line a part adds
         lanes = out["lanes"]
         self.assertTrue(lanes.startswith('Build the implementation blueprint at `docs/devrelay/plan.md`: '
                                          '"Readers keep dark mode on every page".'))
@@ -651,6 +689,11 @@ class BuildPromptTests(unittest.TestCase):
                 with self.subTest(case=name):
                     body = prompt.split("Settle these open questions")[0]
                     self.assertLessEqual(len(body.split()), 120)
+
+    def test_a_later_part_checks_the_earlier_ones_first(self):
+        out = self.prompts({str(n): [sized(3, "approved", f"\npart: {n} of 2", PARTS), "p.md"] for n in (1, 2)})
+        self.assertNotIn("of 2", out["1"])
+        self.assertRegex(out["2"], r"Part 2 of 2: first confirm .*\bdone\b.*\bmerged\b")
 
     def test_every_open_question_is_kept(self):
         numbered = "\n## Open Questions\n\n1. Which tenant gets the migration?\n   Default: staging only.\n2) Keep the old API?\n"
