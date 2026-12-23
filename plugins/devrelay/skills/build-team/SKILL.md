@@ -74,6 +74,8 @@ If a worker hits a gap the spec does not answer, it pauses that part and sends t
 
 **Stitch and check once.** Wire each part into place, remove anything it replaces, swap fixtures for the real data calls, then run every check named in the spec, per part and whole build, against its pass condition. Send specific failures back to the part that owns them, up to two retries per part; report anything still failing rather than looping.
 
+**Offer a spec review.** When a pull request that builds a brief or blueprint opens, the coordinator does this, not a worker: ask once, "Review this pull request against its spec?", and follow `../implementation-blueprint/references/spec-review.md`. A no is final, and with no one to ask, skip it and say so.
+
 ## Budget
 
 Tell workers the real time and token budget, and whether to finish quickly or use what is available. Do not set a budget smaller than the work.

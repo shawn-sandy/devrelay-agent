@@ -1,7 +1,8 @@
 ---
-status: approved
+status: in-progress
+branch: feat/spec-review
 artifact: 80890cc5-0675-45ec-a311-5282e23001ee
-published: 1e98f915978d
+published: 8f9ff703f02e
 created: 2026-12-23
 updated: 2026-12-23
 repo: shawn-sandy/devrelay-agent
@@ -36,13 +37,13 @@ priority: Medium
 - Non-goals: blocking a merge and reviewing pull requests that have no spec.
 
 **Acceptance criteria:**
-- [ ] Opening a pull request that builds a brief, and one that builds a blueprint, each brings the question once. Later pushes, a no, or a pull request with no spec bring none.
+- [x] Opening a pull request that builds a brief, and one that builds a blueprint, each brings the question once. Later pushes, a no, or a pull request with no spec bring none.
 - [ ] With the session on a lighter model, a yes starts a subagent requested on Opus or Fable, the report starts with the model it ran on, and the session's model does not change. A model below the floor, or one it cannot name, brings the warning and the offer to skip or review in the session.
-- [ ] On a test pull request with one unmet criterion, one minor issue and one ambiguous spec line, the report lists them as a blocker, a suggestion and an open question. The subagent asks nothing and edits no files.
-- [ ] The session fixes only the blocker, in one push, and asks about the other two one at a time. No second review starts.
-- [ ] With no subagents or no model that meets the floor, the developer is told and offered a review in the session, which may fix blockers. When the review is skipped or fails, or there is no one to ask, that is reported and the pull request is left as it was.
-- [ ] New regression tests fail before the change and pass after; the full suite and `validate_marketplace.py` pass.
+- [x] On a test pull request with one unmet criterion, one minor issue and one ambiguous spec line, the report lists them as a blocker, a suggestion and an open question. The subagent asks nothing and edits no files.
+- [x] The session fixes only the blocker, in one push, and asks about the other two one at a time. No second review starts.
+- [x] With no subagents or no model that meets the floor, the developer is told and offered a review in the session, which may fix blockers. When the review is skipped or fails, or there is no one to ask, that is reported and the pull request is left as it was.
+- [x] New regression tests fail before the change and pass after; the full suite and `validate_marketplace.py` pass.
 
 **Delivery:** One pull request with the shared reference, the skill updates, tests, usage guide, changelog and version bump, plus evidence from one live run on a test pull request.
 
-**Approval:** Approved 2026-12-23 after a gap check. The developer chose a spec-only review. Building has not started and waits for the developer to ask.
+**Approval:** Approved 2026-12-23 after a gap check. The developer chose a spec-only review.

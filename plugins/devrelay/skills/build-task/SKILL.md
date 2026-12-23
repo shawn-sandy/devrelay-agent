@@ -64,6 +64,10 @@ If the spec is a step of an approved implementation blueprint, follow "Prove a s
 
 If the task comes from an approved implementation brief, tick each acceptance criterion (`- [x]`) in the brief only after its check passes, in the feature's own commit, and set its `updated:` to today's date. Leave the rest open and say why in the report. Set `status: in-progress` when you start and `done` when every criterion is ticked and no developer task is open. If the brief's front matter has `issue: <url>`, also follow "While building" in the blueprint skill's `references/issue.md`: the in-progress label, and the issue line in every pull request.
 
+## After the pull request opens
+
+If the pull request builds a brief or blueprint, ask once, "Review this pull request against its spec?", and follow `../implementation-blueprint/references/spec-review.md`. A no is final, and with no one to ask, skip it and say so.
+
 ## Developer tasks
 
 A brief or blueprint can have a Developer handoff: work only the developer can do. Before building, ask for its open Before starting tasks. If one is not ready, build what it does not block, stop at the rest, and say what is waiting. Tick a task only when the developer confirms it. Add one you find while building to the right checklist and tell the developer at once; it needs no new approval unless it changes the scope. List the open ones in the report.

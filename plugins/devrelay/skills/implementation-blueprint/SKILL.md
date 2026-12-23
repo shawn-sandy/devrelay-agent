@@ -100,6 +100,10 @@ Name it `YYYY-MM-DD-<slug>-blueprint.md` and never overwrite an existing record;
 
 An approved blueprint can go to Build Team, front end or back end, with or without a prototype: each lane is one part, its `owns:` list is the part's files, and `after:` is the merge order. Build Team still records conventions and asks its readiness questions. Without Build Team, build lane by lane in `after:` order (see `references/lanes.md`). The view's Build prompt section gives a paste-ready prompt, assembled from the spec, that points any coding agent at the file and says how to build it.
 
+## After a pull request opens
+
+Right after a pull request that builds the blueprint opens, whoever builds it does this: ask once, "Review this pull request against its spec?", and follow `references/spec-review.md`. A no is final, and with no one to ask, skip it and say so.
+
 ## Report
 
 Summarize the objective, the size and shape of the plan (steps, lanes, phases), the check result, open questions and their assumed defaults, where the record was saved, and the decision the developer needs to make next.
