@@ -51,6 +51,7 @@ If there is no issue tool, or creating fails, give the title and body in one cop
 1. Set `issue: <url>` in the front matter.
 2. Put `**Issue:** [#<number>](<url>)` under the title, below the `**View:**` line if there is one, with a blank line between them.
 3. Refresh the view the way this record is always refreshed (`sync.md` for a blueprint, the brief skill's `references/delivery.md` for a brief). For `issue: none`, refresh with the next update.
+4. If building has already started when the issue is recorded, catch up now: add the in-progress label, and add the issue line to the description of every open pull request that builds the record, as While building describes. If the record is already `done`, skip the label.
 
 ## While building
 

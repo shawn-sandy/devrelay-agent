@@ -64,6 +64,11 @@ class IssueRuleTests(unittest.TestCase):
                      "only the last one says `Closes`", "keep building"):
             self.assertIn(rule, building)
 
+    def test_an_issue_recorded_mid_build_catches_up(self):
+        record = section("Record it")
+        for rule in ("already started", "add the in-progress label", "every open pull request", "already `done`, skip the label"):
+            self.assertIn(rule, record)
+
     def test_every_builder_follows_the_issue_rules(self):
         for path in ("build-task/SKILL.md", "build-team/references/sources/blueprint.md",
                      "implementation-blueprint/references/sync.md"):
