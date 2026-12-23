@@ -748,7 +748,8 @@ class GateTests(FlowCase):
     def test_every_merge_in_a_command_is_checked_against_its_own_repository(self):
         self.build(BRIEF)
         self.git("remote", "add", "origin", "https://github.com/me/app.git")
-        for command in ("gh pr view 1 -R you/other && gh pr merge", "gh pr merge; gh pr view 1 --repo you/other",
+        for command in ("gh pr merge 1 -R you/other; echo `true # note`; gh pr merge",
+                        "gh pr view 1 -R you/other && gh pr merge", "gh pr merge; gh pr view 1 --repo you/other",
                         "gh pr merge 1 -R you/other && gh pr merge", "gh pr merge && gh pr merge 1 -R you/other",
                         "gh api -X PUT repos/you/other/pulls/3/merge; gh pr merge", "gh pr merge -b 'see -R you/other'"):
             with self.subTest(command=command):

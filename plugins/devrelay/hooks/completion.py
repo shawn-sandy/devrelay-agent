@@ -464,14 +464,10 @@ def arguments(command, match):
 
 
 def find_merges(command):
-    """(command, match) for each merge. When none is found, look again with only quotes and here-documents handled, so a comment
-    or redirection that `unquoted` misreads cannot hide a merge."""
+    """(command, match) for each merge. A second reading handles only quotes and here-documents, and is used when it finds more, so
+    a comment or redirection that `unquoted` misreads cannot hide a merge."""
     plainer = STRING.sub(lambda m: re.sub(r"[;&|\n()<>]", " ", m[0]), HEREDOC.sub(r"\3", command))
-    for text in (unquoted(command), plainer):
-        found = [(text, match) for match in MERGE.finditer(text)]
-        if found:
-            return found
-    return []
+    return max(([(text, match) for match in MERGE.finditer(text)] for text in (unquoted(command), plainer)), key=len)
 
 
 def merge_target(command, match):
