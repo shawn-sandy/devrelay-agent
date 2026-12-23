@@ -1,6 +1,6 @@
 interface:
   display_name: Implementation Brief
-  short_description: Write concise, approval-gated development briefs
+  short_description: Write a short spec as an approval-gated brief
   default_prompt: Use $implementation-brief to turn my request into a short implementation
     brief for approval.
   icon_small: assets/icon.svg

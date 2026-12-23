@@ -24,6 +24,22 @@ repo: owner/name
 - path/to/file (new) — <what happens here>
 - path/to/other (modified) — <what changes>
 
+## Developer Handoff
+
+<!-- Work only a person can do. Delete a checklist with no tasks, and the whole section when there are none. -->
+
+### Before starting
+
+- [ ] <An account, key, access or install the build needs.> Why you: <why the agent cannot do it>. Blocks: <step numbers>. Confirm: <what you will see or say when it is done>.
+
+### Before merging
+
+- [ ] <A check only a person can make.> Why you: <reason>. Confirm: <what it should look like>.
+
+### After merge
+
+- [ ] <A release step or the final sign-off.> Why you: <reason>. Confirm: <what shows it is done>.
+
 ## Steps
 
 <!-- For one chain of work, delete the lane headings. For independent parts, keep one lane per part. -->

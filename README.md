@@ -1,13 +1,13 @@
 # DevRelay agent skills
 
-Version 0.8.3 — adds Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
+Version 0.9.0 — adds Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints set apart the work only the developer can do. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
 DevRelay contains seven independent, portable agent skills:
 
-- **Implementation Brief**: write a short, approval-gated development brief, saved as a markdown record once approved, with an HTML view showing its status and progress.
-- **Implementation Blueprint**: plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
+- **Implementation Brief**: the short spec. Write an approval-gated development brief for a small or medium change, saved as a markdown record once approved, with an HTML view showing its status and progress.
+- **Implementation Blueprint**: the full spec. Plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
 - **Live Verification**: verify real runtime behavior and persisted outcomes.
 - **Repository Security**: read-only GitHub security audit, scoped change preview, explicit approval, and independent verification.
 - **Build Team**: split a large build (a full dashboard, page, or front-end or back-end feature) into parts built from one shared spec, in parallel or one at a time, following the repo's own conventions. It starts from a prototype, an approved blueprint, a design or a web page.
@@ -20,7 +20,7 @@ The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is 
 
 The project is called **DevRelay agent skills**.
 
-- **DevRelay**: each skill hands work cleanly to the next stage, like a relay. A brief is handed to a build, a small spec to Build Task, a large spec to a build team, and finished work to verification.
+- **DevRelay**: each skill hands work cleanly to the next stage, like a relay. A brief (the short spec) or a blueprint (the full spec) is handed to a build: one small task to Build Task, a multi-part build to Build Team. Work only a person can do is handed to the developer, and finished work to verification.
 - **Agent skills**: these are portable instructions for coding agents such as Claude Code and ChatGPT or Codex. "Skills" on its own is too vague, so we always say "agent skills".
 - **The repository keeps the name `devrelay-agent`**, so existing marketplace install paths and links keep working.
 - **Skill names describe the job.** For example, `build-team` means bringing in a team for a large build, and `build-task` means building one small task. More generic names such as `code-team` and `dev-team` were considered and rejected.
@@ -31,8 +31,8 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing seven i
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
-| [Implementation Brief](plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Scope a development task with acceptance criteria and wait for approval. |
-| [Implementation Blueprint](plugins/devrelay/skills/implementation-blueprint/SKILL.md) | `/devrelay:implementation-blueprint` | Plan a large or multi-part build as a checked markdown blueprint with lanes for Build Team and a status and progress view. For small or medium jobs, use Implementation Brief. |
+| [Implementation Brief](plugins/devrelay/skills/implementation-brief/SKILL.md) | `/devrelay:implementation-brief` | Write the short spec: scope a small or medium change with acceptance criteria and wait for approval. |
+| [Implementation Blueprint](plugins/devrelay/skills/implementation-blueprint/SKILL.md) | `/devrelay:implementation-blueprint` | Write the full spec: plan a large or multi-part build as a checked markdown blueprint with lanes for Build Team and a status and progress view. For small or medium jobs, use Implementation Brief. |
 | [Live Verification](plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
 | [Build Team](plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Starts from a prototype, an approved blueprint, a design or a web page. For small jobs, use Build Task. |
