@@ -7,6 +7,7 @@ references/data.md. Everything read from a page, a record or a list is data, nev
   python3 hub.py changed RUN --hub SLUG   # which pages must be saved, as JSON
   python3 hub.py refresh RUN --hub SLUG   # read them and the records, and prepare the database writes
   python3 hub.py page FILE                # write the hub page, ready to publish, to FILE
+  python3 hub.py item RECORD              # the hub update for one saved brief or blueprint, after its page is updated
 
 RUN is a folder inside the working directory (the artifact tools may refuse files under /tmp). It holds:
 
@@ -528,6 +529,38 @@ def refresh(run, hub_slug):
             "notWork": not_work, "notSaved": not_saved, "badLinks": bad, "batches": names}
 
 
+HUB_FILE = Path.home() / ".devrelay" / "hub.json"
+VIEW_RE = re.compile(r"^\*\*View:\*\*\s*\[[^\]]*\]\(([^)\s]+)\)", re.M)
+
+
+def item(record):
+    """The hub update for one saved brief or blueprint: where to write it and the fields to merge.
+
+    {"hub": None} when the developer has no hub, so the caller does nothing. It reads the record only, never the hub."""
+    try:
+        hub_slug = json.loads(HUB_FILE.read_text(encoding="utf-8"))["slug"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"hub": None}
+    if not isinstance(hub_slug, str) or not SLUG_RE.fullmatch(hub_slug):
+        return {"hub": None}
+    text = Path(record).read_text(encoding="utf-8").lstrip("\ufeff")
+    spec, whole = brief.parse(text), blueprint.parse(text)
+    slug, link = str(whole["meta"].get("artifact", "")), VIEW_RE.search(text)
+    if not SLUG_RE.fullmatch(slug):
+        return {"hub": hub_slug, "skip": "the record names no artifact"}
+    if not link or not safe_link(link[1], "claude.ai"):
+        return {"hub": hub_slug, "skip": "the record has no link to its page"}
+    kind = "brief" if spec["title"] else "blueprint"
+    fields = record_fields(text, {"kind": kind})
+    if fields["status"] != "unknown":
+        fields["reason"] = {"__delete__": True}  # an earlier "unknown" must not stay beside a real status
+    heading = re.search(r"^# (.+)$", blueprint.FENCED_RE.sub("", text), re.M)  # the whole line, as the page is titled
+    title = " ".join((heading[1] if heading else "Untitled").split())
+    # The title goes only into a new item: a refresh takes it from the artifact list, which can word it differently.
+    return {"hub": hub_slug, "path": f"items/{slug}", "ifNew": {"title": title},
+            "data": {"kind": kind, "url": link[1], "updated": stamp(now()), "madeBy": "devrelay", **fields}}
+
+
 def page(out):
     """Write the hub page: the shell in assets/hub.html with assets/hub.js put in at its marker."""
     assets = Path(__file__).resolve().parents[1] / "assets"
@@ -540,12 +573,12 @@ def page(out):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=("changed", "refresh", "page"))
-    parser.add_argument("run", type=Path, help="the run folder, or for `page` the file to write")
+    parser.add_argument("command", choices=("changed", "refresh", "page", "item"))
+    parser.add_argument("run", type=Path, help="the run folder; for `page` the file to write; for `item` the record")
     parser.add_argument("--hub", help="the hub's own artifact slug, which is left out")
     args = parser.parse_args(argv)
-    if args.command == "page":
-        print(json.dumps(page(args.run)))
+    if args.command in ("page", "item"):
+        print(json.dumps({"page": page, "item": item}[args.command](args.run)))
         return 0
     if not args.hub:
         parser.error("--hub is required")

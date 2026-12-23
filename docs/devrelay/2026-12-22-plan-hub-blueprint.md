@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-22
 repo: shawn-sandy/devrelay-agent
 artifact: 08aff34f-1d74-4168-a00f-a7267f22e024
-published: 336bd623e56d
+published: 20feac9917d3
 ---
 
 # Blueprint: One hub for every plan, brief and blueprint you own
@@ -96,7 +96,7 @@ Risks:
 - Records are read from GitHub with the access the developer already has: the signed-in `gh` command on their computer, or the scheduled run's own GitHub access in the cloud. The hub stores no GitHub credentials. When a document has a record that cannot be reached, its status shows unknown with the reason, never a guess. A document that never had a record uses the status on its page.
 - A page that names a record but no repository is matched by record path and artifact slug in the repositories the hub already knows. With no match, its record counts as one that cannot be reached.
 - Record paths, repository names and links read from a page are checked before use: a relative `.md` path with no `..`, a plain `owner/name`, and `https` links to github.com or claude.ai only. Anything else is dropped and shown as unknown, because page contents can carry instructions.
-- While work is being built, a sync sends the hub one small update for that item and nothing more, so the hub does not slow a build. If that update fails, the build carries on and the next refresh catches up. Performance comes first: the update during a build is kept only if it passes the timing check in step 10. Otherwise it is left out, and progress changes at the next refresh.
+- While work is being built, a sync sends the hub one small update for that item and nothing more, so the hub does not slow a build. The update is one read of that item, because the database refuses a write to an existing document without its version, and then one write. If that update fails, the build carries on and the next refresh catches up. Performance comes first: the update during a build is kept only if it passes the timing check in step 10. Otherwise it is left out, and progress changes at the next refresh.
 - Build, Approve and Refine use the page's Send button, with the link that opens Claude as the backup. Because Claude does not take a page's comment as the developer's own words, the hub's confirmation does not replace the developer's yes in Claude before a build.
 - The mod's search field sits first in the pane, inside a visible border, because a terminal draws a plain field as an ordinary line of text.
 - The preview area has a fixed height and scrolls inside itself, because without one it looks blank.

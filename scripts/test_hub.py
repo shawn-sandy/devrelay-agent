@@ -633,6 +633,49 @@ class ResumeTests(HubTest):
         self.assertEqual(writes["settings/hub"][1]["notWork"], [])
 
 
+class ItemTests(HubTest):
+    """The one-item update a brief or blueprint sends after its own page is updated."""
+    SLUG = "11111111-2222-3333-4444-555555555555"
+    VIEW = "**View:** [published page](https://claude.ai/artifact/abc)\n\n"
+
+    def update(self, text, hub_file=True):
+        record = self.run_dir / "record.md"
+        record.write_text(text, encoding="utf-8")
+        address = self.run_dir / "hub.json"
+        if hub_file:
+            address.write_text(json.dumps({"slug": HUB, "url": "https://claude.ai/artifact/hub"}), encoding="utf-8")
+        with mock.patch.object(hub, "HUB_FILE", address):
+            return hub.item(record)
+
+    def test_a_brief_sends_its_status_and_progress(self):
+        got = self.update(brief_text(f"status: approved\nartifact: {self.SLUG}", "xx  ", self.VIEW))
+        self.assertEqual((got["hub"], got["path"]), (HUB, f"items/{self.SLUG}"))
+        data = got["data"]
+        self.assertEqual((data["kind"], data["status"], data["statusFrom"], data["criteriaDone"], data["criteriaTotal"]),
+                         ("brief", "approved", "record", 2, 4))
+        self.assertEqual((data["url"], data["updated"], data["madeBy"]),
+                         ("https://claude.ai/artifact/abc", "2026-12-22T12:00:00Z", "devrelay"))
+        self.assertNotIn("title", data)  # a refresh owns the title of an item that exists
+        self.assertEqual(got["ifNew"], {"title": "Implementation brief: Focus"})
+        self.assertEqual(data["reason"], {"__delete__": True})  # an older "unknown" must not linger
+
+    def test_a_blueprint_sends_steps_too(self):
+        text = BLUEPRINT_TEXT.replace("status: in-progress", f"status: in-progress\nartifact: {self.SLUG}")
+        data = self.update(text.replace("\n## Objective", "\n" + self.VIEW + "## Objective", 1))["data"]
+        self.assertEqual((data["kind"], data["status"]), ("blueprint", "in-progress"))
+        self.assertGreater(data["stepsTotal"], 0)
+
+    def test_nothing_is_sent_without_a_hub_an_artifact_or_a_safe_link(self):
+        good = brief_text(f"status: approved\nartifact: {self.SLUG}", extra=self.VIEW)
+        self.assertEqual(self.update(good, hub_file=False), {"hub": None})
+        for text in (brief_text("status: approved", extra=self.VIEW), brief_text(f"status: approved\nartifact: {self.SLUG}"),
+                     brief_text(f"status: approved\nartifact: {self.SLUG}", extra=self.VIEW.replace("claude.ai", "evil.example")),
+                     brief_text(f"status: approved\nartifact: ../x", extra=self.VIEW)):
+            got = self.update(text)
+            self.assertNotIn("data", got)
+            self.assertTrue(got["skip"])
+
+
 class BuildPageTests(unittest.TestCase):
     def test_page_joins_the_script_into_the_shell(self):
         with tempfile.TemporaryDirectory() as folder:

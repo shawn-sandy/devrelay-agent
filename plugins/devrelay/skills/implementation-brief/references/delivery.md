@@ -13,6 +13,17 @@ The view is a convenience for reviewing and approving; the markdown brief is the
 
 **Claude (Claude Code, the Claude app, Claude Desktop).** When the brief is first shown for approval, render the draft to a scratch folder outside the project and publish it as an artifact; keep the artifact's slug. After each revision and each status change, render again and republish to that same artifact (read its current version first); never create a second one. When saving the record, add `artifact: <slug>` to the front matter so a later status change, even in a new session, updates the same artifact, and put the line `**View:** [published page](<url>)` under the `# ` title so readers of the markdown can open the view. Use the URL the artifact tool returns; it cannot be built from the slug. Then render the saved record and republish once, so the page's markdown includes the line and its footer names the record's path in the repository. Without an artifact tool, hand over the HTML file as below.
 
+Once the record is saved with its `artifact:` key and link line, update the plan hub after every republish, as Updating the plan hub describes.
+
 **ChatGPT, Codex.** Hand over the HTML file with the markdown. Before approval, the draft markdown is in the conversation and the HTML is a downloadable file; after approval, put the HTML next to the saved markdown record. Regenerate it after each revision and status change.
 
 **Any other agent or a person.** Same as above: the HTML file next to the markdown file, regenerated from it. If files cannot be written, give the markdown and say the view can be made by opening `assets/brief.html` and pasting it.
+
+## Updating the plan hub
+
+A developer who uses the Plan Hub skill has one private page that lists their documents. After this document's own page is updated, and never before or in its place, update its item there:
+
+1. Run `python3 ../plan-hub/scripts/hub.py item <record.md>` from this skill's folder. If it prints `"hub": null` or a `skip`, there is nothing to do: stop here, with no message and no question.
+2. Otherwise read the document at `path` in the artifact whose slug is `hub`, only to get its version, then send one write that merges `data` into `path`, with that version if the document exists. If it does not exist yet, add the fields under `ifNew` to the same write.
+
+Send one update per sync. Never list artifacts, read another page or start a refresh from here. If any part fails, or the hub cannot be reached, carry on: nothing stops, and the hub's next refresh catches up. Without Python or a tool that writes to an artifact's database, skip this.
