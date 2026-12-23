@@ -3,9 +3,10 @@ status: in-progress
 branch: claude/setup-skills
 type: feature
 created: 2026-12-23
+updated: 2026-12-23
 repo: shawn-sandy/devrelay-agent
 artifact: 8bf6984c-43d2-4d4d-b49c-7d48b4e6c673
-published: ca42b2e40258
+published: cac1141bf4c3
 ---
 
 # Blueprint: A setup form for any skill you share
@@ -59,6 +60,7 @@ Risks:
 - The form page is the same for every setup and reads its questions from the database, because then no one writes HTML to make a setup.
 - Secrets are never collected. A setting can hold the name of an environment variable, such as `MAIL_API_KEY`, because pages and settings files are not safe places for keys.
 - Settings live outside the plugin's folder, because updating a plugin can replace that folder.
+- Shawn's three hands-on checks come after the merge (chosen by Shawn), because they are easier with the new version installed.
 
 ## Create-setup questions
 
@@ -186,14 +188,11 @@ A refresh on the person's computer copies both into the hub's own settings, beca
 
 ## Developer Handoff
 
-### Before merging
-
-- [ ] Run the sample plugin's setup in Claude Code on your computer, change two settings and save. Why you: it needs your computer, your Claude account and an installed plugin. Blocks: the merge. Confirm: the settings file has your two changes and the sample skill uses them.
-- [ ] Try the form on your phone. Why you: no phone can be reached from here. Blocks: the merge. Confirm: every field can be read, reached and saved.
-- [ ] Set up your own plan hub with the form, then refresh it from the `/devrelay-hub` pane. Why you: it is your private hub and your computer. Blocks: the merge. Confirm: the hub lists what you expect from the repositories and days you chose.
-
 ### After merge
 
+- [ ] Run the sample plugin's setup in Claude Code on your computer, change two settings and save. Why you: it needs your computer, your Claude account and an installed plugin. Confirm: the settings file has your two changes and the sample skill uses them.
+- [ ] Try the form on your phone. Why you: no phone can be reached from here. Confirm: every field can be read, reached and saved.
+- [ ] Set up your own plan hub with the form, then refresh it from the `/devrelay-hub` pane. Why you: it is your private hub and your computer. Confirm: the hub lists what you expect from the repositories and days you chose.
 - [ ] Publish the DevRelay release. Why you: only you may publish. Confirm: the new version shows on the releases page.
 
 ## Steps

@@ -104,7 +104,7 @@ A blueprint is the full spec. Use it before a large or multi-part build: a migra
 
 > Blueprint the move of our settings pages to the new design system. Split it into lanes Build Team can run in parallel, and wait for my approval.
 
-Expected: one round of questions, then a markdown blueprint. Every step carries a Why and a Verify, the acceptance criteria are checkable, and lanes own separate files. The blueprint passes its check before you see it. The first draft is shown, then [checked for gaps](#gap-check) before you are asked to approve it. The agent runs the helper from the installed skill's own folder, `python3 <skill folder>/scripts/blueprint.py check <blueprint.md>`, or walks the same rules by hand. In a copy of this repository the skill folder is `plugins/devrelay/skills/implementation-blueprint`. An HTML view shows status and a progress bar computed from the ticked boxes in the markdown. In Claude it arrives as an artifact where available; in ChatGPT and other agents, as `.md` and `.html` files. Once you approve it, the record is saved (see [Records](../README.md#records)), you are asked whether to [create an issue](#issues-for-approved-work), and nothing is built until you ask. When a published blueprint's pull request merges, the page is republished from the spec; in Claude Code a plugin hook reminds the session after `gh pr merge`, but a merge clicked on GitHub is not seen and is caught at the next closing step.
+Expected: one round of questions, then a markdown blueprint. Every step carries a Why and a Verify, the acceptance criteria are checkable, and lanes own separate files. The blueprint passes its check before you see it. The first draft is shown, then [checked for gaps](#gap-check) before you are asked to approve it. The agent runs the helper from the installed skill's own folder, `python3 <skill folder>/scripts/blueprint.py check <blueprint.md>`, or walks the same rules by hand. In a copy of this repository the skill folder is `plugins/devrelay/skills/implementation-blueprint`. An HTML view shows status and a progress bar computed from the ticked boxes in the markdown. In Claude it arrives as an artifact where available; in ChatGPT and other agents, as `.md` and `.html` files. Once you approve it, the record is saved (see [Records](../README.md#records)), you are asked whether to [create an issue](#issues-for-approved-work), and nothing is built until you ask. When the pull request for a published brief or blueprint merges, the page is republished from the markdown; in Claude Code a plugin hook reminds the session after `gh pr merge`, but a merge clicked on GitHub is not seen. For a blueprint, the next closing step catches it. A brief published before its `published:` value was recorded gets no reminder.
 
 **Long blueprints.** A draft with more than 10 steps and no lanes, or with more than 4 lanes besides the final `lead` lane, is offered as linked parts before you approve it. Each part is a complete blueprint that leaves the project working, with its own branch, pull request and issue. You see and approve them all at once, and a later part is checked against what the earlier one delivered before it is built. Say no and the blueprint stays whole. A lane with more than 6 steps is regrouped only when its steps are not related.
 
@@ -162,6 +162,33 @@ Use this for one small, one-off task: a component, a fix, a small feature. It ke
 > Use Build Task to add an empty state to the projects list. Follow the repo's conventions and show me the spec before building.
 
 Expected: at most one short round of questions, then a spec of a few lines (task, files, conventions, checks, follow-ups) for approval. After approval it builds in one pass, runs the checks, and saves a markdown record (see [Records](../README.md#records)). Nothing is committed without a separate request.
+
+## Plan Hub
+
+Plan Hub keeps one private page that lists the plans, briefs, blueprints, design docs and recaps you own in Claude. It needs a host with Claude's artifact tools, such as Claude Code or the Claude app with the artifacts connector. Without them the skill says so and builds nothing.
+
+![The Plan Hub page with sample data: five tabs, search, a project filter and the list of briefs](images/plan-hub.png)
+
+- **Set up:** run `/devrelay:plan-hub`, or say "set up my plan hub". It makes the page, collects your documents, and shows the ones it was unsure of. It then offers to pin the page and to refresh it on a schedule; both wait for a yes. Running it again finds the same hub and never makes a second one.
+- **Open:** run `/devrelay:plan-hub open`, or open the page from Claude. In the Claude desktop app the page shows an Install app button until you have installed it as a desktop app.
+- **Refresh:** run `/devrelay:plan-hub refresh`, or say "refresh my plan hub". In Claude Code you can also press Refresh in the `/devrelay-hub` pane, which uses no Claude turn. Refresh on the page starts a run if you agreed to the schedule at setup; otherwise it shows the text to send to Claude. While one refresh is running, the page and the pane do not start another. A run older than 30 minutes no longer counts as running.
+- **Find things:** each kind of document has a tab, newest first. Search by title or project, filter by project, or switch to the status board, which sorts plans, briefs and blueprints into Draft, Approved, In progress, Done and Unknown.
+
+![The Plan Hub status board with sample data](images/plan-hub-board.png)
+
+- **Fix a sorting mistake:** open the item, choose the right tab or project, or mark it as not a work document, and save. The hub keeps your choice through every refresh. The Needs review button gathers the items whose tab was a guess.
+- **Work from the hub:** Preview shows a document inside the hub, view-only, and Open opens it. Build, Approve and Refine send that request to Claude. Build asks you to confirm first and is never offered for a draft.
+- **Stay current while you build:** when Implementation Brief or Implementation Blueprint updates a document's own page, it also updates that document's item in the hub. With no hub it does nothing and asks nothing.
+- **In Claude Code:** type `/devrelay-hub` to show the hub in a pane beside the session. Its Build, Approve and Refine buttons fill the prompt box and send nothing until you do.
+
+![The top of the /devrelay-hub pane in Claude Code: search, the tabs, the item count and the Refresh button](images/plan-hub-pane.png)
+
+Limits:
+
+- A refresh adds only artifacts changed in the last 30 days, or the number of days in [your DevRelay setup](#create-setup-and-manage-setup). Items already in the hub stay.
+- A document's status is read from its page and from its saved record on GitHub, in the repositories you name at setup and any that your documents' pages name. Without a readable status it shows as Unknown.
+- Briefs stored as Claude Docs cannot be read, so they show as Unknown.
+- Only artifacts you own are listed. The hub stays private to you; the skill never changes who can see it.
 
 ## Create Setup and Manage Setup
 

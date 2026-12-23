@@ -209,11 +209,11 @@ class WriteTests(FileCase):
         self.assertEqual([c["key"] for c in setup.diff(VALID, opened, answers, self.one)["changes"]], ["folder"])
 
     def test_a_secret_put_in_a_file_by_hand_is_not_repeated(self):
-        for key, value in (("folder", "ghp_" + "a" * 36), ("key", "hunter2")):
+        for key, value in (("folder", "ghp_" + "a" * 36), ("key", "hunter2"), ("folder", {"deep": [{"ghp_" + "b" * 36: 1}]})):
             with self.subTest(key=key):
                 self.put(self.home, {key: value})
                 changes = self.save({"folder": "x", "key": "MAIL_KEY"})["changes"]
-                self.assertNotIn(value, json.dumps(changes))
+                self.assertNotIn(json.dumps(value), json.dumps(changes))
                 self.assertIn("not shown", json.dumps(changes))
 
     def test_answers_for_another_form_or_project_are_refused(self):

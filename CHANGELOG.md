@@ -12,6 +12,14 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 - **Manage Setup** opens the settings as a form on a private page, changes one by request, and shows the settings in force. The agent checks the answers, shows each change and writes the JSON, YAML or markdown file after a yes. Settings can be personal, per project or both. Without artifacts it asks in the conversation.
 - DevRelay has its own setup, for the Plan Hub: repositories to always read, and how many days to look back for new documents. A refresh in chat, in the `/devrelay-hub` pane and on a schedule uses both. Without a setup the hub works as before.
 - The validation workflow installs TypeScript, so the tests type check the setup form and the reader.
+- Briefs and blueprints record `created:` and `updated:` dates in their front matter, and their pages show both. The completion hook refreshes `updated:` when it changes a record's status.
+- The usage guide has a Plan Hub section, with screenshots of the hub page (sample data) and the `/devrelay-hub` pane.
+- CI runs the plugin's pane tests and a type check of the hub page.
+
+### Fixed
+
+- The build prompt for a brief or blueprint with a published page says to republish it after every tick and status change, so an agent that starts from the prompt alone keeps the page current.
+- The reminder after `gh pr merge` covers briefs. A brief now records `published:` after each publish, as blueprints do; briefs without that value are skipped.
 
 ### Limits
 

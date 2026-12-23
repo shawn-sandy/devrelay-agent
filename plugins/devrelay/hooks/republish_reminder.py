@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""After `gh pr merge` in a session, remind it to republish blueprint pages that are out of date.
+"""After `gh pr merge` in a session, remind it to republish brief and blueprint pages that are out of date.
 
-Reminds only: a hook cannot call the artifact tool. Offline: no network, git or gh. A spec is out of
-date when it names an `artifact:` and its `published:` fingerprint is missing or no longer matches.
+Reminds only: a hook cannot call the artifact tool. Offline: no network, git or gh. A record is out of
+date when it names an `artifact:` and its `published:` fingerprint no longer matches. A blueprint with no
+fingerprint counts too; a brief without one is skipped, because older briefs never recorded it.
 Silent (no output, exit 0) whenever nothing applies.
 """
 import json
@@ -11,8 +12,10 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/implementation-blueprint/scripts"))
-import blueprint  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/implementation-brief/scripts"))
+import brief  # noqa: E402
+
+blueprint = brief.blueprint
 
 # Spec text reaches the session as hook context, so only a plain slug and file name are passed on.
 SAFE = re.compile(r"[A-Za-z0-9._-]{1,100}")
@@ -47,9 +50,9 @@ def stale(project):
             if not text.startswith("---") or "artifact:" not in text:
                 continue
             spec = blueprint.parse(text)
-            if not spec["title"]:  # not a blueprint (a published brief, for example)
-                continue
             meta = spec["meta"]
+            if not spec["title"] and not (brief.parse(text)["title"] and meta.get("published")):
+                continue
             slug = meta.get("artifact", "")
             if not (SAFE.fullmatch(slug) and SAFE.fullmatch(path.name)):
                 continue
@@ -70,9 +73,10 @@ def main():
     if not found:
         return 0
     lines = [f"- {path.name} (artifact {slug})" for path, slug in found]
-    message = ("A pull request was merged. These blueprint specs changed since their published page was built:\n"
-               + "\n".join(lines) + "\nRepublish each one as the implementation-blueprint skill's "
-               "references/sync.md says under 'When the work is finished': check, render, update the artifact, "
+    message = ("A pull request was merged. These briefs and blueprints changed since their published page was built:\n"
+               + "\n".join(lines) + "\nRepublish each one: a blueprint as the implementation-blueprint skill's "
+               "references/sync.md says under 'When the work is finished', a brief as the implementation-brief "
+               "skill's references/delivery.md says. Check, render, update the artifact, "
                "then record the new published: fingerprint. Do not set a status to done while a box is open.")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}}))
     return 0

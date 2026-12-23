@@ -438,7 +438,9 @@ class SyncTests(unittest.TestCase):
                 self.assertEqual([i for i in blueprint.check(keyed) if i[0] == "error"], [])
 
     def test_view_does_not_show_the_key(self):
-        self.assertNotIn("meta.artifact", SHELL)
+        # Its one use only asks whether there is a page; the build prompt test checks the slug stays out of the text.
+        self.assertEqual(SHELL.count("meta.artifact"), 1)
+        self.assertIn("pagePrompt(spec.meta.artifact,", SHELL)
 
     def test_builders_follow_the_sync_rules(self):
         skills = ROOT / "plugins/devrelay/skills"
@@ -542,9 +544,19 @@ class RepublishTests(unittest.TestCase):
         self.spec("stale-blueprint.md", VALID.replace("---\n\n#", "artifact: slug-stale\n---\n\n#", 1), published=False)
         self.assertEqual(self.hook("git status && gh pr view 12"), "")
 
-    def test_hook_skips_published_briefs(self):
-        brief = "---\nstatus: approved\nartifact: slug-brief\n---\n\n# Implementation brief: Dialog restores focus\n\n## Goal\n\nX.\n"
-        (self.project / "docs/devrelay/2026-12-20-dialog-brief.md").write_text(brief, encoding="utf-8")
+    BRIEF = ("---\nstatus: approved\nartifact: slug-brief\n---\n\n# Implementation brief: Dialog restores focus\n\n"
+             "**Goal:** X.\n\n**Acceptance criteria:**\n- [ ] Focus returns\n")
+
+    def test_hook_names_a_published_brief_that_changed(self):
+        path = self.spec("2026-12-20-dialog-brief.md", self.BRIEF)
+        self.assertEqual(self.hook("gh pr merge 3"), "")
+        path.write_text(path.read_text(encoding="utf-8").replace("- [ ]", "- [x]"), encoding="utf-8")
+        context = json.loads(self.hook("gh pr merge 3"))["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("slug-brief", context)
+        self.assertIn("delivery.md", context)
+
+    def test_hook_skips_briefs_from_before_fingerprints_were_recorded(self):
+        self.spec("2026-12-20-dialog-brief.md", self.BRIEF, published=False)
         self.assertEqual(self.hook("gh pr merge 3"), "")
 
     def test_hook_reads_the_configured_plans_folder(self):
@@ -662,6 +674,14 @@ class BuildPromptTests(unittest.TestCase):
         })
         self.assertIn("\nRepository: octo/app.\n", out["repo"])
         self.assertNotIn("Repository:", out["no-repo"])
+
+    def test_prompt_asks_for_the_page_only_when_there_is_one(self):
+        paged = VALID.replace("---\n\n#", "artifact: slug-1\n---\n\n#", 1)
+        path = "docs/devrelay/plan.md"
+        out = self.prompts({"page": [paged, path], "none": [VALID, path]})
+        self.assertIn("references/sync.md", out["page"])
+        self.assertNotIn("slug-1", out["page"])
+        self.assertNotIn("sync.md", out["none"])
 
     def test_prompt_follows_the_spec(self):
         no_lanes = re.sub(r"^### Lane:.*\n", "", VALID, flags=re.M)

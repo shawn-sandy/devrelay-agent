@@ -29,3 +29,5 @@ jobs:
       - run: npm install --global @anthropic-ai/claude-code@2.1.353
       - run: claude plugin validate --strict .
       - run: claude plugin validate --strict plugins/devrelay
+      - run: claude plugin test plugins/devrelay
+      - run: npx --yes --package typescript@7.1.2 tsc --noEmit --allowJs --checkJs --strict --target es2022 --lib es2022,dom plugins/devrelay/skills/plan-hub/assets/hub.js

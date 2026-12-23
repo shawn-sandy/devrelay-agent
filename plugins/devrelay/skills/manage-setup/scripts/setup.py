@@ -531,8 +531,8 @@ def form(setup, scope, project=None):
 
 def showable(field, value):
     """An old value as it may be repeated. One that could be a key someone put in the file by hand is not."""
-    texts = value if isinstance(value, list) else [value]
-    hidden = any(isinstance(t, str) and SECRET_VALUE_RE.search(t) for t in texts) or (field["type"] == "env-name" and value_problem(field, value))
+    # As JSON, so a key inside a nested value is found too.
+    hidden = SECRET_VALUE_RE.search(json.dumps(value, ensure_ascii=False)) or (field["type"] == "env-name" and value_problem(field, value))
     return "(not shown: it may be a secret)" if hidden and not is_empty(value) else value
 
 

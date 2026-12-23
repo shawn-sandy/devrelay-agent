@@ -346,6 +346,11 @@ const BlueprintCore = (() => {
     'Tick a task under Developer handoff only when I confirm it, and do not set `status: done` while one is open.'];
   }
 
+  /** What the build prompt says about the record's published page. The view never shows the slug, so neither does this.
+   * @param {string|undefined} slug @param {string} rules the skill and file that say how @returns {string[]} */
+  const pagePrompt = (slug, rules) => (slug
+    ? [`Keep its published page (\`artifact:\` in the front matter) in step: after every tick and status change, republish it as ${rules} says.`] : []);
+
   /** @param {string[]} lines @returns {Preview[]} */
   function parsePreviews(lines) {
     /** @type {Preview[]} */ const previews = [];
@@ -662,6 +667,7 @@ const BlueprintCore = (() => {
       lines.push('Build the steps in their written order, one at a time.');
     }
     lines.push('Set `status: in-progress` when you start. Tick a step (`3. [x]`) or criterion (`- [x]`) only after its Verify passes; leave anything only I can confirm unticked.');
+    lines.push(...pagePrompt(spec.meta.artifact, "the implementation-blueprint skill's references/sync.md"));
     lines.push(...handoffPrompt(spec.handoff));
     const questions = openQuestions(spec.sections['open questions'] || '');
     if (questions.length) lines.push('Settle these open questions with me first:\n' + questions.map((q) => '- ' + q).join('\n'));
@@ -689,7 +695,7 @@ const BlueprintCore = (() => {
     return name && name.toLowerCase() !== 'none' ? name : null;
   }
 
-  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, handoffProgress, handoffGroups, handoffPrompt };
+  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, handoffProgress, handoffGroups, handoffPrompt, pagePrompt };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BlueprintCore;
@@ -847,6 +853,7 @@ const BriefCore = (() => {
     lines.push('Read it all first; it is the working contract.');
     if (statusOf(brief) === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Implement within scope and test against the acceptance criteria. Set `status: in-progress` when you start, and tick a criterion (`- [x]`) in the markdown only after it passes.');
+    lines.push(...BlueprintCore.pagePrompt(brief.meta.artifact, "the implementation-brief skill's references/delivery.md"));
     lines.push(...BlueprintCore.handoffPrompt(brief.handoff));
     lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
     return lines.join('\n');
@@ -934,6 +941,7 @@ if (typeof document !== 'undefined') (() => {
     const repo = brief.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
     if (repo) chips.push(`<li class="chip">Repo: ${esc(repo)}</li>`);
     if (brief.meta.created) chips.push(`<li class="chip">Created: ${esc(brief.meta.created)}</li>`);
+    if (brief.meta.updated) chips.push(`<li class="chip">Updated: ${esc(brief.meta.updated)}</li>`);
     const issue = BlueprintCore.issueLink(brief.meta.issue);
     if (issue) chips.push(`<li class="chip"><a href="${esc(issue.url)}" rel="noopener noreferrer">${esc(issue.label)}</a></li>`);
     const priority = BlueprintCore.priorityName(brief.meta.priority);
