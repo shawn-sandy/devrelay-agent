@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-22
 repo: shawn-sandy/devrelay-agent
 artifact: 08aff34f-1d74-4168-a00f-a7267f22e024
-published: b307b9ea69ef
+published: 42dd33d53484
 ---
 
 # Blueprint: One hub for every plan, brief and blueprint you own
@@ -82,7 +82,7 @@ Risks:
 - **Lost corrections.** Refresh and the developer both write to the hub. They write to separate documents, so refresh cannot overwrite a correction.
 - **A half-finished refresh.** An item is removed only after the whole list was read.
 - **Overlapping work.** Open pull requests [29](https://github.com/shawn-sandy/devrelay-agent/pull/29), [36](https://github.com/shawn-sandy/devrelay-agent/pull/36) and [37](https://github.com/shawn-sandy/devrelay-agent/pull/37) change the brief and blueprint skills, and 36 and 37 both claim version 0.6.1. Settle those before step 10 and update the branch from main.
-- **False matches.** Titles such as "Morning brief" and "competitive brief" are not implementation briefs. Titles alone never decide a brief that DevRelay did not make. A page titled exactly "Morning brief" is a daily digest and is left out of the hub altogether. Items whose tab was a guess are gathered by a "Needs review" filter on the page, shown with a count only when there are some. A refresh on a schedule never asks about them; one the developer runs may also ask once in chat.
+- **False matches.** Titles such as "Morning brief" and "competitive brief" are not implementation briefs. Titles alone never decide a brief that DevRelay did not make. A page titled exactly "Morning brief" is a daily digest and is left out of the hub altogether. Items whose tab was a guess are gathered by a "Needs review" filter on the page, shown with a count only when there are some. A refresh on a schedule never asks about them; one the developer runs may also ask once in chat. On 2026-12-22 the developer chose to sort unsure items on the page in their own time, so step 15 no longer waits for every one. The first collection accounted for all 251 artifacts from the last 30 days (107 items and 144 not work), and five corrections made on the page (two hidden, two plans, one brief) read back from the hub.
 
 ## Decisions
 
@@ -158,7 +158,7 @@ Risks:
 
 ### Lane: lead (after: test-first, collector, page, mod)
 
-15. Join the parts on one branch and run the first real setup on the developer's account, then review the unsure items with them. Why: moves "On first run, every plan, brief, blueprint, design doc and recap you own appears once on the right tab". Verify: compare the hub with a separate full read of the artifact list; every owned work document appears once, none is missing without a reason, and no artifact other than the hub changed version during the run.
+15. [x] Join the parts on one branch and run the first real setup on the developer's account, then show the developer the unsure items and confirm that sorting them on the page saves. The developer sorts the rest in their own time with the "Needs review" filter; the step does not wait for all of them. Why: moves "On first run, every plan, brief, blueprint, design doc and recap you own appears once on the right tab". Verify: the first collection accounts for every owned artifact in its range, as an item or as not work, with none missing without a reason. The developer sorts a few unsure items on the page, the count on the filter drops, and the corrections read back from the hub match what they chose. That no artifact other than the hub changed version is checked in Verification.
 16. Update the seven-skill checks, the CI workflow, README, usage guide, changelog, and version 0.7.0, and add screenshots of the hub and the mod. Why: moves "The repository's own checks pass"; the marketplace check rejects a skill it does not know. Verify: `python3 scripts/validate_marketplace.py`, `python3 -m unittest discover -s scripts -p "test_*.py"`, `claude plugin validate --strict .`, `claude plugin validate --strict plugins/devrelay` and `claude plugin test plugins/devrelay` all exit 0.
 17. Walk the Verification section below, tick only what was seen to pass, then list the test documents, records and tasks made along the way and ask before deleting any, and open a pull request that lists anything untested. Why: delivers the brief's branch and pull request. Verify: every ticked criterion has its evidence in the pull request, the developer has seen the list of test items and nothing was deleted without their yes, and the pull request is left unmerged for the developer.
 
