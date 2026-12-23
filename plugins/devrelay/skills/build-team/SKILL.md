@@ -26,6 +26,7 @@ A multi-part build is cheapest and most consistent when every part shares one wr
 - Every part the source defines exists in the repository as code that follows the recorded conventions, and nothing the source does not ask for was added.
 - Every quality requirement in the spec is met.
 - Every check named in the spec passes against its stated pass condition.
+- When the source is a blueprint, every built step is either ticked with its checks passed, or unticked with the check the developer still has to confirm named ("Prove a step before ticking it" in the blueprint skill's `sync.md`).
 - The developer approved the strategy, the open decisions, and the spec, with no open questions left, before any code was written.
 - No personal or sensitive details the spec rules out reach the output.
 - Nothing was committed, pushed, merged, or deployed without the developer's separate say-so.
@@ -78,4 +79,4 @@ Tell workers the real time and token budget, and whether to finish quickly or us
 
 ## Report
 
-Summarize what was built, the source and strategy, the conventions followed and their sources, check results, follow-ups, anything still failing or unverified, and the developer's next decision (for example, whether to commit or open a pull request).
+Summarize what was built, the source and strategy, the conventions followed and their sources, check results, follow-ups, anything still failing or unverified, the checks waiting for the developer to confirm, and the developer's next decision (for example, whether to commit or open a pull request).
