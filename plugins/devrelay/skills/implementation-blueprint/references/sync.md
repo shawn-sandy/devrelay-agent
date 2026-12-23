@@ -70,7 +70,7 @@ The DevRelay plugin for Claude Code ships a hook for briefs and blueprints in th
 
 **Which record is being built.** A record is linked to a branch when its front matter has `branch: <that branch>`, or when the branch edited it and it is `in-progress` or `done`. Writing a record does not link it, and a record that names another existing branch stays with that branch.
 
-- **A prompt that names a record** (its file name or path, or an artifact link saved in the record) is remembered for the session. The first code commit then writes `branch:` and `status: in-progress`. If the branch already builds a record, or several were named, ask the developer. If a request says "build" or "implement" but names no record while some are active, the session is told once to ask which one before building; the first code commit asks again if none is linked.
+- **A prompt that names a record** (its file name or path, or an artifact link saved in the record) is remembered for the session. The first code commit then writes `branch:` and `status: in-progress`. If the branch already builds a record, or several were named, ask the developer. If a request says "build" or "implement" but names no record while some are active, the session is told to ask which one before building; the first code commit asks again if none is linked.
 - **On the default branch** the link lasts for the session only, and no `branch:` is written.
 - **To park or switch**, remove `branch:` and set `status: approved`, then link the other record.
 
