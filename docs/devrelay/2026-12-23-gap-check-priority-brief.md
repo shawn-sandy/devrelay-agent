@@ -1,6 +1,6 @@
 ---
-status: in-progress
-branch: feat/gap-check-issue-priority
+status: done
+branch: claude/gap-check-priority-brief-e0a4a7
 artifact: 979e0e69-1a09-4d07-be56-d5c66df2f667
 created: 2026-12-23
 repo: shawn-sandy/devrelay-agent
@@ -31,12 +31,12 @@ repo: shawn-sandy/devrelay-agent
 - Non-goals: changing priority after the issue exists, priority on existing issues, project boards, and Build Task or Build Team.
 
 **Acceptance criteria:**
-- [ ] A first draft of a brief, and of a blueprint, each gets a gap check before the approval question; a revision does not trigger another.
-- [ ] Gaps arrive one question at a time with a recommended answer. Stopping early still leads to approval, with the assumed answers listed.
-- [ ] A draft with no gaps, and a run with no one to ask, both finish without a question.
-- [ ] The issue question suggests one priority with a reason. The chosen one appears on the issue, in the record and in the view; "none" sets nothing.
-- [ ] With no Priority field or label, the issue is still created, nothing new is added to the repository, and the developer is told.
-- [ ] Records without `priority:` check and render as before; new regression tests, the full suite and `validate_marketplace.py` pass, and one live run of each skill confirms the interview.
+- [x] A first draft of a brief, and of a blueprint, each gets a gap check before the approval question; a revision does not trigger another.
+- [x] Gaps arrive one question at a time with a recommended answer. Stopping early still leads to approval, with the assumed answers listed.
+- [x] A draft with no gaps, and a run with no one to ask, both finish without a question.
+- [x] The issue question suggests one priority with a reason. The chosen one appears on the issue, in the record and in the view; "none" sets nothing.
+- [x] With no Priority field or label, the issue is still created, nothing new is added to the repository, and the developer is told.
+- [x] Records without `priority:` check and render as before; new regression tests, the full suite and `validate_marketplace.py` pass, and one live run of each skill confirms the interview.
 
 **Delivery:** One PR with both skill updates, the shared issue rules, the views, tests, usage guide, changelog and version bump. A live issue test needs your go-ahead first.
 
