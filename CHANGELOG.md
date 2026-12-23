@@ -4,6 +4,12 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.12.1] — 2026-12-23
+
+### Changed
+
+- The build prompt in the brief and blueprint views names the repository, and this project's records name `shawn-sandy/devrelay-agent`.
+
 ## [0.12.0] — 2026-12-23
 
 ### Added
