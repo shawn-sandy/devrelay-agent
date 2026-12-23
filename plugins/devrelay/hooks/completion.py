@@ -47,7 +47,7 @@ SKIPPABLE = re.compile(r"[;\n]|\|\|")
 SUBSTITUTION = re.compile(r"\$\([^()]*\)")
 QUOTED = re.compile(r"""("[^"]*"|'[^']*')""")
 # A shell comment, matched after quoted text so a `#` inside quotes stays.
-COMMENT = re.compile(r"""("(?:\\.|[^"\\])*"|'[^']*')|(?<!\S)#[^\n]*""")
+COMMENT = re.compile(r"""(\\.|"(?:\\.|[^"\\])*"|'[^']*')|(?<!\S)#[^\n]*""")
 # Where later steps may be skipped or stay inside: subshells, blocks, loops and functions.
 BRANCHING = re.compile(r"(?:^|[;&|\n])[ \t]*(?:[({]|(?:if|for|while|until|case)\b|[\w-]+[ \t]*\(\))")
 GOES_BACK = re.compile(r"\bpopd\b|\bcd[ \t]+-(?![\w/])")
