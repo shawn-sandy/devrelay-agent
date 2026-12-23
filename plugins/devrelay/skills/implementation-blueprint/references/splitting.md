@@ -44,7 +44,7 @@ Write every part in full now, so the developer sees and approves the whole plan 
 3. A criterion goes to the part whose steps prove it. One that needs several parts goes to the last of them, and so do checks on the whole result.
 4. Copy the context and decisions a part needs. Add a criterion, a verification or a `lead` step where a part could not stand alone without it.
 5. Remove from a lane's `after:` any lane that is now in an earlier part. The whole part waits for that one.
-6. Put `part: 1 of 2` in each front matter, and this section after the objective of each:
+6. Put `part: N of M` in each front matter, with that part's own number and the real total: `part: 1 of 2` in the first, `part: 2 of 2` in the second. After each objective, add this section, with "this part" on the part you are writing and links on the others. This is the one in part 1:
 
 ```markdown
 ## Parts

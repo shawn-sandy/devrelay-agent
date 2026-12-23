@@ -55,7 +55,8 @@ class RuleTests(unittest.TestCase):
     def test_nothing_is_lost_and_all_parts_are_written_now(self):
         write = section("Write the parts")
         for rule in ("Write every part in full now", "exactly one part, word for word", "nothing lost, repeated or reworded",
-                     "approval of all the parts in one question"):
+                     "approval of all the parts in one question",
+                     "that part's own number and the real total", "`part: 2 of 2` in the second"):
             self.assertIn(rule, write)
 
     def test_a_later_part_is_checked_before_it_is_built(self):
