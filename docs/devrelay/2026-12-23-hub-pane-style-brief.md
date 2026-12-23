@@ -5,7 +5,7 @@ updated: 2026-12-23
 repo: shawn-sandy/devrelay-agent
 branch: feat/hub-pane-style
 artifact: f53428ee-be8b-4bb2-a144-8c2944bd5d8b
-published: cf13a75cb053
+published: a1429bde62e6
 ---
 
 # Implementation brief: Cleaner DevRelay hub pane
@@ -34,7 +34,7 @@ published: cf13a75cb053
 
 **Developer handoff:**
 
-Before merging:
+After merge:
 
 - [ ] Open `/devrelay-hub` in a real terminal, in a light and a dark theme, and confirm it looks clean.
 
