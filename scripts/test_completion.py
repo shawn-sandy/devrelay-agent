@@ -416,6 +416,51 @@ class LinkTests(FlowCase):
         self.assertEqual(self.read(), START)
         self.assertWarns(self.before(), "a-brief.md")
 
+    def test_naming_a_parked_record_again_links_it_again(self):
+        self.start(a=START)
+        self.prompt("a-brief.md")
+        self.code()
+        self.commit()
+        self.prompt("park a-brief.md")
+        self.write("a-brief.md", START)
+        self.commit()
+        self.code()
+        self.assertEqual(self.read(), START, "the prompt that parks it must not link it")
+        self.prompt("back to a-brief.md")
+        self.assertIn("linked it to this work", self.code())
+        self.assertIn("branch: feature", self.read())
+
+    def test_two_repositories_with_the_same_names_do_not_mix(self):
+        self.start(a=START)
+        self.prompt("a-brief.md")
+        self.code()
+        first, records = self.project, self.records
+        self.project = self.dir / "other"
+        self.records = self.project / "docs/devrelay"
+        self.records.mkdir(parents=True)
+        self.start(a=START)
+        self.assertIn("linked it to this work", self.code())
+        self.project, self.records = first, records
+        self.commit()
+        self.assertIn("a-brief.md: in-progress", self.code())
+
+    def test_the_newest_name_is_kept_when_many_were_given(self):
+        self.start(a=START)
+        self.prompt(" ".join(f"n{i}.md" for i in range(50)))
+        self.prompt("a-brief.md")
+        self.assertIn("linked it to this work", self.code())
+
+    def test_the_first_command_can_commit_code_and_then_a_record(self):
+        self.start(a=START)
+        self.prompt("a-brief.md")
+        (self.project / "code.txt").write_text("x", encoding="utf-8")
+        self.commit()
+        self.write("notes.md", "x")
+        self.commit()
+        out = self.after("git commit -m a && git commit -m b")
+        self.assertIn("linked it to this work", out)
+        self.assertIn("(code.txt)", out)
+
     def test_the_session_file_holds_names_only(self):
         self.start(a=START)
         self.prompt("my secret is hunter2, build a-brief.md")
@@ -529,6 +574,22 @@ class GateTests(FlowCase):
                 self.build(BRIEF_DONE.replace("in-progress", status, 1))
                 self.assertEqual(self.both(), (({},) * 2, ({},) * 6))
 
+    def test_gh_api_calls_count(self):
+        self.build(BRIEF)
+        self.git("remote", "add", "origin", "https://github.com/me/app.git")
+        for command in ("gh api -X PUT repos/me/app/pulls/3/merge -f merge_method=squash", "gh api repos/me/app/pulls/3/merge --method PUT",
+                        'gh api --method=PUT "/repos/me/app/pulls/3/ccr/auto_merge"'):
+            with self.subTest(command=command):
+                self.assertAsks(self.before(command), "a-brief.md")
+        create = "gh api repos/me/app/pulls -f title='a; b' \\\n  -f head=feature -f base=main"
+        self.assertWarns(self.before(create), "a-brief.md")
+        self.assertIn("devrelay-completion", self.after(create))
+        for command in ("gh api repos/me/app/pulls", "gh api repos/me/app/pulls/3/merge", "gh api repos/me/app/pulls/3/comments -f body=x",
+                        "gh api -X DELETE repos/me/app/pulls/3/ccr/auto_merge", "gh api -X PUT repos/you/other/pulls/3/merge",
+                        "gh api 'repos/me/app/pulls?state=open' -X GET"):
+            with self.subTest(command=command):
+                self.assertEqual(self.before(command), {})
+
     def test_other_commands_are_silent(self):
         self.build(BRIEF)
         for command in ("gh pr view 1", "gh pr merge 1 --disable-auto", "echo gh pr merge", 'git commit -m "x\ngh pr merge"',
@@ -544,6 +605,15 @@ class GateTests(FlowCase):
         self.commit()
         self.assertEqual(self.after(), "")
         self.assertEqual(self.both(), (({},) * 2, ({},) * 6))
+
+    def test_a_record_only_branch_that_names_itself_asks_only_about_missing_criteria(self):
+        self.branch()
+        self.write("a-brief.md", BRIEF.replace("status:", "branch: feature\nstatus:", 1))
+        self.commit()
+        self.assertEqual(self.both(), (({},) * 2, ({},) * 6))
+        self.write("a-brief.md", NO_CRITERIA.replace("status:", "branch: feature\nstatus:", 1))
+        self.commit()
+        self.assertAsks(self.before(), "no acceptance criteria")
 
     def test_a_side_brief_never_pauses(self):
         self.build(BRIEF_DONE)

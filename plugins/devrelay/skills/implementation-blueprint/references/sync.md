@@ -49,14 +49,14 @@ The DevRelay plugin for Claude Code ships a hook for briefs and blueprints in th
 **What it does.**
 
 - **After a commit of code**, it lists the linked record's open boxes and the files committed. Tick a box only with evidence that its check passed. It is silent for commits that change only records, unless a linked record has no acceptance criteria.
-- **Before a pull request opens**, it warns the user what is still open. **Before a merge**, it pauses and asks the user. A record with no criteria, or marked `done` with open boxes, counts as unfinished. Unlinked and unstarted records only get a warning, and a branch that changes nothing but records is silent. Both work for `gh` and for GitHub connector tools.
+- **Before a pull request opens**, it warns the user what is still open. **Before a merge**, it pauses and asks the user. A record with no criteria, or marked `done` with open boxes, counts as unfinished. Unlinked and unstarted records only get a warning, and a branch that changes nothing but records is silent. Both work for `gh pr`, `gh api` and GitHub connector tools.
 - **After an edit** that ticks the last box (criteria for a brief; steps and criteria for a blueprint) in an `approved` or `in-progress` record, it sets `status: done`. A `draft` is left alone, and so is a finished record someone sets back to `in-progress`.
 - **After `git push` or a new pull request**, it names the open boxes of records changed on the branch, and says when a finished record is not `done` or not committed. It also writes the text of a pull request note, starting with `<!-- devrelay-completion -->`. Post it as one comment, and update that comment when the text changes. A push that changes nothing in the records is silent.
 
 **Limits.**
 
 - It uses local files and local git only. It checks the branch that is checked out and names it in the message, so merging a different pull request can check the wrong record.
-- It does not see merges clicked on GitHub, `git merge`, `gh api`, or commands inside a script or `bash -c "..."`.
+- It does not see merges clicked on GitHub, `git merge`, or commands inside a script or `bash -c "..."`.
 - An unattended run cannot answer the merge question, so that merge is refused.
 - Renaming a branch leaves the old name in `branch:`; the record still counts as linked only if the branch edited it.
 - An artifact link that is not saved in a record cannot be matched; the hook asks the session to open it and match the title.

@@ -32,8 +32,11 @@ WORD = r"""(?:"[^"\n]+"|'[^'\n]+'|[^\s;&|]+)"""
 GIT = START + r"git\s+((?:-[Cc]\s+" + WORD + r"\s+|--[\w-]+(?:=" + WORD + r")?\s+)*)"
 PUSH = re.compile(GIT + r"push(?![\w-])")
 COMMIT = re.compile(GIT + r"commit(?![\w-])")
-CREATE = re.compile(START + r"gh\s+pr\s+create(?![\w-])")
-MERGE = re.compile(START + r"gh\s+pr\s+merge(?![\w-])(?![^;&|\n]*\s--(?:disable-auto|help)\b)")
+# Cloud sessions open and merge pull requests through `gh api`: a new one sends fields to .../pulls, a merge calls .../pulls/3/merge.
+API = r"gh\s+api(?=\s[^;&|\n]*repos/([\w.-]+/[\w.-]+)/pulls"
+CREATE = re.compile(START + r"(?:gh\s+pr\s+create(?![\w-])|" + API + r"(?![\w/?-]))(?=[^;&|\n]*\s(?:-[fF]|--(?:raw-)?field|--input)[\s=]))")
+MERGE = re.compile(START + r"(?:gh\s+pr\s+merge(?![\w-])(?![^;&|\n]*\s--(?:disable-auto|help)\b)|"
+                   + API + r"/\d+/(?:merge|ccr/auto_merge)(?![\w/-]))(?=[^;&|\n]*\s(?:-X|--method)[\s=]*[\"']?PUT\b))", re.I)
 FOLDER = re.compile(r"(?:^|\s)-C\s+(" + WORD + ")")
 CD = re.compile(r"^\s*cd\s+(" + WORD + r")\s*(?:&&|;|\n)")
 OTHER_REPO = re.compile(r"\s(?:-R|--repo)[ =](?:https?://)?(?:[\w-]+(?:\.[\w-]+)+/)?([\w.-]+/[\w.-]+)")
@@ -213,9 +216,14 @@ class Session:
             self.data = json.loads(self.path.read_text(encoding="utf-8")) if self.path else {}
         except (OSError, ValueError):
             pass
-        kinds = {"files": list, "pages": list, "asked": list, "linked": dict, "heads": dict, "root": str}
+        kinds = {"files": list, "pages": list, "repos": dict, "root": str, "started": int}
         data = self.data if isinstance(self.data, dict) else {}
         self.data = {key: data[key] if isinstance(data.get(key), kind) else kind() for key, kind in kinds.items()}
+        self.repo("")  # until a repository is chosen
+
+    def repo(self, name):
+        """Use this repository's links, commits and questions, so equal file and branch names elsewhere do not mix."""
+        self.here = self.data["repos"].setdefault(name, {"linked": {}, "heads": {}, "asked": []})
 
     def save(self):
         if not self.path:
@@ -235,17 +243,28 @@ class Session:
     def once(self, *key):
         """True the first time only, so a question is not repeated on every commit."""
         key = "\n".join(key)
-        if key in self.data["asked"]:
+        if key in self.here["asked"]:
             return False
-        self.data["asked"].append(key)
+        self.here["asked"].append(key)
         return True
 
 
 def on_prompt(prompt, session):
-    before = len(session.data["files"]) + len(session.data["pages"])
-    for key, pattern in (("files", NAMED_FILE), ("pages", NAMED_PAGE)):
-        session.data[key] = list(dict.fromkeys(session.data[key] + pattern.findall(prompt)))[-50:]
-    if len(session.data["files"]) + len(session.data["pages"]) != before:
+    data = session.data
+    before = json.dumps(data)
+    data["started"] = data["started"] or int(time.time())
+    said = {"files": NAMED_FILE.findall(prompt), "pages": NAMED_PAGE.findall(prompt)}
+    for key, names in said.items():
+        data[key] = [name for name in data[key] if name not in names] + list(dict.fromkeys(names))
+        data[key] = data[key][-50:]
+    # A record that was parked since it was linked can be linked again, because the user names it again.
+    for repo in data["repos"].values():
+        for name, entry in list(repo["linked"].items()):
+            if Path(name).stem in said["files"] or set(entry["pages"]) & set(said["pages"]):
+                found = load(Path(entry["path"]))
+                if found and found["status"] == "approved" and not found["branch"]:
+                    del repo["linked"][name]
+    if json.dumps(data) != before:
         session.save()
 
 
@@ -254,6 +273,7 @@ class Work:
 
     def __init__(self, root, project, session):
         self.root, self.session = root, session
+        session.repo(str((root / git(root, "rev-parse", "--git-common-dir").strip()).resolve()))  # shared by its worktrees
         self.where = folders(root, *([project] if project.resolve().is_relative_to(root) else []))
         self.branch = git(root, "symbolic-ref", "-q", "--short", "HEAD").strip()
         head = git(root, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD").strip()
@@ -275,7 +295,7 @@ class Work:
 
     def is_linked(self, found):
         if self.shared:
-            if found["status"] != "approved" and self.session.data["linked"].get(found["name"]) == (self.branch or "HEAD"):
+            if found["status"] != "approved" and self.session.here["linked"].get(found["name"], {}).get("branch") == (self.branch or "HEAD"):
                 return True
         elif found["branch"] == self.branch:
             return True
@@ -300,8 +320,8 @@ def link(work):
     """Link the one record this session named, or say what the session should ask. Returns message lines."""
     session, here = work.session, work.branch or "HEAD"
     free = [r for r in work.records if r["status"] in ACTIVE and r not in work.linked and not work.elsewhere(r)
-            and session.data["linked"].get(r["name"], here) == here]
-    named = [r for r in free if session.named(r) and r["name"] not in session.data["linked"]]
+            and session.here["linked"].get(r["name"], {}).get("branch", here) == here]
+    named = [r for r in free if session.named(r) and r["name"] not in session.here["linked"]]
     names = ", ".join(r["name"] for r in named)
     if named and work.linked:
         if session.once(here, "second", names):
@@ -314,7 +334,7 @@ def link(work):
         found = named[0]
         if not set_front(found, "in-progress", "" if work.shared else work.branch):
             return [f"{found['name']} has no front matter with a `status:` to link. Add it. " + HOW] if session.once(here, "front", names) else []
-        session.data["linked"][found["name"]] = here
+        session.here["linked"][found["name"]] = {"branch": here, "path": str(found["path"]), "pages": sorted(found["pages"])}
         work.linked.append(load(found["path"]))
         return [f"The user named {found['name']}, so the DevRelay hook linked it to this work"
                 + (" for this session" if work.shared else f" with `branch: {plain(work.branch)}`")
@@ -338,15 +358,25 @@ HOW = ("To link a record, set `status: in-progress` and `branch: <this branch>` 
        "`branch:` and set `status: approved`.")
 
 
+def before_session(root, started):
+    """HEAD before the run of commits this session just made, so a code commit followed by a record commit is not missed."""
+    for line in git(root, "log", "-g", "-50", "--format=%H %ct %gs", "HEAD").splitlines() if started else []:
+        sha, when, action = (line.split(" ", 2) + [""])[:3]
+        if not action.startswith("commit") or int(when) < started:
+            return sha
+    return ""
+
+
 def after_commit(work):
     root, session = work.root, work.session
     head, _, when = git(root, "log", "-1", "--format=%H %ct").strip().partition(" ")
     here = work.branch or "HEAD"
-    last = session.data["heads"].get(here, "")
+    last = session.here["heads"].get(here, "")
     session.data["root"] = str(root)
     if not head or head == last or time.time() - int(when) > 900:  # nothing was committed
         return ""
-    session.data["heads"][here] = head
+    session.here["heads"][here] = head
+    last = last or before_session(root, session.data["started"])
     known = last and git(root, "merge-base", last, head).strip() == last
     names = git(root, "diff", "--name-only", "-z", last, head) if known else git(
         root, "show", "--first-parent", "-m", "--name-only", "--format=", "-z", head)
@@ -376,7 +406,8 @@ def after_commit(work):
 
 def before_pull_request(work, merging):
     """(open items in linked records, notes that never stop anything)"""
-    left = [line for found in work.linked if unfinished(found) for line in describe(found, 10)]
+    # A branch that changes only records builds nothing, so only missing criteria matter there.
+    left = [line for found in work.linked if (unfinished(found) if work.code else found["missing"]) for line in describe(found, 10)]
     if not work.code:
         return left, []
     side = [r for r in work.records if r["status"] in ACTIVE and r not in work.linked and not work.elsewhere(r)]
@@ -420,7 +451,7 @@ def before_tool(event, project, session):
         command = unquoted(tool_input["command"])
         merging, creating = MERGE.search(command), CREATE.search(command)
         other = OTHER_REPO.search(command)
-        named = other[1] if other else ""
+        named = other[1] if other else (merging or creating)[1] or "" if merging or creating else ""
         root = find_root(cwd, command)[1]
     else:
         match = CONNECTOR.fullmatch(tool or "")

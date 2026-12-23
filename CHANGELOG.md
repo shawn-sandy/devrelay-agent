@@ -9,7 +9,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 ### Added
 
 - The Claude Code hook links a brief or blueprint to the branch that builds it. Naming the record in a prompt (file path or artifact link) and then committing code writes `branch:` and `status: in-progress`. It asks instead of guessing when several records fit.
-- The hook checks the linked record after every code commit and lists what is still open. It warns before a pull request opens with open items, and asks the user before a merge. A record with no acceptance criteria, or marked `done` with open boxes, counts as unfinished. It covers `gh` and GitHub connector tools. It still never ticks a box and never uses the network.
+- The hook checks the linked record after every code commit and lists what is still open. It warns before a pull request opens with open items, and asks the user before a merge. A record with no acceptance criteria, or marked `done` with open boxes, counts as unfinished. It covers `gh pr`, `gh api` and GitHub connector tools. It still never ticks a box and never uses the network.
 
 - Briefs and blueprints record their repository as `repo: owner/name` in the front matter, and both views show it. A rendered page also takes it from the `origin` remote, so records without the line show it after a new render.
 - The Repository Security audit helper reports the signed-in account, the ruleset rules in force on the default branch, that branch's recent workflow runs (pull request runs left out) and its recent code scanning analyses.
