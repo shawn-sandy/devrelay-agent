@@ -6,7 +6,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
-- The usage guide has a Plan Hub section, with two screenshots that use sample data.
+- The usage guide has a Plan Hub section, with screenshots of the hub page (sample data) and the `/devrelay-hub` pane.
 - CI runs the plugin's pane tests and a type check of the hub page.
 
 ## [0.12.0] — 2026-12-23
