@@ -692,7 +692,8 @@ class GateTests(FlowCase):
 
     def test_a_number_sign_that_starts_no_comment_hides_nothing(self):
         self.build(BRIEF)
-        for command in ("echo a\\ #b; gh pr merge", "echo ${x:- #}; gh pr merge", "echo $(date)#1; gh pr merge"):
+        for command in ("echo a\\ #b; gh pr merge", "echo ${x:- #}; gh pr merge", "echo $(date)#1; gh pr merge",
+                        "(true)# it's\ngh pr merge\necho 'ok'", "echo $(echo $(date))#1; gh pr merge -b 'a; b'"):
             with self.subTest(command=command):
                 self.assertAsks(self.before(command), "A dialog opened")
 
