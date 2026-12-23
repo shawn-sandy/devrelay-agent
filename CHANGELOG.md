@@ -4,6 +4,18 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.7.2] — 2026-12-22
+
+### Changed
+
+- The Claude Code hook asks before a merge that names a pull request it cannot match to the checked-out branch: a number, a link, another branch, a `gh api` merge or a GitHub connector merge. It used to check the checked-out branch instead, which could be the wrong one. `gh pr merge` with no number, or with the checked-out branch's name, is still silent when the work is finished, and a repository that has never held a brief or blueprint is not asked about.
+
+### Fixed
+
+- When the hook's check of a merge fails, it asks the user and says the check could not finish. The merge used to go ahead unchecked. Other failures stay silent.
+- A `--repo` that belongs to another command in a chain, or to quoted text, no longer hides a merge or a new pull request in this repository, and every merge in a command is checked.
+- An apostrophe in a shell comment no longer hides a merge that follows it.
+
 ## [0.7.1] — 2026-12-22
 
 ### Changed
