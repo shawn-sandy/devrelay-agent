@@ -1,12 +1,12 @@
 # DevRelay agent skills
 
-Version 0.9.0 — adds Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints set apart the work only the developer can do. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
+Version 0.10.0 — adds Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints set apart the work only the developer can do. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
 DevRelay contains seven independent, portable agent skills:
 
-- **Implementation Brief**: the short spec. Write an approval-gated development brief for a small or medium change, saved as a markdown record once approved, with an HTML view showing its status and progress.
+- **Implementation Brief**: the short spec. Write an approval-gated development brief for a small or medium change, saved as a markdown record once approved, with an optional issue and an HTML view showing its status and progress.
 - **Implementation Blueprint**: the full spec. Plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
 - **Live Verification**: verify real runtime behavior and persisted outcomes.
 - **Repository Security**: read-only GitHub security audit, scoped change preview, explicit approval, and independent verification.
