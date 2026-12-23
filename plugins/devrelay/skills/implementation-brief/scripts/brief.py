@@ -186,7 +186,7 @@ def _report(issues, out):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=("check", "status", "render", "shell"))
+    parser.add_argument("command", choices=("check", "status", "render", "fingerprint", "shell"))
     parser.add_argument("brief", type=Path, nargs="?")
     parser.add_argument("-o", "--output", type=Path)
     args = parser.parse_args(argv)
@@ -196,6 +196,9 @@ def main(argv=None):
     if args.brief is None:
         parser.error("a brief path is required")
     text = args.brief.read_text(encoding="utf-8")
+    if args.command == "fingerprint":  # what to record as `published:` after publishing
+        print(blueprint.fingerprint(text))
+        return 0
     spec = parse(text)
     issues = check(spec)
     errors = [i for i in issues if i[0] == "error"]
