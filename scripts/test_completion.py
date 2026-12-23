@@ -358,13 +358,49 @@ class LinkTests(FlowCase):
 
     def test_nothing_named_asks_once_when_records_are_active(self):
         self.start(a=START)
-        self.assertIn("No record is linked to branch feature. Active records: a-brief.md", self.code())
+        note = self.code()
+        self.assertIn("No record is linked to branch feature. Active records: a-brief.md", note)
+        self.assertIn("ask the user which one", note)
         self.assertEqual(self.code(), "")
         self.assertEqual(self.read(), START)
 
+    def test_the_unlinked_note_also_asks_for_ticks(self):
+        # Linking is a record-only commit, so the hook says nothing afterwards: this note must carry the tick request.
+        self.start(a=START)
+        note = self.code()
+        self.assertIn("tick (`- [x]`)", note)
+        self.assertIn("check passed", note)
+
+    def asked(self, prompt):
+        out = self.event("UserPromptSubmit", prompt=prompt)
+        return out["hookSpecificOutput"]["additionalContext"] if out else ""
+
+    def test_building_with_no_record_named_asks_which_one_first(self):
+        self.start(a=START, b=START)
+        note = self.asked("implement the dialog")
+        self.assertIn("a-brief.md, b-brief.md", note)
+        self.assertIn("ask the user which one", note)
+        self.assertEqual(self.asked("now build the rest"), "", "once per session")
+        self.assertEqual(self.read("a-brief.md"), START)
+
+    def test_no_question_when_named_or_not_building_or_nothing_active(self):
+        for records, prompt in (({"a": START}, "implement a-brief.md"), ({"a": START}, "what changed today?"), ({}, "build it")):
+            with self.subTest(prompt=prompt):
+                self.setUp()
+                self.start(**records)
+                self.assertEqual(self.asked(prompt), "")
+
+    def test_opening_a_pull_request_tells_the_session_about_open_boxes(self):
+        self.start(a=START)
+        self.prompt("a-brief.md")
+        self.code()
+        note = self.before("gh pr create --fill")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("a-brief.md", note)
+        self.assertIn("pull request description", note)
+
     def test_an_unknown_artifact_link_is_handed_to_the_session(self):
         self.start(a=START)
-        self.prompt("build https://claude.ai/artifact/AAAAAAAAAAAAAAAA")
+        self.event("UserPromptSubmit", prompt="build https://claude.ai/artifact/AAAAAAAAAAAAAAAA")
         self.assertIn("match its title", self.code())
 
     def test_drafts_and_finished_records_are_never_linked(self):
@@ -512,6 +548,18 @@ class CommitTests(FlowCase):
     def test_done_with_open_boxes_is_reported(self):
         self.linked(BRIEF.replace("in-progress", "done", 1))
         self.assertIn("It says `done` with open boxes", self.code())
+
+    def test_the_commit_is_found_however_the_command_changed_folder(self):
+        forms = ("W='{p}'; S=/x; cd $W\ngit commit -m x", 'set -e\nW={p}\ncd "$W"\ngit commit -m x',
+                 "export W={p} && cd ${{W}} && git commit -m x", "set -e\ncd {p}\ngit commit -m x",
+                 'W={p}; git -C "$W" commit -m x')
+        for form in forms:
+            with self.subTest(form=form):
+                self.setUp()
+                self.linked()
+                (self.project / "code.txt").write_text("x", encoding="utf-8")
+                self.commit()
+                self.assertIn("(code.txt)", self.after(form.format(p=self.project), cwd=str(self.dir)))
 
     def test_every_form_of_commit_counts_and_text_does_not(self):
         self.linked()
