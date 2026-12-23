@@ -494,7 +494,7 @@ class LinkTests(FlowCase):
         self.commit()
         self.code()
         self.assertEqual(self.read(), START)
-        self.assertWarns(self.before(), "a-brief.md")
+        self.assertWarns(self.before("gh pr merge"), "a-brief.md")
 
     def test_naming_a_parked_record_again_links_it_again(self):
         self.start(a=START)
@@ -610,7 +610,7 @@ class CommitTests(FlowCase):
                 self.assertIn("(code.txt)", self.after(form.format(p=self.project, up=self.dir), cwd=str(self.dir)))
 
     def test_a_hash_in_a_quoted_folder_is_not_a_comment(self):
-        self.project = self.dir / "checkout #123"
+        self.project = self.dir / "checkout #123 (a); b"
         self.records = self.project / "docs/devrelay"
         self.records.mkdir(parents=True)
         self.linked()
@@ -649,7 +649,9 @@ class CommitTests(FlowCase):
 
 
 class GateTests(FlowCase):
-    MERGES = ("gh pr merge", "gh pr merge 3 --squash --auto", "GH_TOKEN=x gh pr merge 3", "cd . && gh pr merge 3")
+    # The first group can only mean the checked-out branch; the second names a pull request, which cannot be told offline.
+    MERGES = ("gh pr merge", "gh pr merge feature --squash --auto", "GH_TOKEN=x gh pr merge -sd", "cd . && gh pr merge -t 'a; b' 2>&1")
+    NAMED = ("gh pr merge 3 --squash --auto", "GH_TOKEN=x gh pr merge 3", "cd . && gh pr merge other")
 
     def build(self, text, name="a-brief.md"):
         self.branch()
@@ -658,7 +660,11 @@ class GateTests(FlowCase):
 
     def both(self):
         return (self.before("gh pr create --fill"), self.connector("create_pull_request")), (
-            *map(self.before, self.MERGES), self.connector("merge_pull_request"), self.connector("enable_pr_auto_merge"))
+            *map(self.before, self.MERGES),)
+
+    def named(self):
+        return (*map(self.before, self.NAMED), self.connector("merge_pull_request", pullNumber=3),
+                self.connector("enable_pr_auto_merge", pull_number=3))
 
     def test_open_items_warn_on_a_pull_request_and_pause_a_merge(self):
         for text, shown in ((BRIEF, "A dialog opened"), (NO_CRITERIA, "no acceptance criteria"),
@@ -670,7 +676,7 @@ class GateTests(FlowCase):
                 creates, merges = self.both()
                 for out in creates:
                     self.assertWarns(out, shown, "branch feature")
-                for out in merges:
+                for out in (*merges, *self.named()):
                     self.assertAsks(out, shown, "branch feature")
 
     def test_finished_records_cause_neither(self):
@@ -678,7 +684,7 @@ class GateTests(FlowCase):
             with self.subTest(status=status):
                 self.setUp()
                 self.build(BRIEF_DONE.replace("in-progress", status, 1))
-                self.assertEqual(self.both(), (({},) * 2, ({},) * 6))
+                self.assertEqual(self.both(), (({},) * 2, ({},) * 4))
 
     def test_gh_api_calls_count(self):
         self.build(BRIEF)
@@ -710,22 +716,22 @@ class GateTests(FlowCase):
         self.write("b-brief.md", BRIEF)
         self.commit()
         self.assertEqual(self.after(), "")
-        self.assertEqual(self.both(), (({},) * 2, ({},) * 6))
+        self.assertEqual(self.both(), (({},) * 2, ({},) * 4))
 
     def test_a_record_only_branch_that_names_itself_asks_only_about_missing_criteria(self):
         self.branch()
         self.write("a-brief.md", BRIEF.replace("status:", "branch: feature\nstatus:", 1))
         self.commit()
-        self.assertEqual(self.both(), (({},) * 2, ({},) * 6))
+        self.assertEqual(self.both(), (({},) * 2, ({},) * 4))
         self.write("a-brief.md", NO_CRITERIA.replace("status:", "branch: feature\nstatus:", 1))
         self.commit()
-        self.assertAsks(self.before(), "no acceptance criteria")
+        self.assertAsks(self.before("gh pr merge"), "no acceptance criteria")
 
     def test_a_side_brief_never_pauses(self):
         self.build(BRIEF_DONE)
         self.write("b-brief.md", START)
         self.commit()
-        self.assertWarns(self.before(), "b-brief.md: not started")
+        self.assertWarns(self.before("gh pr merge"), "b-brief.md: not started")
 
     def test_two_records_built_together_are_both_checked(self):
         self.build(BRIEF_DONE)
@@ -737,15 +743,15 @@ class GateTests(FlowCase):
         self.write("a-brief.md", BRIEF)
         self.branch()
         self.code()
-        self.assertWarns(self.before(), "No brief or blueprint is linked", "a-brief.md")
+        self.assertWarns(self.before("gh pr merge"), "No brief or blueprint is linked", "a-brief.md")
 
     def test_a_record_that_belongs_to_another_branch_never_pauses(self):
         self.build(BRIEF.replace("status:", "branch: feature\nstatus:", 1))
         self.git("checkout", "-qb", "stacked")
         self.code("more.txt")
-        self.assertEqual(self.before(), {})
+        self.assertEqual(self.before("gh pr merge"), {})
         self.git("branch", "-D", "feature")
-        self.assertAsks(self.before(), "a-brief.md")
+        self.assertAsks(self.before("gh pr merge"), "a-brief.md")
 
     def test_an_action_on_another_repository_is_ignored(self):
         self.build(BRIEF)
@@ -754,6 +760,124 @@ class GateTests(FlowCase):
         self.assertEqual(self.connector("merge_pull_request", owner="you", repo="other"), {})
         self.assertAsks(self.before("gh pr merge 1 --repo ME/app"))
         self.assertAsks(self.connector("merge_pull_request", owner="me", repo="App"))
+
+    def test_a_merge_that_cannot_be_checked_asks(self):
+        """A path that is not UTF-8 makes reading git's output fail. It lives in git only: some file systems refuse the name."""
+        self.branch()
+        blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], input=b"odd", cwd=self.project, env=self.env, check=True,
+                              capture_output=True).stdout.strip()
+        subprocess.run(["git", "update-index", "-z", "--index-info"], input=b"100644 " + blob + b"\tcaf\xe9.txt\0", cwd=self.project,
+                       env=self.env, check=True, capture_output=True)
+        self.git("commit", "-qm", "odd name")
+        self.git("branch", "-f", "main")
+        self.write("a-brief.md", BRIEF)
+        self.assertEqual(self.code(), "")
+        for out in (self.before("gh pr merge"), self.connector("merge_pull_request", pullNumber=3)):
+            self.assertAsks(out, "could not finish")
+        self.assertEqual(self.before("gh pr create --fill"), {})
+        self.assertEqual(self.after("git commit -m x"), "")
+
+    def test_a_merge_asks_when_git_or_a_record_cannot_be_read(self):
+        def broken(path, data):
+            return lambda: (self.project / path).write_bytes(data)
+        brief = "docs/devrelay/a-brief.md"
+        for name, damage in (("index", broken(".git/index", b"junk")), ("HEAD", broken(".git/HEAD", b"junk")),
+                             ("encoding", broken(brief, BRIEF.encode() + b"caf\xe9")),
+                             ("permission", lambda: (self.project / brief).chmod(0))):
+            with self.subTest(damage=name):
+                self.setUp()
+                self.build(BRIEF)
+                damage()
+                if name == "permission" and os.access(self.project / brief, os.R_OK):
+                    continue  # running as root
+                self.assertAsks(self.before("gh pr merge"), "could not finish")
+        self.setUp()
+        self.build(BRIEF_DONE)
+        (self.records / "notes.md").write_bytes(b"caf\xe9")
+        self.assertEqual(self.before("gh pr merge"), {}, "a file that is no record does not matter")
+
+    def test_a_number_sign_that_starts_no_comment_hides_nothing(self):
+        self.build(BRIEF)
+        for command in ("echo a\\ #b; gh pr merge", "echo ${x:- #}; gh pr merge", "echo $(date)#1; gh pr merge",
+                        "(true)# it's\ngh pr merge\necho 'ok'", "echo $(echo $(date))#1; gh pr merge -b 'a; b'",
+                        "echo $(date)#'a;b'; gh pr merge -b 'x'", "(true)# a; it's\ngh pr merge\necho 'ok'",
+                        "echo $((1 + 2))#'a;b'; gh pr merge -b 'x'", "echo x >f$(date)#'a;b'; gh pr merge -b 'x'",
+                        "case x in x)# it's\ngh pr merge;; esac; echo 'ok'",
+                        "cat < <(echo hi)#x; gh pr merge", "echo x > >(cat)#x; gh pr merge", "gh pr merge 3 # --help (",
+                        "gh pr merge 3 # -R you/other (", "( # note (\ntrue)# it's\ngh pr merge\necho 'ok'",
+                        "echo $(case x in x) echo a;; esac)#1; gh pr merge", "echo `true # note`; gh pr merge"):
+            with self.subTest(command=command):
+                self.assertAsks(self.before(command), "A dialog opened")
+
+    def test_a_named_pull_request_that_may_not_be_this_branch_asks(self):
+        self.build(BRIEF_DONE)
+        self.git("remote", "add", "origin", "https://github.com/me/app.git")
+        for command, shown in (("gh pr merge 3", "3"), ("gh pr merge --squash 3 >log 2>&1", "3"), ("gh pr merge -sdt feature 3", "3"),
+                               ("gh pr merge https://github.com/me/app/pull/3", "3"), ("gh pr merge other", "other"),
+                               ("gh pr merge $PR", "$PR"), ("gh pr merge $(gh pr view --json number -q .number)", "$"), ("gh pr merge -b $(date) 3", "3"),
+                               ("gh pr merge -b `date -u` 3", "3"), ("gh pr merge --body-file <(echo $(date); echo b) 3", "3"),
+                               ("gh pr merge 3 --squash=true", "3"),
+                               ('gh pr merge -b "a\\\\\n" 3 -t "b\\\\\n"', "3"), ("gh pr merge -b 'a\\\n' 3", "3"),
+                               ("gh pr merge > >(tee merge.log) 3", "3"), ("gh pr merge &>$(mktemp) 3", "3"), ("gh pr merge 3 2>f$(date)", "3"), ("gh api -X PUT repos/me/app/pulls/$PR/merge", "$PR"),
+                               ("gh pr merge \\\n  3", "3"), ("(gh pr merge 3)", "3"), ("gh pr merge feature#2", "feature#"),
+                               ("# it's ready\ngh pr merge 3\necho 'ok'", "3"),
+                               ("gh api -X PUT repos/me/app/pulls/3/merge", "3"), ("gh pr merge && gh pr merge 3", "3")):
+            with self.subTest(command=command):
+                self.assertAsks(self.before(command), "could not check pull request " + shown)
+        self.assertAsks(self.connector("merge_pull_request", pullNumber=3), "could not check pull request 3")
+        self.assertAsks(self.connector("merge_pull_request"), "could not check")
+        for command in ("gh pr merge", "gh pr merge feature", "gh pr merge --squash 2>&1 | tail -3", "(gh pr merge -s)", "gh pr merge -s # 3",
+                        "gh pr merge --body 'closes 3' --subject=x -A a@b.c", "gh pr merge https://github.com/you/other/pull/3",
+                        "gh pr merge -s --match-head-commit $(git rev-parse HEAD)", "gh pr merge -s --body-file <(echo hi)",
+                        "gh pr merge --squash=true --delete-branch=false", "gh pr merge -R=you/other 1 --auto=true",
+                        "gh pr merge > >(tee merge.log)", "gh pr merge >$(mktemp)", "gh pr merge -s >f$(date +%s).log 2>&1",
+                        "gh pr merge &> $(mktemp)", "gh pr merge fea\\\nture", 'gh pr merge "fea\\\nture"', "gh pr merge 2> >(tee a) -s"):
+            with self.subTest(command=command):
+                self.assertEqual(self.before(command), {})
+
+    def test_a_quoted_branch_name_with_shell_characters_is_recognized(self):
+        self.build(BRIEF_DONE)
+        self.git("branch", "-m", "fix(dialog)&more")
+        self.assertEqual(self.before("gh pr merge 'fix(dialog)&more' -s"), {})
+        for name in ("fix(other)&more", "fix<dialog>&more", "fix dialog  more"):
+            self.assertAsks(self.before(f"gh pr merge '{name}' -s"), "could not check pull request " + name[:3])
+        self.assertEqual(self.before("gh pr merge fix\\(dialog\\)\\&more -s"), {})
+        self.git("branch", "-m", "fix`dialog`$x")
+        self.assertEqual(self.before("gh pr merge 'fix`dialog`$x' -s"), {})
+        self.assertEqual(self.before('gh pr merge -s -b "it\'s $(date)" \'fix`dialog`$x\''), {})
+
+    def test_a_branch_named_like_a_number_is_not_taken_for_a_pull_request(self):
+        self.build(BRIEF_DONE)
+        self.git("branch", "-m", "3")
+        self.assertAsks(self.before("gh pr merge 3"), "could not check pull request 3")
+
+    def test_a_named_pull_request_is_silent_only_where_no_record_was_ever_kept(self):
+        self.branch()
+        (self.records / "notes.md").write_text("# Notes\n", encoding="utf-8")
+        self.code()
+        self.assertEqual(self.before("gh pr merge 3"), {})
+        self.git("checkout", "-qb", "other")
+        self.write("a-brief.md", BRIEF)
+        self.assertAsks(self.before("gh pr merge 3"))
+        self.commit()
+        self.git("checkout", "-q", "feature")
+        self.assertAsks(self.before("gh pr merge 3"), "could not check pull request 3")
+
+    def test_every_merge_in_a_command_is_checked_against_its_own_repository(self):
+        self.build(BRIEF)
+        self.git("remote", "add", "origin", "https://github.com/me/app.git")
+        for command in ("gh pr merge 1 -R you/other; echo `true # note`; gh pr merge",
+                        "gh pr view 1 -R you/other && gh pr merge", "gh pr merge; gh pr view 1 --repo you/other",
+                        "gh pr merge 1 -R you/other && gh pr merge", "gh pr merge && gh pr merge 1 -R you/other",
+                        "gh api -X PUT repos/you/other/pulls/3/merge; gh pr merge", "gh pr merge -b 'see -R you/other'"):
+            with self.subTest(command=command):
+                self.assertAsks(self.before(command), "A dialog opened")
+        self.assertWarns(self.before("gh pr view 1 -R you/other && gh pr create --fill"), "A dialog opened")
+        self.assertWarns(self.before("gh pr create --fill && gh pr merge 1 -R you/other"), "A dialog opened")
+        for command in ("gh pr merge 1 -R you/other", "gh pr merge 1 \\\n  -R you/other", "gh pr merge -Ryou/other 1", "gh pr create -R you/other",
+                        "gh pr merge 1 --repo=https://github.com/you/other; gh pr merge 2 -R github.com/you/other"):
+            with self.subTest(command=command):
+                self.assertEqual(self.before(command), {})
 
     def test_a_connector_pull_request_gets_the_note(self):
         self.build(BRIEF)
