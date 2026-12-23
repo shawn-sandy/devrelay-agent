@@ -175,9 +175,9 @@ Plan Hub keeps one private page that lists the plans, briefs, blueprints, design
 - **Fix a sorting mistake:** open the item, choose the right tab or project, or mark it as not a work document, and save. The hub keeps your choice through every refresh. The Needs review button gathers the items whose tab was a guess.
 - **Work from the hub:** Preview shows a document inside the hub, view-only, and Open opens it. Build, Approve and Refine send that request to Claude. Build asks you to confirm first and is never offered for a draft.
 - **Stay current while you build:** when Implementation Brief or Implementation Blueprint updates a document's own page, it also updates that document's item in the hub. With no hub it does nothing and asks nothing.
-- **In Claude Code:** type `/devrelay-hub` to show the hub in a pane beside the session. Its Build, Approve and Refine buttons fill the prompt box and send nothing until you do.
+- **In Claude Code:** type `/devrelay-hub` to show the hub in a pane beside the session. Press an item to see its whole title and its buttons; press it again to close it. Build, Approve and Refine fill the prompt box and send nothing until you do.
 
-![The top of the /devrelay-hub pane in Claude Code: search, the tabs, the item count and the Refresh button](images/plan-hub-pane.png)
+![The /devrelay-hub pane in Claude Code with sample data: search, the tabs, the Refresh button, and a list with its first item open](images/plan-hub-pane.png)
 
 Limits:
 
