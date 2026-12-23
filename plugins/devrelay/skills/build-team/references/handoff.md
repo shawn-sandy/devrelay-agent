@@ -29,7 +29,8 @@ If the spec does not answer something, pause and send the question to the coordi
 States and quality requirements: <list>.
 Budget: <time and tokens>; <finish quickly | use what is available>.
 Done when this part passes the spec's per-part checks. The stitch step runs the whole-page checks.
-Report in ten lines or fewer: files written, states covered, anything not done.
+For each check that expects a failure (a RED step), run it before writing the implementation and save the command and its output to a file.
+Report in ten lines or fewer: files written, states covered, saved failure output, anything not done.
 ```
 
 ## Token rules
