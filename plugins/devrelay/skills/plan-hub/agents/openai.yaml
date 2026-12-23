@@ -1,0 +1,9 @@
+interface:
+  display_name: Plan Hub
+  short_description: One private page for your plans, briefs and blueprints
+  default_prompt: Use $plan-hub to set up or refresh my plan hub and show me the
+    items you were unsure of.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true
