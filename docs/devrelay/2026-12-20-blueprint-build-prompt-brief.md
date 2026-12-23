@@ -1,3 +1,8 @@
+---
+created: 2026-12-20
+repo: shawn-sandy/devrelay-agent
+---
+
 # Implementation brief: Copy-ready build prompt in the blueprint view
 
 **Goal:** Every blueprint's HTML view offers a "Copy build prompt" button: a short prompt to paste into any coding agent that points it at the markdown file and tells it how to build the blueprint. The prompt is assembled from the blueprint itself, not written by a model, so it is the same every time and always matches the spec.
