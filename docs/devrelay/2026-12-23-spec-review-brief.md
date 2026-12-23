@@ -1,7 +1,7 @@
 ---
 status: approved
 artifact: 80890cc5-0675-45ec-a311-5282e23001ee
-published: 9817ae1edacb
+published: 1e98f915978d
 created: 2026-12-23
 updated: 2026-12-23
 repo: shawn-sandy/devrelay-agent
@@ -29,18 +29,18 @@ priority: Medium
 - One review round per pull request, unless the developer asks for another. Blocker fixes go up in one push, so checks rerun once.
 - The approved spec is never changed to match the code without the developer's yes.
 - The rules live in one shared reference used by both spec skills, Build Task and Build Team. The skills name no model; the reference asks for the strongest tier and gives the Claude floor as its host example.
-- On Claude Code a subagent is requested by family (`opus`, `fable`), not by version, so the report names the model requested and claims no more.
-- If the host has no subagents or cannot meet the floor, say so and offer to skip or review in the session. Never use a weaker model silently.
+- On Claude Code a subagent is requested by family (`opus`, `fable`), not by version, and a family name can point to an older model. So the report starts with the model the reviewer says it is running on. If that is below the floor, or it cannot tell, treat the floor as not met.
+- If the host has no subagents or cannot meet the floor, say so and offer to skip or review in the session. A review in the session follows the same rules: it fixes the blockers and asks about the rest. Never use a weaker model silently.
 - With no one to ask, skip the review and say so in the final report.
 - The review checks the work against the spec only. General code bugs stay with the repository's own code review.
 - Non-goals: blocking a merge and reviewing pull requests that have no spec.
 
 **Acceptance criteria:**
 - [ ] Opening a pull request that builds a brief, and one that builds a blueprint, each brings the question once. Later pushes, a no, or a pull request with no spec bring none.
-- [ ] With the session on a lighter model, a yes starts a subagent requested on Opus or Fable, and the session's model does not change.
+- [ ] With the session on a lighter model, a yes starts a subagent requested on Opus or Fable, the report starts with the model it ran on, and the session's model does not change. A model below the floor, or one it cannot name, brings the warning and the offer to skip or review in the session.
 - [ ] On a test pull request with one unmet criterion, one minor issue and one ambiguous spec line, the report lists them as a blocker, a suggestion and an open question. The subagent asks nothing and edits no files.
 - [ ] The session fixes only the blocker, in one push, and asks about the other two one at a time. No second review starts.
-- [ ] With no subagents, no model that meets the floor, a failed review, or no one to ask, the developer is told and the pull request is left as it was.
+- [ ] With no subagents or no model that meets the floor, the developer is told and offered a review in the session, which may fix blockers. When the review is skipped or fails, or there is no one to ask, that is reported and the pull request is left as it was.
 - [ ] New regression tests fail before the change and pass after; the full suite and `validate_marketplace.py` pass.
 
 **Delivery:** One pull request with the shared reference, the skill updates, tests, usage guide, changelog and version bump, plus evidence from one live run on a test pull request.
