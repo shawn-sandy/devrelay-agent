@@ -206,12 +206,15 @@ test('a hub with items: search first in a border, tabs, review mark, links and b
     expect(await shows('Alpha plan')).toBe(true)
     expect(await shows('Charlie plan')).toBe(true)
     expect(await shows('Delta design')).toBe(false)
-    expect(await ui.findAll({ type: 'Text', text: 'needs review' })).toHaveLength(1)
+    expect((await ui.find({ key: 'item-one' }))?.text).toMatch(/needs review/i)
+    expect((await ui.find({ key: 'item-two' }))?.text).not.toMatch(/needs review/i)
 
-    const links = (await ui.findAll({ type: 'Link' })).map(link => link.props.href)
-    expect(links).toContain(HUB.url)
-    expect(links).toContain('https://claude.ai/artifact/one')
-    expect(links.filter(href => String(href).includes('evil'))).toEqual([])
+    const links = async () => (await ui.findAll({ type: 'Link' })).map(link => link.props.href)
+    expect(await links()).toEqual([HUB.url])
+    await ui.press({ key: 'item-one' })
+    expect(await links()).toEqual([HUB.url, 'https://claude.ai/artifact/one'])
+    await ui.press({ key: 'item-five' })
+    expect(await links()).toEqual([HUB.url])
     expect(await shows('Echo plan')).toBe(true)
 
     const field = (await ui.find({ type: 'Input' }))!.key!
@@ -241,8 +244,10 @@ test('a button fills the prompt box with a request that holds no title or record
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   // The hostile title is shown as it is, as plain text.
   expect(await ui.find({ type: 'Text', text: HOSTILE })).toBeDefined()
+  await ui.press({ key: 'item-x' })
   await ui.press({ key: 'Build-x' })
   await ui.press({ key: 'Refine-x' })
+  await ui.press({ key: 'item-y' })
   await ui.press({ key: 'Approve-y' })
   expect(filled.map(text => text.split('\n')[0])).toEqual([
     'Build this plan: https://claude.ai/artifact/x',
@@ -255,6 +260,109 @@ test('a button fills the prompt box with a request that holds no title or record
     expect(text).not.toContain('onerror')
     expect(text).not.toContain(RECORD)
   }
+  await ui.unmount()
+})
+
+const LONG = 'A plan title that is much too long to fit on one line of a narrow pane beside the session'
+
+/** The text a drawn element holds. */
+const textOf = (node: unknown): string =>
+  typeof node === 'string' ? node : ((node as { children?: unknown[] }).children ?? []).map(textOf).join('')
+
+test('a closed item is a title line and a detail line, both cut to fit', async ($, on) => {
+  engine(on, {
+    items: [
+      row('full', { title: LONG, status: 'in-progress', review: true, developerTasks: ['a', 'b'], project: 'shop' }),
+      row('bare', { status: 'done' }),
+    ],
+  })
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'tab-plan' })
+  const lines = async (id: string) => {
+    const card = (await ui.find({ key: `item-${id}` }))!.children[0] as { children: unknown[] }
+    return card.children
+  }
+  const full = await lines('full')
+  expect(full).toHaveLength(2)
+  for (const line of [...full, ...(await lines('bare'))]) expect(line).toMatchObject({ type: 'Text', props: { wrap: 'truncate-end' } })
+  const details = textOf(full[1])
+  expect(textOf(full[0])).toBe(LONG)
+  // What needs the developer comes before what may be cut, and fits 40 columns less the focus bar and the ellipsis.
+  const [urgent = ''] = details.split(' · shop')
+  expect(urgent).toMatch(/^In progress · .*2 .*needs review$/i)
+  expect(urgent.length).toBeLessThanOrEqual(38)
+  expect(details).toContain('2026-12-01')
+  expect(details).not.toContain('Plan')
+  // No project leaves no empty place, and nothing is marked when nothing waits.
+  expect((await ui.find({ key: 'item-bare' }))!.text.trim()).toMatch(/Done · 2026-12-01$/)
+  // Open, it says once and in full what waits.
+  await ui.press({ key: 'item-full' })
+  expect((await ui.find({ key: 'item-full' }))!.text).not.toMatch(/waiting|review/i)
+  expect((await ui.find({ key: 'card-full' }))!.text).toMatch(/Waiting on you: 2.*tab is a guess/s)
+  await ui.press({ key: 'tab-board' })
+  expect((await ui.find({ key: 'item-bare' }))!.text).toContain('Plan')
+  await ui.unmount()
+})
+
+test('one item is open at a time, with its whole title and only the buttons its status allows', async ($, on) => {
+  engine(on, { items: [row('one', { title: LONG, status: 'approved' }), row('two', { status: 'done' }), row('three')] })
+  await $.command.run(RUN)
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    const actions = async () => (await ui.findAll({ type: 'Button' })).map(button => String(button.key)).filter(key => /^(Build|Approve|Refine)-/.test(key))
+    await ui.press({ key: 'tab-plan' })
+    expect(await actions()).toEqual([])
+    // VS Code and the phone apps draw a card's label alone, so it keeps the title apart from the rest.
+    expect((await ui.find({ key: 'item-one' }))?.props.label).toBe(`${LONG} · Approved · 2026-12-01`)
+    await ui.press({ key: 'item-one' })
+    expect(await actions()).toEqual(['Build-one', 'Refine-one'])
+    expect(await ui.find({ type: 'Text', text: LONG })).toMatchObject({ props: { wrap: 'wrap' } })
+    await ui.press({ key: 'item-three' })
+    expect(await actions()).toEqual(['Approve-three', 'Refine-three'])
+    await ui.press({ key: 'item-two' })
+    expect(await actions()).toEqual([])
+    await ui.press({ key: 'item-three' })
+    await ui.press({ key: 'item-three' })
+    expect(await actions()).toEqual([])
+
+    await ui.press({ key: 'item-one' })
+    await ui.press({ key: 'tab-board' })
+    expect(await actions()).toEqual([])
+    await ui.press({ key: 'item-one' })
+    const field = (await ui.find({ type: 'Input' }))!.key!
+    await ui.input({ key: field, text: 'title', kind: 'change' })
+    expect(await actions()).toEqual([])
+    await ui.input({ key: field, text: '', kind: 'change' })
+    await ui.unmount()
+  }
+})
+
+test('the list scrolls on its own, under a header that stays', async ($, on) => {
+  engine(on, { items: Array.from({ length: 90 }, (_, index) => row(`n${index}`)) })
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'tab-plan' })
+  const scrolls = (await ui.findAll({ type: 'Box' })).filter(box => box.props.overflowY === 'scroll')
+  expect(scrolls).toHaveLength(1)
+  const list = scrolls[0]!.text
+  expect(list).toContain('Title n0')
+  expect(list).toContain('Title n89')
+  for (const word of ['Blueprints', 'Refresh', 'full page']) expect(list).not.toContain(word)
+  for (const key of ['tab-board', 'refresh']) expect(await ui.find({ key })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the open tab is marked by more than its color', async ($, on) => {
+  engine(on, { items: [row('one')] })
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'tab-brief' })
+  const underlined = async () => (await ui.findAll({ type: 'Text' })).filter(text => text.props.underline).map(text => text.text)
+  expect(await underlined()).toEqual(['Briefs'])
+  expect(await ui.find({ type: 'Text', text: 'No items here.' })).toBeDefined()
+  await ui.press({ key: 'tab-plan' })
+  expect(await underlined()).toEqual(['Plans'])
   await ui.unmount()
 })
 
@@ -603,6 +711,55 @@ test('a run that another one replaced does not write over its state', async ($, 
   }
   await ui.press({ key: 'refresh' })
   expect(db['settings/hub']!.data.refreshState).toBe('running')
+  await ui.unmount()
+})
+
+test('a refused refresh and the last good one read as two sentences', async ($, on) => {
+  world(on, {
+    settings: { refreshState: 'idle', lastRefresh: '2026-12-21T12:00:00Z', refreshMessage: '3 items.' },
+    refuse: name => (name === 'db_write' ? 'rate limited' : undefined),
+  })
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'refresh' })
+  expect((await ui.find({ type: 'Text', text: /did not finish/ }))?.text).toMatch(/rate limited\. Last refreshed/)
+  await ui.unmount()
+})
+
+test('loading the hub again during a refresh says both', async ($, on) => {
+  let release = () => {}
+  const gate = new Promise<void>(resolve => (release = resolve))
+  const setup: World = {}
+  world(on, setup)
+  await $.command.run(RUN)
+  setup.hold = () => gate
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const press = ui.press({ key: 'refresh' })
+  const again = $.command.run(RUN)
+  const line = async () => (await ui.find({ type: 'Text', text: /Loading your plan hub/ }))?.text
+  expect(await line()).toMatch(/Loading your plan hub\. .*refresh/i)
+  release()
+  await Promise.all([press, again])
+  await ui.unmount()
+})
+
+test('the pane says when it is loading and when a search finds nothing', async ($, on) => {
+  let release = () => {}
+  const gate = new Promise<void>(resolve => (release = resolve))
+  world(on, { hold: () => gate })
+  const run = $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: 'Loading your plan hub.' })).toBeDefined()
+  release()
+  await run
+  await ui.press({ key: 'tab-plan' })
+  expect(await ui.find({ type: 'Text', text: 'Loading your plan hub.' })).toBeUndefined()
+  expect(await ui.find({ key: 'item-old' })).toBeDefined()
+  const field = (await ui.find({ type: 'Input' }))!.key!
+  await ui.input({ key: field, text: 'nothing has this name', kind: 'change' })
+  expect(await ui.find({ key: 'item-old' })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /match your search/i })).toBeDefined()
+  await ui.input({ key: field, text: '', kind: 'change' })
   await ui.unmount()
 })
 

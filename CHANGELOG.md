@@ -16,6 +16,10 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 - The usage guide has a Plan Hub section, with screenshots of the hub page (sample data) and the `/devrelay-hub` pane.
 - CI runs the plugin's pane tests and a type check of the hub page.
 
+### Changed
+
+- The `/devrelay-hub` pane is easier to scan. In the terminal and the desktop app, each item is one title line and one detail line. Pressing an item shows its whole title and its buttons. Search, tabs and Refresh stay in place while the list scrolls in a terminal.
+
 ### Fixed
 
 - The build prompt for a brief or blueprint with a published page says to republish it after every tick and status change, so an agent that starts from the prompt alone keeps the page current.

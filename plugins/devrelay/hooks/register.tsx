@@ -36,6 +36,8 @@ let mine = ''
 let loads = 0
 let query = ''
 let tab: Tab = 'plan'
+/** The id of the item that shows its whole title and its buttons, or '' when none does. */
+let opened = ''
 /** Counts command runs, so each run draws a fresh, empty search field. */
 let runs = 0
 
@@ -164,7 +166,7 @@ async function load($: EngineInterface): Promise<Hub> {
     url = safeUrl(saved.url)
     const [items, corrections, settings] = await Promise.all([readAll($, slug, 'items'), readAll($, slug, 'corrections'), readAll($, slug, 'settings')])
     const merged = mergeItems(items, corrections)
-    const note = merged.length > 0 ? `Items in your hub: ${merged.length}` : 'Your hub is empty. Press Refresh to fill it.'
+    const note = merged.length > 0 ? '' : 'Your hub is empty. Press Refresh to fill it.'
     return { note, slug, url, items: merged, settings: settled(settingsOf(settings).data) }
   } catch (error) {
     return { ...EMPTY, note: `Your hub could not be reached: ${reasonOf(error)}`, slug, url }
@@ -178,7 +180,7 @@ const settled = (settings: Record<string, unknown>) => (mine && settings.refresh
 async function show($: EngineInterface, problem = ''): Promise<void> {
   const turn = ++loads
   const loaded = await load($)
-  if (turn === loads) hub = problem && !refreshLine(loaded.settings, Date.now()).includes(problem) ? { ...loaded, note: `The refresh did not finish: ${problem}` } : loaded
+  if (turn === loads) hub = problem && !refreshLine(loaded.settings, Date.now()).includes(problem) ? { ...loaded, note: `The refresh did not finish: ${problem.replace(/\.$/, '')}.` } : loaded
 }
 
 /** Whether a refresh is going, here or from the hub page or Claude. The hub page decides it the same way. */
@@ -315,6 +317,7 @@ export const register: Register = on => {
 
   on('command.run', { command: 'devrelay-hub' }, async $ => {
     query = ''
+    opened = ''
     runs += 1
     hub = { ...EMPTY, note: 'Loading your plan hub.' }
     $.ui.invalidate('ui.render')
@@ -328,10 +331,11 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Input, Link, Text } = $.ui.resolve(e)
     const { note, slug, url, items, settings } = hub
-    const status = doing || refreshLine(settings, Date.now())
+    const status = [note, doing || refreshLine(settings, Date.now())].filter(Boolean).join(' ') || `Items in your hub: ${items.length}`
     const shown = visible(items, tab, query)
     const search = (value: string) => {
       query = value
+      opened = ''
       $.ui.invalidate('ui.render')
     }
 
@@ -339,20 +343,47 @@ export const register: Register = on => {
       const { isFilled } = await $.prompt.fill({ text: requestText(action, item) })
       if (!isFilled) await $.ui.toast('The prompt box could not be filled. Close any open dialog and try again.')
     }
-    const card = (item: Item) => (
-      <Box key={`item-${item.id}`} flexDirection="column">
-        <Text bold>{item.title}</Text>
-        <Text dimColor>{[TABS[item.kind], COLUMNS[item.status], item.project, item.updated.slice(0, 10)].filter(Boolean).join(' | ')}</Text>
-        {item.waiting > 0 && <Text color="warning">{`Waiting on you: ${item.waiting}`}</Text>}
-        {item.review && <Text color="warning">Sorted by a guess: needs review</Text>}
-        <Box flexWrap="wrap" gap="sm">
-          {item.url && <Link href={item.url} label="Open" />}
-          {actionsFor(item).map(action => (
-            <Button key={`${action}-${item.id}`} label={action} onPress={() => fill(action, item)} />
-          ))}
+    const card = (item: Item) => {
+      const isOpen = item.id === opened
+      const wrap = isOpen ? 'wrap' : 'truncate-end'
+      // What needs the developer comes right after the status, so a narrow pane cuts the rest first. An open item says it in full below.
+      const urgent = !isOpen && [item.waiting > 0 && `${item.waiting} waiting`, item.review && 'Needs review'].filter(Boolean).join(' · ')
+      const rest = [tab === 'board' && TABS[item.kind], item.project, item.updated.slice(0, 10)].filter(Boolean).join(' · ')
+      return (
+        <Box key={`card-${item.id}`} flexDirection="column">
+          <Button
+            key={`item-${item.id}`}
+            label={[item.title, COLUMNS[item.status], urgent, rest].filter(Boolean).join(' · ')}
+            plain
+            onPress={() => {
+              opened = isOpen ? '' : item.id
+              $.ui.invalidate('ui.render')
+            }}
+          >
+            <Box flexDirection="column">
+              <Text bold wrap={wrap}>{item.title}</Text>
+              <Text wrap={wrap}>
+                <Text dimColor>{COLUMNS[item.status]}</Text>
+                {urgent && <Text color="warning">{` · ${urgent}`}</Text>}
+                {rest && <Text dimColor>{` · ${rest}`}</Text>}
+              </Text>
+            </Box>
+          </Button>
+          {isOpen && (
+            <Box flexDirection="column" paddingLeft={1}>
+              {item.waiting > 0 && <Text color="warning">{`Waiting on you: ${item.waiting}`}</Text>}
+              {item.review && <Text color="warning">Its tab is a guess. Check it on the full page.</Text>}
+              <Box flexWrap="wrap" gap="sm">
+                {item.url && <Link href={item.url} label="Open" />}
+                {actionsFor(item).map(action => (
+                  <Button key={`${action}-${item.id}`} label={action} onPress={() => fill(action, item)} />
+                ))}
+              </Box>
+            </Box>
+          )}
         </Box>
-      </Box>
-    )
+      )
+    }
 
     return (
       <Box flexDirection="column" gap="sm">
@@ -365,35 +396,46 @@ export const register: Register = on => {
             onSubmit={search}
           />
         </Box>
-        <Box flexWrap="wrap" gap="sm">
+        <Box flexWrap="wrap" columnGap={2}>
           {(Object.keys(TABS) as Tab[]).map(name => (
             <Button
               key={`tab-${name}`}
               label={TABS[name]}
+              plain
               variant={name === tab ? 'primary' : 'secondary'}
               onPress={() => {
                 tab = name
+                opened = ''
                 $.ui.invalidate('ui.render')
               }}
-            />
+            >
+              {name === tab ? <Text bold underline color="suggestion">{TABS[name]}</Text> : TABS[name]}
+            </Button>
           ))}
         </Box>
-        <Text dimColor>{note}</Text>
-        {status && <Text dimColor>{status}</Text>}
-        {slug && <Button key="refresh" label={doing ? 'Refreshing' : 'Refresh'} onPress={() => void refresh($)} />}
-        {url && <Link href={url} label="Open the full page" />}
-        {items.length > 0 && shown.length === 0 && <Text>{query.trim() ? 'No items here match your search.' : 'No items here.'}</Text>}
-        {tab === 'board' && items.length > 0
-          ? (Object.keys(COLUMNS) as Status[]).map(status => {
-              const column = shown.filter(item => item.status === status)
-              return (
-                <Box key={`column-${status}`} flexDirection="column">
-                  <Text bold underline>{`${COLUMNS[status]} (${column.length})`}</Text>
-                  {column.map(card)}
-                </Box>
-              )
-            })
-          : shown.map(card)}
+        <Text dimColor>{status}</Text>
+        {(slug || url) && (
+          <Box flexWrap="wrap" gap="sm">
+            {slug && <Button key="refresh" label={doing ? 'Refreshing' : 'Refresh'} onPress={() => void refresh($)} />}
+            {url && <Link href={url} label="Open the full page" />}
+          </Box>
+        )}
+        {items.length > 0 && (
+          <Box flexDirection="column" gap={1} marginTop={1} overflowY="scroll">
+            {shown.length === 0 && <Text>{query.trim() ? 'No items here match your search.' : 'No items here.'}</Text>}
+            {tab === 'board'
+              ? (Object.keys(COLUMNS) as Status[]).map(status => {
+                  const column = shown.filter(item => item.status === status)
+                  return (
+                    <Box key={`column-${status}`} flexDirection="column" gap={1}>
+                      <Text bold>{`${COLUMNS[status]} (${column.length})`}</Text>
+                      {column.map(card)}
+                    </Box>
+                  )
+                })
+              : shown.map(card)}
+          </Box>
+        )}
       </Box>
     )
   })
