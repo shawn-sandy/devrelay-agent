@@ -68,7 +68,7 @@ Use your judgment about the order and depth of everything below, except that que
 The markdown spec is the only source of truth. The HTML view is generated from it and never edited by hand.
 
 - `status:` in the front matter moves `draft` → `approved` → `in-progress` → `done`. Older words (`completed`, `todo`) are read but warned about; write these four.
-- Set `created:` when the record is first written and never change it. Set `updated:` to today's date on the same day, and again with every later change to the record.
+- Set `created:` when the record is first written and never change it. Set `updated:` to today's date on the same day, and again with every later change to the record. Recording `published:` alone is not a change: leave `updated:` as it is, or the page shows as out of date.
 - When building starts, set `status: in-progress` and `branch: <branch>` before the first step lands. Writing a blueprint never adds `branch:`; see `references/sync.md` for what the hook does with it.
 - As work lands, tick steps (`1. [x] …`) and criteria (`- [x] …`) in the markdown. The view computes the progress bar from those ticks.
 - A blueprint is `done` only when every step and acceptance criterion is ticked and no developer task is open; the check fails on an open criterion or developer task and warns on an open step. Then set `status: done`; the check warns while everything is ticked and it is not. In Claude Code the plugin's hook sets it (see `references/sync.md`).

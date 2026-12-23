@@ -25,6 +25,11 @@ class UpdatedDate(unittest.TestCase):
         self.assertEqual(self.write("status: approved\nupdated: 2026-01-02\n"),
                          f"---\nstatus: done\nupdated: {today}\n---\n\nupdated: in the body\n")
 
+    def test_comment_on_updated_line_is_kept(self):
+        today = datetime.date.today().isoformat()
+        self.assertEqual(self.write("status: approved\nupdated: 2026-01-02   # set on every change\n"),
+                         f"---\nstatus: done\nupdated: {today}   # set on every change\n---\n\nupdated: in the body\n")
+
     def test_older_record_gains_no_date(self):
         self.assertEqual(self.write("status: approved\n"), "---\nstatus: done\n---\n\nupdated: in the body\n")
 

@@ -20,7 +20,7 @@ Create a compact development brief that communicates the outcome, boundaries, an
 
 ## Brief format
 
-Start the markdown with a front matter block, then the sections below. Write each acceptance criterion as a checkbox (`- [ ]`); the view computes progress from the ticks. Set `created:` when the record is first written and never change it. Set `updated:` to today's date on the same day, and again with every later change to the record.
+Start the markdown with a front matter block, then the sections below. Write each acceptance criterion as a checkbox (`- [ ]`); the view computes progress from the ticks. Set `created:` when the record is first written and never change it. Set `updated:` to today's date on the same day, and again with every later change to the record. Recording `published:` alone is not a change: leave `updated:` as it is, or the page shows as out of date.
 
 ```markdown
 ---

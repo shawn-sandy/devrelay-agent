@@ -147,7 +147,7 @@ def set_front(found, status, branch=""):
     if not front or not STATUS.search(front[0]):
         return False
     head = STATUS.sub(lambda m: m[1] + status, front[0], count=1)
-    head = re.sub(r"^([ \t]*updated[ \t]*:[ \t]*)[^\r\n]*", lambda m: m[1] + datetime.date.today().isoformat(), head, flags=re.M)
+    head = re.sub(r"^([ \t]*updated[ \t]*:[ \t]*)(?:[^#\s]+|(?=\r?$))", lambda m: m[1] + datetime.date.today().isoformat(), head, flags=re.M)
     if branch:
         head = re.sub(r"^[ \t]*branch[ \t]*:[^\r\n]*(?:\r?\n)", "", head, flags=re.M)
         head = re.sub(r"^[ \t]*status[ \t]*:[^\r\n]*(\r?\n)", lambda m: f"{m[0]}branch: {branch}{m[1]}", head, count=1, flags=re.M)

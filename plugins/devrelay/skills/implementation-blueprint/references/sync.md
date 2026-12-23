@@ -24,11 +24,11 @@ Sync the view only if the spec has an `artifact:` key in its front matter, or a 
 
 ## After each step passes its Verify
 
-1. Tick the step, and any acceptance criterion its Verify now proves, following "Prove a step before ticking it". Criteria proven only by `## Verification` are ticked when that walk passes.
+1. Tick the step, and any acceptance criterion its Verify now proves, following "Prove a step before ticking it". Criteria proven only by `## Verification` are ticked when that walk passes. Set `updated:` to today's date with every tick or other change to the record.
 2. Set `status: in-progress` and `branch: <branch>` when building starts, and `status: done` when every step and acceptance criterion is ticked and no developer task is open. In Claude Code the plugin's hook sets `done` after the edit that ticks the last box (see The completion hook and its limits); read the file again before editing it further.
 3. Run `python3 scripts/blueprint.py check <spec>`, then `render <spec> -o <name>.html` (same path as before). Without Python, rebuild the page as the adapter describes. If the check fails, fix the markdown first.
 4. If the spec names an `artifact:` and the host has an artifact tool, update that artifact with the new HTML, using the artifact's live version (read it from the tool each time; the spec stores only the slug). Without an artifact tool, the regenerated HTML file is the update.
-5. Only after the artifact tool has updated the published page, record `published: <fingerprint>` in the front matter, from `python3 scripts/blueprint.py fingerprint <spec>`. The fingerprint leaves out its own line, so recording it does not make the spec out of date. A regenerated local file alone leaves `published:` as it was, so the page still shows as out of date until it is published.
+5. Only after the artifact tool has updated the published page, record `published: <fingerprint>` in the front matter, from `python3 scripts/blueprint.py fingerprint <spec>`. The fingerprint leaves out its own line, so recording it does not make the spec out of date; leave `updated:` as it is in this write. A regenerated local file alone leaves `published:` as it was, so the page still shows as out of date until it is published.
 
 6. Update the document's item in the developer's plan hub, as Updating the plan hub describes. Its calls go in the same messages as steps 3 to 5, not after them.
 
