@@ -4,7 +4,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
-## [0.7.2] — 2026-12-22
+## [0.8.1] — 2026-12-22
 
 ### Changed
 
@@ -15,6 +15,20 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 - When the hook's check of a merge fails, it asks the user and says the check could not finish. The merge used to go ahead unchecked. Other failures stay silent.
 - A `--repo` that belongs to another command in a chain, or to quoted text, no longer hides a merge or a new pull request in this repository, and every merge in a command is checked.
 - An apostrophe in a shell comment no longer hides a merge that follows it.
+
+## [0.8.0] — 2026-12-22
+
+### Added
+
+- Plan Hub: one private page that lists the developer's plans, briefs, blueprints, design docs and recaps with their status, and the `/devrelay-hub` pane that shows it in Claude Code.
+- A Refresh button in the `/devrelay-hub` pane. One press collects new and changed documents, sorts them with `hub.py` and updates the hub in place, with no Claude turn and no browser. It shares one running state with the hub page and starts nothing while another refresh is running, and a refresh that fails says so and can be pressed again. It needs a session with the `claude-artifacts` tools.
+
+### Fixed
+
+- A hub refresh no longer replaces progress that a brief or blueprint sent to the hub with an older copy from GitHub. It keeps the progress until GitHub has that record or a newer one.
+- A hub refresh reports the repositories it could not read.
+- A page that cannot be read no longer removes its item from the hub or resets its status. The refresh says it did not finish, and the next one tries that page again.
+- The pane no longer marks an item as a guess after the developer has chosen its tab.
 
 ## [0.7.1] — 2026-12-22
 
