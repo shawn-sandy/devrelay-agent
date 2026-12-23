@@ -1,8 +1,3 @@
----
-created: 2026-12-19
-repo: shawn-sandy/devrelay-agent
----
-
 # Implementation brief: Build Team builds from any source
 
 2026-12-19 · Shawn

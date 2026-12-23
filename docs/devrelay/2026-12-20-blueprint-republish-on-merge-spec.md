@@ -1,8 +1,3 @@
----
-created: 2026-12-20
-repo: shawn-sandy/devrelay-agent
----
-
 # Spec: keep a blueprint's published page in step after merge
 
 Target: `shawn-sandy/devrelay-agent` (confirmed source of installed `devrelay@devrelay` 0.4.0,

@@ -1,5 +1,4 @@
 ---
-repo: shawn-sandy/devrelay-agent
 status: approved
 created: 2026-12-22
 artifact: d59f9ce8-83d7-4574-9751-f5e2c47c3ee8
