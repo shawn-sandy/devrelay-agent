@@ -565,7 +565,18 @@ const BlueprintCore = (() => {
     return lines.join('\n');
   }
 
-  return { parse, check, progress, overlap, buildPrompt, hasOpenBox };
+  /**
+   * The record's issue, from `issue: <url>`; null for `none`, a missing key or anything that is not a web address.
+   * @param {string|undefined} value @returns {{url: string, label: string}|null}
+   */
+  function issueLink(value) {
+    const url = (value || '').trim();
+    if (!/^https?:\/\/[^\s"'<>]+$/i.test(url)) return null;
+    const number = /\/(\d+)\/?(?:[?#].*)?$/.exec(url);
+    return { url, label: number ? 'Issue #' + number[1] : 'Issue' };
+  }
+
+  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BlueprintCore;
@@ -729,6 +740,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     if (repo) chips.push(`<li class="chip">Repo: ${esc(repo)}</li>`);
     if (spec.meta.type) chips.push(`<li class="chip">Type: ${esc(spec.meta.type)}</li>`);
     if (spec.meta.created) chips.push(`<li class="chip">Created: ${esc(spec.meta.created)}</li>`);
+    const issue = core.issueLink(spec.meta.issue);
+    if (issue) chips.push(`<li class="chip"><a href="${esc(issue.url)}" rel="noopener noreferrer">${esc(issue.label)}</a></li>`);
     if (spec.lanes.length) chips.push(`<li class="chip">${spec.lanes.length} lanes</li>`);
     byId('chips').innerHTML = chips.join('');
     const bar = byId('bar');

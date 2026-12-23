@@ -1,0 +1,63 @@
+# Offering an issue for an approved record
+
+Load this right after an implementation brief or blueprint is approved and its record is saved, and again when you build from a record whose `issue:` is a link. Both skills and every builder follow the same rules. The issue is a copy made at approval; the markdown record stays the source of truth.
+
+## When to ask
+
+Ask once per record, after it is saved with `status: approved`. Do not ask:
+
+- about a draft, or when the developer asked for changes;
+- when the front matter already has `issue:`, whether a link or `none`;
+- when the work started from an existing issue. Record that issue as below and skip the question. Do not edit its title or body.
+
+Look up the record's own repository (its `repo:` key, or the origin remote) and whether it is public. Then ask one question, in whatever way the host asks questions: "Create an issue for this in owner/name?" If the repository is public, add that anyone will be able to read the issue. If you cannot tell, say so.
+
+Approving the record is not a yes to the issue. If the developer approved and asked to build in one go, ask, and start building without waiting for the answer.
+
+- **Yes:** create the issue, then record it.
+- **No:** set `issue: none` in the front matter, so no later session asks again.
+- **No answer, or no one to ask:** create nothing and leave `issue:` out. Do not ask again in this session.
+
+## Create it
+
+Use the issue tool the host has (a connector, or a command-line tool such as `gh` or `glab`), in the repository named in the question. Before creating, search its open issues for the same title; if one is there, ask whether to link that one instead. Create one issue, never one per lane or step.
+
+- **Title:** the record's title, without `Implementation brief:` or `Blueprint:`.
+- **Body:** everything needed to understand the work without opening the links:
+
+```markdown
+**Goal:** <the brief's goal, or the blueprint's objective>
+
+**Scope:**
+<the brief's scope items, or the blueprint's steps grouped by phase or lane, without each Why and Verify>
+
+**Acceptance criteria:**
+- [ ] <each criterion, word for word>
+
+**Record:** <link to the markdown file>
+**Page:** [artifact page](<url>). It is private unless shared; to see it, comment here to ask <developer> for access.
+
+_Copied from the record when it was approved. The markdown record is kept up to date; this issue is not._
+```
+
+- **Record link:** if the file is already on the host, link it at a commit (`https://<host>/owner/name/blob/<commit>/<path>` on GitHub), because a branch link breaks when the branch is deleted. If it is not pushed yet, write the path as plain text, and after the push that contains it, edit the issue to replace the path with that link. Do not commit or push only to get a link.
+- **Page line:** only when the record has an artifact page; use the address on its `**View:**` line. `<developer>` is the name or login of the person who owns the page, without an `@`. Creating the issue never shares the page.
+- Put nothing in the issue that is not in the record.
+
+If there is no issue tool, or creating fails, give the title and body in one copy-ready block, say why, and carry on. Leave `issue:` out; when the developer gives you the address of the issue they made, record it.
+
+## Record it
+
+1. Set `issue: <url>` in the front matter.
+2. Put `**Issue:** [#<number>](<url>)` under the title, below the `**View:**` line if there is one, with a blank line between them.
+3. Refresh the view the way this record is always refreshed (`sync.md` for a blueprint, the brief skill's `references/delivery.md` for a brief). For `issue: none`, refresh with the next update.
+
+## While building
+
+This applies only when `issue:` is a link. If any of it fails, say so in one line and keep building.
+
+- **Building starts** (`status: in-progress`): add the repository's own in-progress label to the issue. Look for one first, in any spelling (`in progress`, `in-progress`, `status: in progress`); create `in progress` only when there is none.
+- **Pull requests:** every pull request that builds the record names the issue in its description from the moment it opens: `Refs #<number>` while any step or criterion is open, `Closes #<number>` once all are ticked. When the last box is ticked after the pull request opened, change `Refs` to `Closes` in its description. If the work spans several pull requests, only the last one says `Closes`. If the issue is in another repository, write `owner/name#<number>`. A host closes the issue only when the pull request merges into the default branch; for any other base, say that the issue has to be closed by hand.
+- **Parked or finished** (`branch:` removed, or `status: done`): remove the label.
+
+Do not copy ticks to the issue, add other labels, assign people or set project fields.

@@ -4,6 +4,14 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-23
+
+### Added
+
+- After a brief or blueprint is approved and saved, the agent asks once whether to create an issue for it. A yes creates one issue with the goal, scope or steps, acceptance criteria, and links to the markdown record and its artifact page, with a note on how to ask for access. A no is saved as `issue: none`. Without an issue tool, the text is given ready to paste.
+- While that work is built, the issue carries an in-progress label and every pull request names it; the one that finishes the work closes it on merge.
+- The brief and blueprint views show a link to the issue.
+
 ## [0.8.3] — 2026-12-23
 
 ### Changed

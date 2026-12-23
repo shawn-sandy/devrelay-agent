@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.8.3 provides seven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security and Plan Hub. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.9.0 provides seven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security and Plan Hub. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -50,7 +50,7 @@ Use this before coding when a concise agreement on scope is enough.
 
 > Write an implementation brief to align first-time guest counts across the dashboard and export. Preserve existing reporting windows and require cross-year regression tests. Do not implement yet.
 
-**Expected result:** a short goal, scope, constraints, acceptance criteria, delivery, and an explicit approval question. The brief is not a full technical specification. It is also shown as an HTML page with its status (draft, approved, in-progress, done) and a progress bar from its ticked acceptance criteria; in Claude that page is one artifact that is updated after each revision and status change, and elsewhere the HTML file is handed over beside the markdown. The markdown is the only source of truth. Once approved, the final brief is saved as a markdown record (see [Records](../README.md#records)). After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
+**Expected result:** a short goal, scope, constraints, acceptance criteria, delivery, and an explicit approval question. The brief is not a full technical specification. It is also shown as an HTML page with its status (draft, approved, in-progress, done) and a progress bar from its ticked acceptance criteria; in Claude that page is one artifact that is updated after each revision and status change, and elsewhere the HTML file is handed over beside the markdown. The markdown is the only source of truth. Once approved, the final brief is saved as a markdown record (see [Records](../README.md#records)) and you are asked whether to [create an issue](#issues-for-approved-work). After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
 
 ## Live Verification
 
@@ -100,11 +100,21 @@ Use this before a large or multi-part build: a migration, a feature spanning sev
 
 > Blueprint the move of our settings pages to the new design system. Split it into lanes Build Team can run in parallel, and wait for my approval.
 
-Expected: one round of questions, then a markdown blueprint. Every step carries a Why and a Verify, the acceptance criteria are checkable, and lanes own separate files. The blueprint passes its check before you see it. The agent runs the helper from the installed skill's own folder, `python3 <skill folder>/scripts/blueprint.py check <blueprint.md>`, or walks the same rules by hand. In a copy of this repository the skill folder is `plugins/devrelay/skills/implementation-blueprint`. An HTML view shows status and a progress bar computed from the ticked boxes in the markdown. In Claude it arrives as an artifact where available; in ChatGPT and other agents, as `.md` and `.html` files. Once you approve it, the record is saved (see [Records](../README.md#records)) and nothing is built until you ask. When a published blueprint's pull request merges, the page is republished from the spec; in Claude Code a plugin hook reminds the session after `gh pr merge`, but a merge clicked on GitHub is not seen and is caught at the next closing step.
+Expected: one round of questions, then a markdown blueprint. Every step carries a Why and a Verify, the acceptance criteria are checkable, and lanes own separate files. The blueprint passes its check before you see it. The agent runs the helper from the installed skill's own folder, `python3 <skill folder>/scripts/blueprint.py check <blueprint.md>`, or walks the same rules by hand. In a copy of this repository the skill folder is `plugins/devrelay/skills/implementation-blueprint`. An HTML view shows status and a progress bar computed from the ticked boxes in the markdown. In Claude it arrives as an artifact where available; in ChatGPT and other agents, as `.md` and `.html` files. Once you approve it, the record is saved (see [Records](../README.md#records)), you are asked whether to [create an issue](#issues-for-approved-work), and nothing is built until you ask. When a published blueprint's pull request merges, the page is republished from the spec; in Claude Code a plugin hook reminds the session after `gh pr merge`, but a merge clicked on GitHub is not seen and is caught at the next closing step.
 
 **Tracking progress.** The markdown is the only source of truth. As work lands, steps and criteria are ticked in the `.md` file and the view is regenerated. Status moves from draft to approved, in progress and done, and the check refuses "done" while any acceptance criterion is unticked.
 
 **Planning by default.** This is opt-in. Add `When I ask you to plan work, use the implementation-blueprint skill.` to your own `CLAUDE.md` or `AGENTS.md`.
+
+## Issues for approved work
+
+After you approve a brief or blueprint, the agent asks once whether to create an issue for it, and says so if the repository is public.
+
+- **Yes** creates one issue with the goal, scope or steps, acceptance criteria, a link to the markdown record and a link to its artifact page. Artifact pages stay private, so the issue tells readers to comment to ask you for access. The record and its view link back to the issue.
+- **No** is saved in the record as `issue: none`, so you are not asked again.
+- Without a way to create issues, you get the title and body ready to paste.
+
+While the work is built, the issue carries an in-progress label and each pull request names it. The pull request that finishes the work closes it on merge. Ticks are not copied to the issue; the markdown record stays the source of truth.
 
 ## Build Team
 
