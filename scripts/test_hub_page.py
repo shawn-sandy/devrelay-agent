@@ -107,6 +107,23 @@ class ListTests(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed; the hub page logic needs it")
+class InstallTests(unittest.TestCase):
+    def test_the_button_shows_only_where_installing_or_opening_is_possible(self):
+        cases = [("available", False, False, "install"), ("installed", True, False, "open"),
+                 ("installed", False, False, None),   # installed, but this view cannot open it
+                 ("available", False, True, None),    # already inside the installed app
+                 ("unavailable", False, False, None), (None, False, False, None), ("anything", True, False, None)]
+        for state, can_open, in_app, want in cases:
+            with self.subTest(state=state, can_open=can_open, in_app=in_app):
+                self.assertEqual(run("HubCore.install(d.state, d.canOpen, d.inApp)", state=state, canOpen=can_open, inApp=in_app), want)
+
+    def test_the_page_asks_for_no_desktop_permissions_and_hides_the_button_at_first(self):
+        html = (ASSETS / "hub.html").read_text(encoding="utf-8")
+        self.assertNotIn("claude-artifacts-manifest", html)
+        self.assertRegex(html, r'<button type="button" id="install" hidden>')
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed; the hub page logic needs it")
 class CorrectionTests(unittest.TestCase):
     def test_correction_wins_over_the_item(self):
         row = item(project="wrong", review=True)

@@ -113,7 +113,10 @@ const HubCore = (() => {
   /** @param {string} code */
   const mayHaveRun = (code) => !NOTHING_RAN.includes(code);
 
-  return { KINDS, STATUSES, link, items, view, board, projects, actions, request, correct, refresh, mayHaveRun };
+  /** What the install button does, or null to keep it hidden. @param {unknown} state @param {boolean} canOpen @param {boolean} inApp */
+  const install = (state, canOpen, inApp) => (inApp ? null : state === 'available' ? 'install' : state === 'installed' && canOpen ? 'open' : null);
+
+  return { KINDS, STATUSES, link, items, view, board, projects, actions, request, correct, refresh, mayHaveRun, install };
 })();
 // @ts-ignore -- CommonJS export so the tests can load this script in Node.
 if (typeof module !== 'undefined') module.exports = HubCore;
@@ -509,6 +512,20 @@ if (typeof document !== 'undefined') (() => {
   }
   setInterval(drawRefresh, 60000); // a run that never finishes stops blocking the button after 30 minutes
   const askRefresh = () => ask('Refresh your plan hub', 'Send this to Claude to collect your documents again. Open Claude with the text, or copy it.', REFRESH_TEXT);
+
+  // Installing as a desktop app is offered only where the Claude desktop app allows it. The page asks for no permissions.
+  use('desktop').then(async (desktop) => {
+    const can = desktop && desktop.install;
+    if (!can) return;
+    let state = null;
+    try { state = await can.state(); } catch { return; }
+    const action = HubCore.install(state, typeof can.open === 'function', Boolean(desktop.fs));
+    if (!action) return;
+    const button = /** @type {HTMLButtonElement} */ ($('install'));
+    button.textContent = action === 'install' ? 'Install app' : 'Open app';
+    button.hidden = false;
+    button.addEventListener('click', () => { Promise.resolve(action === 'install' ? can.request() : can.open()).catch(() => {}); });
+  });
 
   $('refresh').addEventListener('click', async () => {
     if (starting || HubCore.refresh(settings, Date.now()) === 'running') return;

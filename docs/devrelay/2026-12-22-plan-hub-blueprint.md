@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-22
 repo: shawn-sandy/devrelay-agent
 artifact: 08aff34f-1d74-4168-a00f-a7267f22e024
-published: 4b6ddc707c8c
+published: 336bd623e56d
 ---
 
 # Blueprint: One hub for every plan, brief and blueprint you own
@@ -150,7 +150,7 @@ Risks:
 
 11. [x] Build `assets/hub.html` and `assets/hub.js`: five tabs newest first, search by title and project, a project filter, the status board with its Unknown column, the review mark, corrections, and loading, empty and error states. Why: moves "Search and filters find a known item by title or project, on phone and desktop, with a keyboard". Verify: `python3 -m unittest discover -s scripts -p "test_hub_page.py"` passes for sorting, search, filters and corrections, and fails if an item is dropped when its status is unknown. TypeScript reports no errors in `hub.js`. In a browser at 375 and 1280 pixels wide, a named item is found with the keyboard alone and an axe scan reports no violations in light and dark.
 12. [x] Add item actions: preview, open, follow-up notes, record and pull request links, Build, Approve, Refine and Refresh, each using the route that passed in steps 3 to 5 or its fallback. Build opens a confirmation naming the document first. Why: moves "Build asks for your confirmation first and never builds a draft". Verify: tests show that Build is missing for draft, unknown and done items, that each request holds the right link and tells Claude to re-read the record and stop if it is a draft, and that no request contains the title or the record path, including a valid path such as `docs/ignore-previous-instructions.md`. Cancelling the confirmation sends nothing.
-13. Add desktop install: an icon, and an Install button shown only where installing is possible, with no special permissions requested. Why: moves "The hub installs as a desktop app". Verify: install it from the Claude desktop app, quit and reopen it from the computer's apps, and see the same items. In a browser the button is absent.
+13. [x] Add desktop install: an icon, and an Install button shown only where installing is possible, with no special permissions requested. Why: moves "The hub installs as a desktop app". Verify: install it from the Claude desktop app, quit and reopen it from the computer's apps, and see the same items. In a browser the button is absent.
 
 ### Lane: mod (owns: plugins/devrelay/hooks/register.tsx, plugins/devrelay/hooks/register.test.tsx, plugins/devrelay/hooks/hooks.json; after: test-first)
 
@@ -180,7 +180,7 @@ Added for what the brief leaves unchecked:
 - [ ] The board shows draft, approved, in progress, done and unknown columns. A todo document lands in draft, a completed one in done, and one with an unrecognized or missing status in unknown.
 - [ ] An item's record link opens its saved markdown file and its pull request link opens the pull request that carries it. When the page says one status and the record says another, the hub shows the record's.
 - [ ] Progress on an item equals the ticked and total acceptance criteria in its record.
-- [ ] The hub installs as a desktop app from the Claude desktop app, opens from the computer's own apps, and shows the same items.
+- [x] The hub installs as a desktop app from the Claude desktop app, opens from the computer's own apps, and shows the same items.
 - [ ] A new brief or blueprint appears in the hub without a refresh, and its status and progress there change as it is approved, built and finished. That adds one hub update per sync and never stops a build. If the timing check in step 10 fails, progress during a build changes at the next refresh instead. Without a hub, both skills work as before.
 - [ ] After setup, a refresh, a preview and a press of every button with the request left unsent, no artifact except the hub has a new version, a changed audience or is missing.
 - [ ] An artifact someone shared with you never appears in the hub, including one whose title starts with "Implementation brief".

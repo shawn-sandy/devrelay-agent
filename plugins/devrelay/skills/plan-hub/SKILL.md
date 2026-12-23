@@ -49,6 +49,7 @@ If a hub was found, say so, give its link, and stop: running setup again never m
    - `comments`: `{}`
    - `db`: `{"rules": [{"path": "", "read": "owner", "write": "owner"}]}`
    - `mcp`: `{"servers": [{"server": "Claude Code Remote", "tools": ["fire_trigger"]}]}`
+   - `desktop`: `{}`, so the page can offer to install itself as a desktop app. It asks for no desktop permissions.
 4. Save `{"slug": "...", "url": "..."}` to `~/.devrelay/hub.json`, using the link the artifact tool returned.
 5. Run the first refresh as `references/refresh.md` describes. On the first run, ask which repositories hold the developer's saved records and store them as `repos`.
 6. Review the unsure items with the developer (see Review).
