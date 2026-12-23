@@ -636,7 +636,16 @@ const BlueprintCore = (() => {
     return { url, label: number ? 'Issue #' + number[1] : 'Issue' };
   }
 
-  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, parseHandoff, checkHandoff, handoffProgress, handoffGroups, handoffPrompt };
+  /**
+   * The record's priority, from `priority: <name>`, in the repository's own words; null for `none` or a missing key.
+   * @param {string|undefined} value @returns {string|null}
+   */
+  function priorityName(value) {
+    const name = (value || '').trim();
+    return name && name.toLowerCase() !== 'none' ? name : null;
+  }
+
+  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, parseHandoff, checkHandoff, handoffProgress, handoffGroups, handoffPrompt };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BlueprintCore;
@@ -806,6 +815,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     if (spec.meta.created) chips.push(`<li class="chip">Created: ${esc(spec.meta.created)}</li>`);
     const issue = core.issueLink(spec.meta.issue);
     if (issue) chips.push(`<li class="chip"><a href="${esc(issue.url)}" rel="noopener noreferrer">${esc(issue.label)}</a></li>`);
+    const priority = core.priorityName(spec.meta.priority);
+    if (priority) chips.push(`<li class="chip">Priority: ${esc(priority)}</li>`);
     if (spec.lanes.length) chips.push(`<li class="chip">${spec.lanes.length} lanes</li>`);
     byId('chips').innerHTML = chips.join('');
     const bar = byId('bar');

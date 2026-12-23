@@ -1,0 +1,108 @@
+"""First drafts are checked for gaps before approval, and issues get one suggested priority."""
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from validate_marketplace import ROOT
+from test_blueprint import VALID, blueprint
+from test_brief import SAMPLE, brief
+
+SKILLS = ROOT / "plugins/devrelay/skills"
+
+
+def text(path):
+    return (SKILLS / path).read_text(encoding="utf-8")
+
+
+def section(body, name):
+    return body.split(f"## {name}\n", 1)[1].split("\n## ", 1)[0]
+
+
+GAPS = text("implementation-blueprint/references/gap-check.md")
+ISSUE = text("implementation-blueprint/references/issue.md")
+
+
+class GapCheckTests(unittest.TestCase):
+    def test_both_skills_check_between_the_draft_and_approval(self):
+        for skill, before, after in (
+                ("implementation-brief", "Show the first draft", "for explicit approval"),
+                ("implementation-blueprint", "the blueprint itself through the host's adapter", '"Approve this blueprint, or request changes?"')):
+            with self.subTest(skill=skill):
+                body = text(f"{skill}/SKILL.md")
+                path = re.search(r"Follow `([^`]*gap-check\.md)`", body)
+                self.assertTrue((SKILLS / skill / path[1]).resolve().is_file())
+                self.assertLess(body.index(before), path.start())
+                self.assertLess(path.start(), body.index(after))
+                self.assertIn("one question at a time", body)
+
+    def test_it_runs_once_and_not_after_a_revision(self):
+        when = section(GAPS, "When to run it")
+        for rule in ("once per document", "Do not run it again after a revision", "still gets the check before building",
+                     "Do not ask again anything the developer already answered"):
+            self.assertIn(rule, when)
+
+    def test_the_interview_can_stop_or_be_skipped(self):
+        interview = section(GAPS, "Interview the developer")
+        for rule in ("one at a time, the most important first", "your recommended answer", "read aloud", "stops early",
+                     "say so in one line and go on", "No one to ask:** ask nothing"):
+            self.assertIn(rule, interview)
+
+    def test_assumed_answers_are_named_and_are_not_approval(self):
+        update = section(GAPS, "Update the draft")
+        for rule in ("`Assumed:`", "name every assumed answer", "the size rule applies now", "is not approval"):
+            self.assertIn(rule, update)
+
+
+class PriorityTests(unittest.TestCase):
+    def test_one_suggestion_that_the_developer_can_change(self):
+        self.assertIn("Suggest one priority, never a list", section(ISSUE, "Priority"))
+        ask = section(ISSUE, "When to ask")
+        self.assertIn("with another priority", ask)
+        self.assertIn('"No priority" creates the issue without one', ask)
+
+    def test_nothing_is_created_to_hold_a_priority(self):
+        rules = section(ISSUE, "Priority")
+        self.assertLess(rules.index("Its Priority field"), rules.index("Its existing priority label"))
+        for rule in ("Never create a priority field, an option or a label", "create the issue anyway", "keep the priority in the record"):
+            self.assertIn(rule, rules)
+
+    def test_the_priority_is_recorded_and_not_changed_later(self):
+        self.assertIn("`priority: <name>`", section(ISSUE, "Record it"))
+        self.assertIn("do not change it later", section(ISSUE, "While building"))
+
+    def test_the_key_changes_no_check(self):
+        for module, record in ((brief, SAMPLE), (blueprint, VALID)):
+            with self.subTest(module=module.__name__):
+                before = module.parse(record)
+                after = module.parse(record.replace("---\n", "---\npriority: High\n", 1))
+                self.assertEqual(after["meta"]["priority"], "High")
+                self.assertEqual(module.check(before), module.check(after))
+                self.assertEqual(module.progress(before), module.progress(after))
+
+    def test_both_views_show_it_escaped(self):
+        for path in ("implementation-blueprint/assets/blueprint.html", "implementation-brief/assets/brief.html"):
+            self.assertIn("Priority: ${esc(priority)}", text(path), path)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_none_and_a_missing_key_show_nothing(self):
+        core = re.search(r'<script id="blueprint-core">(.*?)</script>', text("implementation-blueprint/assets/blueprint.html"), re.S)[1]
+        cases = ["High", " P1 ", "none", "None", "", None]
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "priority.cjs"
+            script.write_text(core + "\nconst c = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
+                              "process.stdout.write(JSON.stringify(c.map((v) => module.exports.priorityName(v === null ? undefined : v))));\n",
+                              encoding="utf-8")
+            result = subprocess.run(["node", str(script)], input=json.dumps(cases), capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), ["High", "P1", None, None, None, None])
+
+
+if __name__ == "__main__":
+    unittest.main()
