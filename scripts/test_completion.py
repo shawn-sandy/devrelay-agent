@@ -428,7 +428,8 @@ class LinkTests(FlowCase):
                         f"true; cd {other} & wait; {merge}", f"false && cd {other}; {merge}", f"false && cd {other}\n{merge}",
                         f"true || cd {other}; {merge}", f"W={other}; cd '$W'; {merge}",
                         f"W=.\nif false; then\n  W={other}\nfi\ngit -C \"$W\" status; {merge}",
-                        f"W=.; (W={other}); cd $W; {merge}", f'printf %s \\"; # " ; cd {other}\n{merge}'):
+                        f"W=.; (W={other}); cd $W; {merge}", f"W=.; false && W={other}; cd $W; {merge}", f"W=.; true || W={other}; cd $W; {merge}",
+                        f"W=.; W={other} | cat; cd $W; {merge}", f'printf %s \\"; # " ; cd {other}\n{merge}'):
             with self.subTest(command=command):
                 self.assertAsks(self.before(command), "a-brief.md")
 

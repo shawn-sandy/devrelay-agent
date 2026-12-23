@@ -480,11 +480,13 @@ def find_root(cwd, command="", options=""):
     code = code[:block.start()] if block else code
     for step in STEP.finditer(code):
         chained, target, name, value = step.groups()
+        # A step apart runs in its own shell; after `&&` or `||` it may be skipped, unless only `&&` leads to the git command.
+        if (APART.match(code, step.end()) or chained == "||"
+                or chained == "&&" and (block or SKIPPABLE.search(code, step.end()))):
+            continue
         if name:
             values[name] = expand(value or "")
-        # After `&&` or `||` a cd may be skipped, unless only `&&` leads from it to the git command.
-        elif not (GOES_BACK.search(command) or APART.match(code, step.end())
-                  or chained == "||" or chained == "&&" and (block or SKIPPABLE.search(code, step.end()))):
+        elif not GOES_BACK.search(command):
             cwd = move(cwd, target)
     for word in FOLDER.findall(options or ""):
         cwd = move(cwd, word)
