@@ -51,6 +51,15 @@ class ListTests(unittest.TestCase):
     def view(self, **filters):
         return run("ids(HubCore.view(read(d.rows).shown, d.filters))", rows=self.ROWS, filters=filters)
 
+    def test_needs_review_keeps_only_unsure_items_on_tabs_and_on_the_board(self):
+        rows = {**self.ROWS, "guess": item(title="Guessed", review=True), "fixed": item(title="Fixed", review=True)}
+        expr = "ids(HubCore.view(HubCore.items(Object.entries(d.rows).map(([id, data]) => ({id, data})), d.fixes).shown, d.filters))"
+        fixes = {"fixed": {"kind": "plan"}}  # a tab the developer chose is no longer unsure
+        self.assertEqual(run(expr, rows=rows, fixes=fixes, filters={"review": True}), ["guess"])
+        self.assertIn("fixed", run(expr, rows=rows, fixes=fixes, filters={}))
+        board = run("HubCore.board(read(d.rows).shown, {review: true}).flatMap((c) => ids(c.items))", rows=rows)
+        self.assertEqual(sorted(board), ["fixed", "guess"])
+
     def test_newest_first_and_undated_last(self):
         self.assertEqual(self.view(kind="brief"), ["new", "mid", "old", "undated"])
 

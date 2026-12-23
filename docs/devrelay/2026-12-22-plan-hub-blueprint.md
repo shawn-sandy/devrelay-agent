@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-22
 repo: shawn-sandy/devrelay-agent
 artifact: 08aff34f-1d74-4168-a00f-a7267f22e024
-published: cdca8828c6a1
+published: b307b9ea69ef
 ---
 
 # Blueprint: One hub for every plan, brief and blueprint you own
@@ -82,7 +82,7 @@ Risks:
 - **Lost corrections.** Refresh and the developer both write to the hub. They write to separate documents, so refresh cannot overwrite a correction.
 - **A half-finished refresh.** An item is removed only after the whole list was read.
 - **Overlapping work.** Open pull requests [29](https://github.com/shawn-sandy/devrelay-agent/pull/29), [36](https://github.com/shawn-sandy/devrelay-agent/pull/36) and [37](https://github.com/shawn-sandy/devrelay-agent/pull/37) change the brief and blueprint skills, and 36 and 37 both claim version 0.6.1. Settle those before step 10 and update the branch from main.
-- **False matches.** Titles such as "Morning brief" and "competitive brief" are not implementation briefs. Titles alone never decide a brief that DevRelay did not make. A page titled exactly "Morning brief" is a daily digest and is left out of the hub altogether.
+- **False matches.** Titles such as "Morning brief" and "competitive brief" are not implementation briefs. Titles alone never decide a brief that DevRelay did not make. A page titled exactly "Morning brief" is a daily digest and is left out of the hub altogether. Items whose tab was a guess are gathered by a "Needs review" filter on the page, shown with a count only when there are some. A refresh on a schedule never asks about them; one the developer runs may also ask once in chat.
 
 ## Decisions
 

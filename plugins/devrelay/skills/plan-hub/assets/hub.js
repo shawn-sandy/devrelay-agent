@@ -5,7 +5,7 @@
 
 /** @typedef {{id: string, title: string, kind: string, status: string, url: string, updated: number, project: string, recordPath: string, recordUrl: string, prUrl: string, reason: string, progress: {done: number, total: number}|null, notes: string[], review: boolean}} Item */
 /** @typedef {{kind?: string, project?: string, hidden?: boolean}} Correction */
-/** @typedef {{kind?: string, query?: string, project?: string}} Filters */
+/** @typedef {{kind?: string, query?: string, project?: string, review?: boolean}} Filters */
 
 const HubCore = (() => {
   const KINDS = ['plan', 'brief', 'blueprint', 'design', 'recap'];
@@ -65,17 +65,17 @@ const HubCore = (() => {
   }
 
   /** The matching items, newest first. @param {Item[]} list @param {Filters} filters */
-  function view(list, { kind, query, project }) {
+  function view(list, { kind, query, project, review }) {
     const words = (query || '').toLowerCase().split(/\s+/).filter(Boolean);
     return list.filter((i) => {
       const hay = (i.title + '\n' + i.project).toLowerCase();
-      return (!kind || i.kind === kind) && (!project || i.project === project) && words.every((w) => hay.includes(w));
+      return (!kind || i.kind === kind) && (!project || i.project === project) && (!review || i.review) && words.every((w) => hay.includes(w));
     }).sort((a, b) => b.updated - a.updated || a.title.localeCompare(b.title) || (a.id < b.id ? -1 : 1));
   }
 
   /** @param {Item[]} list @param {Filters} filters */
-  function board(list, { query, project }) {
-    const work = view(list, { query, project }).filter((i) => WORK.includes(i.kind));
+  function board(list, { query, project, review }) {
+    const work = view(list, { query, project, review }).filter((i) => WORK.includes(i.kind));
     return STATUSES.map((status) => ({ status, items: work.filter((i) => i.status === status) }));
   }
 
@@ -158,11 +158,12 @@ if (typeof document !== 'undefined') (() => {
   const soon = (p) => Promise.race([p, new Promise((done) => setTimeout(() => done(null), 4000))]);
 
   // ---- State. Filters live here and in the fields, never in the rows, so new data cannot change them.
-  const ui = { kind: 'plan', board: false, query: '', project: '' };
+  const ui = { kind: 'plan', board: false, review: false, query: '', project: '' };
   try {
     const saved = JSON.parse(sessionStorage.getItem('plan-hub') || '{}');
     if (HubCore.KINDS.includes(saved.kind)) ui.kind = saved.kind;
     ui.board = saved.board === true;
+    ui.review = saved.review === true;
     if (typeof saved.query === 'string') ui.query = saved.query;
     if (typeof saved.project === 'string') ui.project = saved.project;
   } catch {}
@@ -218,7 +219,12 @@ if (typeof document !== 'undefined') (() => {
     hub = HubCore.items(rows || [], fixes || {});
     const loaded = rows !== null && fixes !== null;
     try { sessionStorage.setItem('plan-hub', JSON.stringify(ui)); } catch {}
-    const filters = { query: ui.query, project: ui.project };
+    const filters = { query: ui.query, project: ui.project, review: ui.review };
+    // Items whose tab Claude guessed, gathered in one place. The button stays while it is on, so it can be turned off.
+    const unsure = hub.shown.filter((i) => i.review).length;
+    $('review-toggle').hidden = !unsure && !ui.review;
+    put($('review-toggle'), `Needs review ${unsure}`);
+    $('review-toggle').setAttribute('aria-pressed', String(ui.review));
     $('tabs').hidden = $('panel').hidden = ui.board;
     $('board').hidden = !ui.board;
     $('board-toggle').setAttribute('aria-pressed', String(ui.board));
@@ -266,7 +272,7 @@ if (typeof document !== 'undefined') (() => {
     else if (count) line = `${count} ${count === 1 ? (ui.board ? 'work item' : ONE[ui.kind].toLowerCase()) : what}, newest first.`;
     else {
       const others = ui.board ? [] : HubCore.KINDS.filter((k) => counts[k]).map((k) => `${TABS[k]} ${counts[k]}`);
-      line = ui.query.trim() || ui.project ? `No ${what} match.` + (others.length ? ` Matches on other tabs: ${others.join(', ')}.` : '') : `No ${what} yet.`;
+      line = ui.query.trim() || ui.project || ui.review ? `No ${what} match.` + (others.length ? ` Matches on other tabs: ${others.join(', ')}.` : '') : `No ${what} yet.`;
     }
     if (loaded && hub.skipped) line += ` Entries that could not be read: ${hub.skipped}.`;
     if (loaded && late && !fresh && !failure) line += ' This may be out of date.';
@@ -288,6 +294,7 @@ if (typeof document !== 'undefined') (() => {
   $('project').addEventListener('change', () => { ui.project = $('project').value; draw(); });
   $('project').addEventListener('blur', drawProjects);
   $('board-toggle').addEventListener('click', () => { ui.board = !ui.board; draw(); });
+  $('review-toggle').addEventListener('click', () => { ui.review = !ui.review; draw(); });
   for (const kind of HubCore.KINDS) $('tab-' + kind).addEventListener('click', () => { ui.kind = kind; draw(); });
   $('tabs').addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     const last = HubCore.KINDS.length - 1, at = HubCore.KINDS.indexOf(ui.kind);

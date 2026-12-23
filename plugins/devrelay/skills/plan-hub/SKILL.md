@@ -68,7 +68,7 @@ Find the hub. If there is none, say so and offer to set one up. Otherwise follow
 
 ## Review
 
-A refresh returns the slugs it was unsure of. For each, show the title, the kind it was given and its link, all in one list. Ask the developer to confirm or correct them in one round. They can also fix them on the page itself. For each answer, write `corrections/<slug>` with only the fields they chose (`kind`, `project` or `hidden`), as `references/data.md` describes. A correction always wins, so the next refresh keeps it. If they do not answer, leave the items marked for review.
+A refresh returns the slugs it was unsure of. For each, show the title, the kind it was given and its link, all in one list. Ask the developer to confirm or correct them in one round. They can also fix them on the page itself, where the "Needs review" filter gathers them. When nobody is there to answer, as on a scheduled refresh, ask nothing: the page shows them. For each answer, write `corrections/<slug>` with only the fields they chose (`kind`, `project` or `hidden`), as `references/data.md` describes. A correction always wins, so the next refresh keeps it. If they do not answer, leave the items marked for review.
 
 ## A host with no artifact tool
 
