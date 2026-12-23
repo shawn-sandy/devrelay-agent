@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.12.0 provides seven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security and Plan Hub. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.13.0 provides nine independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup and Manage Setup. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -13,7 +13,7 @@ Claude Code marketplace installation commands are in the README. In ChatGPT, use
 
 ## Plugin and command reference
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing seven independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing nine independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -24,6 +24,8 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing seven i
 | [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Starts from a prototype, an approved blueprint, a design or a web page. For small jobs, use Build Task. |
 | [Build Task](../plugins/devrelay/skills/build-task/SKILL.md) | `/devrelay:build-task` | Build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record. |
 | [Plan Hub](../plugins/devrelay/skills/plan-hub/SKILL.md) | `/devrelay:plan-hub` | List your plans, briefs, blueprints, design docs and recaps with their status on one private page. In Claude Code, `/devrelay-hub` shows it in a pane with a Refresh button. |
+| [Create Setup](../plugins/devrelay/skills/create-setup/SKILL.md) | `/devrelay:create-setup` | Give a skill, plugin or mod you share its own setup, so people change its settings in a form. They do not need DevRelay. |
+| [Manage Setup](../plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -34,6 +36,8 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing seven i
 /devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
 /devrelay:build-team Build out the full dashboard from docs/prototypes/dashboard.html; ask before building.
 /devrelay:build-task Add an empty state to the projects list; show me the spec before building.
+/devrelay:create-setup Give the skill in skills/notes a setup; show me the settings before writing anything.
+/devrelay:manage-setup open
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
@@ -158,6 +162,31 @@ Use this for one small, one-off task: a component, a fix, a small feature. It ke
 > Use Build Task to add an empty state to the projects list. Follow the repo's conventions and show me the spec before building.
 
 Expected: at most one short round of questions, then a spec of a few lines (task, files, conventions, checks, follow-ups) for approval. After approval it builds in one pass, runs the checks, and saves a markdown record (see [Records](../README.md#records)). Nothing is committed without a separate request.
+
+## Create Setup and Manage Setup
+
+Use Create Setup when people who install your skill, plugin or mod need to adjust it. It asks what the setup is for and what to work from: a skill, a settings file, a mod or your description. It then shows the settings as a table and writes nothing until you approve.
+
+**Example: from a skill**
+
+> Create a setup for my notes skill. People should choose the folder and the tone. Both for the person and for each project.
+
+**Expected result:** a `setup` skill inside your plugin with its own `setup.json`, form and script, and a short section in your skill that reads the settings. The people you share it with do not need DevRelay. A setup made for a mod also gets `setup-settings.ts`, which reads the settings with exact types. The mod itself is not written.
+
+The person using it says:
+
+| Say | What happens |
+| --- | --- |
+| "Open setup" | A private page opens with the form filled in. They change it, press Save, then say "save my setup" |
+| "Save my setup" | The agent checks the answers, shows what will change and where, and writes the file after a yes |
+| "Update setup, make the tone playful" | One setting changes, with no form. The change is still shown first |
+| "Show my setup" | The settings in force, and whether each is the default, their own or the project's |
+
+A page cannot write files, which is why saving has two steps. Personal settings go in `~/.agent-setups/<name>/` and project settings in `.agent-setups/<name>/` in the project. Where there are no artifacts, the same settings are asked for in the conversation. Passwords and keys are never collected: a setting can hold the name of an environment variable instead. The format is in [data.md](../plugins/devrelay/skills/manage-setup/references/data.md).
+
+To give people a newer copy after DevRelay changes, ask to update the setup in your plugin. Your `setup.json` is kept.
+
+**DevRelay's own setup** has two settings, both for the Plan Hub: repositories it always reads, and how many days it looks back for new documents (30 unless you change it). Say "open DevRelay setup". They count from the next refresh on your computer, in chat or in the `/devrelay-hub` pane, and a scheduled refresh follows after that. Without a setup the hub works as before.
 
 ## End-to-end workflow
 

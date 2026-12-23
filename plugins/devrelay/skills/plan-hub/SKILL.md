@@ -28,7 +28,7 @@ A developer's documents end up spread across many artifacts, and the artifact li
 - Keep page text out of the conversation: save pages to files and let `scripts/hub.py` read them. Show the developer titles, kinds, counts and links only.
 - The hub stays private. Never change who can see it, and never add a GitHub token or any other secret to it.
 - One hub per developer. Look for an existing hub before making one.
-- For now the hub takes in only documents changed in the last 30 days. Say so when you report, with the number left out.
+- The hub takes in only documents changed in the last 30 days, or the number of days in the developer's DevRelay setup. Say so when you report, with the number left out.
 - `references/data.md` is the shape of everything stored. Do not add fields or collections that it does not name.
 
 ## Find the hub
@@ -51,12 +51,12 @@ If a hub was found, say so, give its link, and stop: running setup again never m
    - `mcp`: `{"servers": [{"server": "Claude Code Remote", "tools": ["fire_trigger"]}]}`
    - `desktop`: `{}`, so the page can offer to install itself as a desktop app. It asks for no desktop permissions.
 4. Save `{"slug": "...", "url": "..."}` to `~/.devrelay/hub.json`, using the link the artifact tool returned.
-5. Run the first refresh as `references/refresh.md` describes. On the first run, ask which repositories hold the developer's saved records and store them as `repos`.
+5. Run the first refresh as `references/refresh.md` describes. On the first run, ask which repositories hold the developer's saved records and store them as `repos`, unless their DevRelay setup already lists some.
 6. Review the unsure items with the developer (see Review).
 7. Make the two offers, each as its own question, and do only what gets a yes:
    - Pin the hub to their claude.ai sidebar.
    - Refresh it on a schedule. `references/refresh.md` says how the task is made. Without it, the page's Refresh button shows text to send to Claude.
-8. Report: the hub's link, how many items it holds, how many are marked for review, and what was pinned or scheduled.
+8. Report: the hub's link, how many items it holds, how many are marked for review, and what was pinned or scheduled. Say that "open setup" changes which repositories it always reads and how far back it looks.
 
 ## Open
 

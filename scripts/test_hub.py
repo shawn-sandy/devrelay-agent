@@ -153,7 +153,16 @@ class HubTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.run_dir = Path(folder.name).resolve()
         (self.run_dir / "pages").mkdir()
+        self.home = self.run_dir / "home"  # never the real one: a developer's own setup must not change the tests
+        patch = mock.patch.object(hub.Path, "home", return_value=self.home)
+        patch.start()
+        self.addCleanup(patch.stop)
         self.github({})
+
+    def setup(self, data):
+        path = self.home / ".agent-setups/devrelay/settings.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
 
     def github(self, repos):
         self.fake = FakeGitHub(repos)
@@ -735,6 +744,75 @@ class RecentTests(HubTest):
         self.assertIn("items/fresh", writes)
         self.assertNotIn("items/stale", writes)
         self.assertIn("lastRefresh", writes["settings/hub"][1])
+
+
+class SetupTests(HubTest):
+    """The developer's own DevRelay setup: what manage-setup saves is what the hub uses."""
+    AGED = "2026-11-07T12:00:00Z"  # 45 days ago
+
+    def test_a_longer_look_back_reads_an_older_page_even_after_a_full_refresh(self):
+        self.lists([entry("aged", updated=self.AGED), entry("ancient", updated="2026-01-01T08:00:00Z")])
+        self.docs("settings", {"hub": {"lastRefresh": LAST, "repos": []}})
+        self.assertEqual(hub.changed(self.run_dir, HUB)["read"], [])
+        self.setup({"hubDaysBack": 60})
+        found = hub.changed(self.run_dir, HUB)
+        self.assertEqual((found["read"], found["old"], found["daysBack"]), (["aged"], 1, 60))
+        self.page("aged", page(brief_text("status: draft")))
+        summary, writes = self.refresh()
+        self.assertIn("items/aged", writes)
+        self.assertEqual((writes["settings/hub"][1]["daysBack"], summary["setupNotes"]), (60, []))
+
+    def test_an_unfinished_refresh_does_not_record_the_longer_look_back(self):
+        self.lists([entry("aged", updated=self.AGED)])
+        self.docs("settings", {"hub": {"lastRefresh": LAST}})
+        self.setup({"hubDaysBack": 60, "hubRepositories": [REPO]})
+        self.github({REPO: {"files": {}}})
+        _, writes = self.refresh()  # the page was not saved
+        self.assertNotIn("daysBack", writes.get("settings/hub", (0, {}))[1])
+        self.assertEqual(hub.changed(self.run_dir, HUB)["read"], ["aged"])
+
+    def test_a_cloud_refresh_uses_what_the_last_one_stored(self):
+        self.lists([entry("aged", updated=self.AGED)])
+        self.docs("settings", {"hub": {"daysBack": 60}})
+        self.assertEqual(hub.changed(self.run_dir, HUB)["read"], ["aged"])
+        for junk in ("60", True, 0, 9999, None):
+            self.docs("settings", {"hub": {"daysBack": junk}})
+            self.assertEqual(hub.changed(self.run_dir, HUB)["daysBack"], 30)
+
+    def test_a_listed_repository_is_read_and_kept_beside_the_hubs_own(self):
+        self.github({REPO: {"files": {PATH: brief_text("status: done", "xxxx")}}, "octo/other": {"files": {}}})
+        self.setup({"hubRepositories": [REPO.upper(), REPO, "not a repo"]})
+        self.lists([entry("a")])
+        self.docs("settings", {"hub": {"repos": ["octo/other", REPO]}})
+        self.page("a", page(brief_text("status: draft"), PATH, REPO))
+        summary, writes = self.refresh()
+        self.assertEqual(writes["items/a"][1]["status"], "done")
+        self.assertEqual(writes["settings/hub"][1]["repos"], ["octo/app", "octo/other"])
+        self.assertIn("'not a repo'", summary["setupNotes"][0])
+        self.docs("settings", {"hub": {}})
+        self.setup({"hubRepositories": ["octo/other"]})
+        self.assertEqual(self.refresh()[1]["settings/hub"][1]["repos"], ["octo/app", "octo/other"])
+
+    def test_a_damaged_setup_is_reported_and_the_refresh_goes_on(self):
+        self.lists([entry("a")])
+        self.page("a", page(brief_text("status: draft")))
+        for text in ("{broken", {"hubDaysBack": 9999}):
+            self.setup(text)
+            summary, writes = self.refresh()
+            self.assertEqual((len(summary["setupNotes"]), summary["items"]), (1, 1))
+            self.assertNotIn("daysBack", writes["settings/hub"][1])
+
+    def test_without_a_setup_or_without_manage_setup_nothing_changes(self):
+        self.assertEqual(hub.read_setup(), ([], None, []))
+        self.setup({"hubDaysBack": 60})
+        with mock.patch.object(hub, "SETUP", self.run_dir / "missing"):
+            self.assertEqual(hub.read_setup(), ([], None, []))
+
+    def test_devrelays_setup_passes_its_check_and_holds_only_the_two_hub_settings(self):
+        manage = load("manage_setup", SKILLS / "manage-setup/scripts/setup.py")
+        setup = manage.load_setup(SKILLS / "manage-setup/setup.json")
+        self.assertEqual([f["key"] for f in setup["fields"]], ["hubRepositories", "hubDaysBack"])
+        self.assertEqual(setup["fields"][1]["default"], hub.DAYS_BACK)
 
 
 class ResumeTests(HubTest):

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup</title>
+<meta name="claude:search" content="A private setup form. It shows the settings of an agent skill or plugin with their current values. The person changes them and presses Save, then asks Claude to write the settings file. Also called a settings page, preferences form or configuration screen.">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fbfbf9; --surface: #ffffff; --text: #1d1d1b; --muted: #5d5d58; --line: #e3e2dc;
+  --accent: #2f5fd0; --on-accent: #ffffff; --ok: #1f7a4d; --err: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --surface: #1f1f1d; --text: #ecebe6; --muted: #a7a69f; --line: #33332f;
+    --accent: #8fb0ff; --on-accent: #161615; --ok: #6fcf9a; --err: #ff8a80;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #161615; --surface: #1f1f1d; --text: #ecebe6; --muted: #a7a69f; --line: #33332f;
+  --accent: #8fb0ff; --on-accent: #161615; --ok: #6fcf9a; --err: #ff8a80;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: anywhere; }
+main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 0; }
+h1 { font-size: 2rem; line-height: 1.1; margin: 0 0 .5rem; }
+h1:focus { outline: none; }
+h2 { font-size: 1.2rem; line-height: 1.25; margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+p { margin: 0; }
+#description { margin-bottom: .25rem; }
+.note { color: var(--muted); font-size: .9rem; }
+.err { color: var(--err); font-size: .9rem; }
+.ok { color: var(--ok); font-size: .9rem; font-weight: 600; }
+#notes { margin: .75rem 0 0; padding-inline-start: 1.25rem; color: var(--err); font-size: .9rem; }
+#fields, #fields section { display: grid; gap: 1.25rem; }
+#fields { margin: 1.5rem 0; }
+.field { display: grid; gap: .3rem; border: 0; margin: 0; padding: 0; }
+label, legend { font-weight: 600; padding: 0; }
+input[type="text"], select, textarea, button { font: inherit; min-height: 2.75rem; padding: .45rem .8rem; border-radius: 8px;
+  border: 1px solid var(--muted); background: var(--surface); color: var(--text); }
+input[type="text"], select, textarea { width: 100%; }
+textarea { resize: vertical; }
+.tick { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
+.picks .tick { font-weight: 400; }
+.tick input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+input[type="text"][aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--err); }
+.picksinput[type="text"][aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-inline-start: 3px solid var(--err); padding-inline-start: .75rem; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button { cursor: pointer; font-weight: 600; }
+#save { background: var(--accent); border-color: var(--accent); color: var(--on-accent); padding-inline: 1.5rem; }
+#save[aria-disabled="true"] { opacity: .65; cursor: default; }
+.bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-inline: -1rem;
+  padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+#state { flex: 1 1 14rem; }
+html { scroll-padding-bottom: 7rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title" tabindex="-1">Setup</h1>
+  <p id="description" hidden></p>
+  <p id="where" class="note"></p>
+  <ul id="notes" aria-label="Saved settings that were not used" hidden></ul>
+  <form id="form" novalidate hidden><div id="fields"></div></form>
+  <div class="bar">
+    <button type="submit" form="form" id="save" hidden>Save</button>
+    <button type="button" id="reload" hidden>Load the new form</button>
+    <p id="state" class="note" role="status">Loading your settings.</p>
+  </div>
+</main>
+<script id="setup-view">/*__SETUP_JS__*/</script>
+</body>
+</html>

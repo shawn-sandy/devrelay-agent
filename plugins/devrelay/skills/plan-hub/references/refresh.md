@@ -19,7 +19,7 @@ Make a new, empty folder inside the working directory, for example `.devrelay-hu
 
 1. **The hub's documents.** List the `items`, `corrections` and `settings` collections, following the cursor, with the option that saves them to a file. Copy the results to `RUN/items.jsonl`, `RUN/corrections.jsonl` and `RUN/settings.jsonl`. An empty collection needs no file. Do this before the list: an item that is added in between must not look like one whose artifact is gone.
 2. **The list.** Ask the artifact tool for the developer's artifacts in pages (100 at a time) and follow the cursor until there is none. Save each answer exactly as returned to `RUN/list-1.json`, `RUN/list-2.json` and so on.
-3. **Which pages to read.** Run `python3 scripts/hub.py changed RUN --hub <slug>`. It prints `read`, the slugs whose pages must be saved, and `old`, how many artifacts it left out. For now a page that is not already in the hub is read only if it changed in the last 30 days, so a first run stays short; an item already in the hub stays whatever its age. Tell the developer both counts.
+3. **Which pages to read.** Run `python3 scripts/hub.py changed RUN --hub <slug>`. It prints `read`, the slugs whose pages must be saved, `old`, how many artifacts it left out, and `daysBack`. A page that is not already in the hub is read only if it changed in the last `daysBack` days (30 unless the setup says otherwise), so a first run stays short; an item already in the hub stays whatever its age. Tell the developer both counts.
 4. **The pages.** A list row whose type is Docs cannot be read this way: write an empty file for it without asking. For each other slug in `read`, ask the artifact tool for its `index.html` as a saved file (the form that returns files, not text) and copy it to `RUN/pages/<slug>.html`, or name the saved file in `RUN/pages.json` as `{"<slug>": "<path>"}`. If a page cannot be read, write an empty file there and go on: an item the hub already has stays as it is, and the next refresh tries again.
 5. **Sort.** Run `python3 scripts/hub.py refresh RUN --hub <slug>`. It reads the records with `gh`, and prints counts, the slugs under `review`, `notWork`, `notSaved` and `badLinks`, the repositories under `reposRead` and `reposNotRead`, and the write files under `batches`.
 
@@ -42,7 +42,16 @@ A refresh never writes `corrections`.
 
 ## Repositories
 
-`settings/hub` holds `repos`, the repositories the hub reads records from. `hub.py` adds a repository when a page names one that passes its checks. On the first run, ask the developer which repositories hold their records and write that list with the `running` state, before you list the hub's documents, so the run sees it. If the run added a repository, name it in your report. A record in a repository that is not in the list shows unknown with the reason `repo-not-given`.
+`settings/hub` holds `repos`, the repositories the hub reads records from. `hub.py` adds a repository when a page names one that passes its checks. On the first run, ask the developer which repositories hold their records and write that list with the `running` state, before you list the hub's documents, so the run sees it. Skip the question if their DevRelay setup lists repositories. If the run added a repository, name it in your report. A record in a repository that is not in the list shows unknown with the reason `repo-not-given`.
+
+## The developer's setup
+
+`hub.py` reads the developer's own DevRelay setup by itself (`~/.agent-setups/devrelay/settings.json`): repositories to always read, and how many days to look back. They change it by saying "open setup", which the manage-setup skill answers. There is nothing to pass on.
+
+- The setup's repositories are added to `repos`. Taking one out of the setup does not take it out of the hub.
+- A finished refresh stores the days as `daysBack` in `settings/hub`. A scheduled cloud refresh cannot see files on the developer's computer, so it uses `repos` and `daysBack` from the hub: a changed setup reaches it after the next refresh on their computer.
+- With more days than before, the next refresh also reads the older pages it now lets in.
+- `setupNotes` in the output says what in the setup could not be used. Tell the developer. The refresh goes on without that part.
 
 ## Refreshing on a schedule
 

@@ -1,0 +1,9 @@
+interface:
+  display_name: Manage Setup
+  short_description: Change DevRelay settings in a form or by asking
+  default_prompt: Use $manage-setup to open my DevRelay setup so I can change
+    the settings.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true

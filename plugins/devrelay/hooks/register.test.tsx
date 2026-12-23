@@ -442,6 +442,16 @@ test('Refresh collects, writes and shows the new item without another command', 
   await ui.unmount()
 })
 
+test('a refresh says what in the DevRelay setup it could not use', async ($, on) => {
+  const { db } = world(on, { summary: { setupNotes: ["'nope' in your DevRelay setup is not a repository.\nWrite it as owner/name."] } })
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  expect(db['settings/hub']!.data.refreshState).toBe('idle')
+  expect(db['settings/hub']!.data.refreshMessage).toContain("removed. 'nope' in your DevRelay setup is not a repository. Write it as owner/name.")
+  await ui.unmount()
+})
+
 test('a second press during a refresh starts nothing', async ($, on) => {
   const { runs, calls } = world(on)
   await $.command.run(RUN)

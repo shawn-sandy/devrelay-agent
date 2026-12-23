@@ -4,6 +4,20 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-23
+
+### Added
+
+- **Create Setup** gives a skill, plugin or mod you share its own setup. It works from the skill, a settings file, a mod or a description, shows the settings as a table, and writes nothing before you approve. The setup is a copy inside your plugin, so the people who use it do not need DevRelay. A setup for a mod also gets a typed TypeScript reader.
+- **Manage Setup** opens the settings as a form on a private page, changes one by request, and shows the settings in force. The agent checks the answers, shows each change and writes the JSON, YAML or markdown file after a yes. Settings can be personal, per project or both. Without artifacts it asks in the conversation.
+- DevRelay has its own setup, for the Plan Hub: repositories to always read, and how many days to look back for new documents. A refresh in chat, in the `/devrelay-hub` pane and on a schedule uses both. Without a setup the hub works as before.
+- The validation workflow installs TypeScript, so the tests type check the setup form and the reader.
+
+### Limits
+
+- Settings are one level deep, and passwords and keys are never collected.
+- The form was filled in and saved in a test browser with a stand-in database, and a real private page's database was written and read separately. The `/devrelay-hub` pane and a scheduled refresh were not run live with a setup.
+
 ## [0.12.0] — 2026-12-23
 
 ### Added
