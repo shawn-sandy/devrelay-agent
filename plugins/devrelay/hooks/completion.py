@@ -433,6 +433,11 @@ def before_pull_request(work, merging):
     return left, notes
 
 
+def mask(text):
+    """Quoted text without the characters that would start or end a command."""
+    return re.sub(r"[;&|\n()<>]", " ", text.replace("\\\n", ""))
+
+
 def unquoted(command):
     """The command without here-documents, comments, redirections or line continuations, and with nothing inside quotes that
     looks like the start or end of a command."""
@@ -443,14 +448,16 @@ def unquoted(command):
             return "".join([*clean, text[at:]])
         found, start, at = match[0], at, match.end()
         if found[0] in "\"'":
-            found = re.sub(r"[;&|\n()<>]", " ", found)
+            found = mask(found)
         elif found in ("(", "$(", "<(", ">("):
             opened.append(found)
         elif found[0] == ")":
             # `#` goes on with a word after `$(...)`, but starts a comment after a subshell or a `case` pattern.
             if (opened.pop() if opened else "(") == "(" and found == ")#":
                 found, at = ")", (text.find("\n", at) + 1 or len(text) + 1) - 1
-        elif found[0] not in "\\$" or found == "\\\n":
+        elif found == "\\\n":
+            found = ""
+        elif found[0] not in "\\$":
             found = " "
         clean += [text[start:match.start()], found]
 
@@ -466,7 +473,7 @@ def arguments(command, match):
 def find_merges(command):
     """(command, match) for each merge. A second reading handles only quotes and here-documents, and is used when it finds more, so
     a comment or redirection that `unquoted` misreads cannot hide a merge."""
-    plainer = STRING.sub(lambda m: re.sub(r"[;&|\n()<>]", " ", m[0]), HEREDOC.sub(r"\3", command))
+    plainer = STRING.sub(lambda m: mask(m[0]), HEREDOC.sub(r"\3", command))
     return max(([(text, match) for match in MERGE.finditer(text)] for text in (unquoted(command), plainer)), key=len)
 
 
@@ -570,7 +577,7 @@ def before_tool(event, project, session):
         check_readable(work)
     left, notes = before_pull_request(work, bool(merges))
     # Only GitHub knows which branch a number stands for, and `gh` reads a name made of digits as a number.
-    unknown = [pull for pull in dict.fromkeys(merges) if pull and (pull != work.branch or pull.isdigit())]
+    unknown = [pull for pull in dict.fromkeys(merges) if pull and (pull != mask(work.branch) or pull.isdigit())]
     if unknown and not keeps_records(work):
         unknown = []
     lines = [f"DevRelay checked {work.label()}, which is checked out here." + (" Unfinished work:" if left else ""), *left, *notes]

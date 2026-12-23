@@ -724,9 +724,15 @@ class GateTests(FlowCase):
                         "gh pr merge -s --match-head-commit $(git rev-parse HEAD)", "gh pr merge -s --body-file <(echo hi)",
                         "gh pr merge --squash=true --delete-branch=false", "gh pr merge -R=you/other 1 --auto=true",
                         "gh pr merge > >(tee merge.log)", "gh pr merge >$(mktemp)", "gh pr merge -s >f$(date +%s).log 2>&1",
-                        "gh pr merge &> $(mktemp)", "gh pr merge 2> >(tee a) -s"):
+                        "gh pr merge &> $(mktemp)", "gh pr merge fea\\\nture", 'gh pr merge "fea\\\nture"', "gh pr merge 2> >(tee a) -s"):
             with self.subTest(command=command):
                 self.assertEqual(self.before(command), {})
+
+    def test_a_quoted_branch_name_with_shell_characters_is_recognized(self):
+        self.build(BRIEF_DONE)
+        self.git("branch", "-m", "fix(dialog)&more")
+        self.assertEqual(self.before("gh pr merge 'fix(dialog)&more' -s"), {})
+        self.assertAsks(self.before("gh pr merge 'fix(other)&more' -s"), "could not check")
 
     def test_a_branch_named_like_a_number_is_not_taken_for_a_pull_request(self):
         self.build(BRIEF_DONE)
