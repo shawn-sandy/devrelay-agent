@@ -711,6 +711,7 @@ class GateTests(FlowCase):
                                ("gh pr merge $PR", "$PR"), ("gh pr merge $(gh pr view --json number -q .number)", "$"), ("gh pr merge -b $(date) 3", "3"),
                                ("gh pr merge -b `date -u` 3", "3"), ("gh pr merge --body-file <(echo $(date); echo b) 3", "3"),
                                ("gh pr merge 3 --squash=true", "3"),
+                               ('gh pr merge -b "a\\\\\n" 3 -t "b\\\\\n"', "3"), ("gh pr merge -b 'a\\\n' 3", "3"),
                                ("gh pr merge > >(tee merge.log) 3", "3"), ("gh pr merge &>$(mktemp) 3", "3"), ("gh pr merge 3 2>f$(date)", "3"), ("gh api -X PUT repos/me/app/pulls/$PR/merge", "$PR"),
                                ("gh pr merge \\\n  3", "3"), ("(gh pr merge 3)", "3"), ("gh pr merge feature#2", "feature#"),
                                ("# it's ready\ngh pr merge 3\necho 'ok'", "3"),
@@ -732,7 +733,8 @@ class GateTests(FlowCase):
         self.build(BRIEF_DONE)
         self.git("branch", "-m", "fix(dialog)&more")
         self.assertEqual(self.before("gh pr merge 'fix(dialog)&more' -s"), {})
-        self.assertAsks(self.before("gh pr merge 'fix(other)&more' -s"), "could not check")
+        for name in ("fix(other)&more", "fix<dialog>&more", "fix dialog  more"):
+            self.assertAsks(self.before(f"gh pr merge '{name}' -s"), "could not check pull request " + name[:3])
 
     def test_a_branch_named_like_a_number_is_not_taken_for_a_pull_request(self):
         self.build(BRIEF_DONE)

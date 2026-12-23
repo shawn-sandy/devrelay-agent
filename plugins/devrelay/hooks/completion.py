@@ -433,9 +433,15 @@ def before_pull_request(work, merging):
     return left, notes
 
 
+MASK = {ord(char): 0xE000 + i for i, char in enumerate(";&|\n()<>")}  # private-use characters, so a name can be restored
+UNMASK = {stand_in: char for char, stand_in in MASK.items()}
+
+
 def mask(text):
     """Quoted text without the characters that would start or end a command."""
-    return re.sub(r"[;&|\n()<>]", " ", text.replace("\\\n", ""))
+    if text[0] == '"':  # only double quotes join lines at a backslash, unless that is escaped itself
+        text = re.sub(r"\\(.)", lambda m: "" if m[1] == "\n" else m[0], text, flags=re.S)
+    return text.translate(MASK)
 
 
 def unquoted(command):
@@ -487,9 +493,9 @@ def merge_target(command, match):
             "admin", "author-email=", "auto", "body=", "body-file=", "delete-branch", "disable-auto", "help",
             "match-head-commit=", "merge", "rebase", "repo=", "squash", "subject="])
     except (ValueError, getopt.GetoptError):
-        return "", text.strip()  # it may name anything
+        return "", text.strip().translate(UNMASK)  # it may name anything
     repo = SLUG.search(next((value.lstrip("=") for name, value in reversed(options) if name in ("-R", "--repo")), ""))
-    named = " ".join(words) or ("an empty name" if words else "")
+    named = " ".join(words).translate(UNMASK) or ("an empty name" if words else "")
     page = PULL_PAGE.match(named)
     return (page[1], page[2]) if page else (repo[1] if repo else "", named)
 
@@ -577,7 +583,7 @@ def before_tool(event, project, session):
         check_readable(work)
     left, notes = before_pull_request(work, bool(merges))
     # Only GitHub knows which branch a number stands for, and `gh` reads a name made of digits as a number.
-    unknown = [pull for pull in dict.fromkeys(merges) if pull and (pull != mask(work.branch) or pull.isdigit())]
+    unknown = [pull for pull in dict.fromkeys(merges) if pull and (pull != work.branch or pull.isdigit())]
     if unknown and not keeps_records(work):
         unknown = []
     lines = [f"DevRelay checked {work.label()}, which is checked out here." + (" Unfinished work:" if left else ""), *left, *notes]
