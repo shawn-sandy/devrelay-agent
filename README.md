@@ -1,10 +1,10 @@
 # DevRelay agent skills
 
-Version 0.12.1 — adds Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
+Version 0.13.0 — adds Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
-DevRelay contains seven independent, portable agent skills:
+DevRelay contains nine independent, portable agent skills:
 
 - **Implementation Brief**: the short spec. Write an approval-gated development brief for a small or medium change, saved as a markdown record once approved, with an optional issue and an HTML view showing its status and progress.
 - **Implementation Blueprint**: the full spec. Plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
@@ -13,6 +13,8 @@ DevRelay contains seven independent, portable agent skills:
 - **Build Team**: split a large build (a full dashboard, page, or front-end or back-end feature) into parts built from one shared spec, in parallel or one at a time, following the repo's own conventions. It starts from a prototype, an approved blueprint, a design or a web page.
 - **Build Task**: build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record of it.
 - **Plan Hub**: list your plans, briefs, blueprints, design docs and recaps with their status on one private claude.ai page, refreshed from your artifacts and your saved records on GitHub.
+- **Create Setup**: give a skill, plugin or mod you share its own setup. The people who install it fill in a form instead of editing a file.
+- **Manage Setup**: open that form, change a setting by asking, or see the settings in force. Create Setup puts a copy in your plugin; in DevRelay it changes DevRelay's own settings.
 
 The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is at `plugins/devrelay`; each skill has its own `SKILL.md`. Use the skills together or independently. No external tool is required by the manifests; live testing depends on the authorized capabilities of the host.
 
@@ -27,7 +29,7 @@ The project is called **DevRelay agent skills**.
 
 ## Plugin and slash commands
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing seven independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing nine independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -38,6 +40,8 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing seven i
 | [Build Team](plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Starts from a prototype, an approved blueprint, a design or a web page. For small jobs, use Build Task. |
 | [Build Task](plugins/devrelay/skills/build-task/SKILL.md) | `/devrelay:build-task` | Build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record. |
 | [Plan Hub](plugins/devrelay/skills/plan-hub/SKILL.md) | `/devrelay:plan-hub` | List your plans, briefs, blueprints, design docs and recaps with their status on one private page. In Claude Code, `/devrelay-hub` shows it in a pane with a Refresh button. |
+| [Create Setup](plugins/devrelay/skills/create-setup/SKILL.md) | `/devrelay:create-setup` | Give a skill, plugin or mod you share its own setup, so people change its settings in a form. They do not need DevRelay. |
+| [Manage Setup](plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -48,6 +52,8 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing seven i
 /devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
 /devrelay:build-team Build out the full dashboard from docs/prototypes/dashboard.html; ask before building.
 /devrelay:build-task Add an empty state to the projects list; show me the spec before building.
+/devrelay:create-setup Give the skill in skills/notes a setup; show me the settings before writing anything.
+/devrelay:manage-setup open
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
@@ -94,6 +100,12 @@ Expected: evidence from the exact candidate, with automated checks separated fro
 > Use Repository Security to audit the current GitHub repository. Verify its identity, review branch protection, dependency alerts, scanning and workflow permissions, and show proposed changes only. Do not modify settings.
 
 Expected: a read-only audit with verified findings, unknowns, risks and recommendations. Explicit approval is required before changes.
+
+### Create Setup — before sharing a skill
+
+> Create a setup for my notes skill. Work from the skill itself, and show me the settings before you write anything.
+
+Expected: one round of questions, then a table of settings to approve. After a yes, your plugin has its own setup skill: people say "open setup", change the form, press Save and say "save my setup". See the [usage guide](docs/usage-guide.md#create-setup-and-manage-setup).
 
 ### Combine all three
 

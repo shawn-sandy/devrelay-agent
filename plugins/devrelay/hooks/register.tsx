@@ -17,7 +17,7 @@ type Doc = { id: string; data: Record<string, unknown>; version?: unknown }
 type Item = { id: string; title: string; kind: Kind; status: Status; url: string; updated: string; project: string; review: boolean; waiting: number }
 type Hub = { note: string; slug: string; url: string; items: Item[]; settings: Record<string, unknown> }
 type Row = { slug: string; type_title?: unknown }
-type Summary = { items: number; written: number; removed: number; notSaved: string[]; reposRead: string[]; reposNotRead: string[]; batches: string[] }
+type Summary = { items: number; written: number; removed: number; notSaved: string[]; reposRead: string[]; reposNotRead: string[]; setupNotes?: string[]; batches: string[] }
 
 const SERVER = 'claude-artifacts'
 /** A run older than this has failed. The hub page counts the same way. */
@@ -266,7 +266,8 @@ async function collect($: EngineInterface, slug: string, run: string): Promise<s
   }
   if (found.notSaved.length > 0) throw new Error(`pages that could not be read: ${found.notSaved.length}. The rest are saved`)
   const unread = found.reposNotRead.length > 0 ? ` GitHub could not be read for: ${found.reposNotRead.join(', ')}.` : ''
-  return `${found.items} items, ${found.written} changed, ${found.removed} removed.${unread}`
+  const notes = (found.setupNotes ?? []).map(note => ` ${note}`).join('').replace(/\s+/g, ' ').slice(0, 500)
+  return `${found.items} items, ${found.written} changed, ${found.removed} removed.${unread}${notes}`
 }
 
 /** One whole refresh. The hub's settings say who is running, so the pane, the page and Claude never run at once. */

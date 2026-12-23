@@ -132,6 +132,7 @@ A correction outlives its item: if a hidden artifact is listed again, it stays h
 | `schema` | `1`. A reader that sees a higher number shows the items it understands |
 | `lastRefresh` | When the last refresh that read the whole artifact list finished. Items are removed only by such a refresh |
 | `repos` | The `owner/name` repositories the hub reads records from |
+| `daysBack` | How many days back the last finished refresh looked for new documents, 1 to 365, from the developer's DevRelay setup. Missing means 30 |
 | `refreshState` | `idle`, `running` or `failed`. The page does not start a run while this is `running` |
 | `refreshStarted` | When the current run started. A run older than 30 minutes counts as failed |
 | `refreshMessage` | One plain line shown beside the Refresh button |

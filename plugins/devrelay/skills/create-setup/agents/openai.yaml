@@ -1,0 +1,9 @@
+interface:
+  display_name: Create Setup
+  short_description: Give a skill or plugin you share a setup form
+  default_prompt: Use $create-setup to add a setup to my skill and show me the
+    settings before you write anything.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true

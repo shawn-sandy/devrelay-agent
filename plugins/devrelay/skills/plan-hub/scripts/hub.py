@@ -26,6 +26,7 @@ import base64
 import hashlib
 import importlib.util
 import json
+import math
 import re
 import subprocess
 import sys
@@ -40,6 +41,9 @@ brief = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(brief)
 blueprint = brief.blueprint
 
+# DevRelay's own setup, which the developer changes by saying "open setup". The hub works without it.
+SETUP = Path(__file__).resolve().parents[2] / "manage-setup"
+
 PAGE_MARKER = "/*__HUB_JS__*/"
 
 # Writes in one database call. db_write and db_write_files both describe 50 as their limit; not tried against a live hub.
@@ -48,9 +52,9 @@ MAX_NOTES = 20
 MAX_NOTE = 500  # characters, so 50 items stay well inside one database call
 # data.md counts a run older than this as failed, so a page changed this long before `lastRefresh` may have been missed.
 LONGEST_RUN = timedelta(minutes=30)
-# ponytail: a page not yet in the hub is read only if it changed in the last 30 days, so a first run on an account
-# with hundreds of artifacts stays short. Older documents never enter the hub; replace with a resumable full run.
-RECENT = timedelta(days=30)
+# A page not yet in the hub is read only if it changed in the last 30 days, so a first run on an account with hundreds
+# of artifacts stays short. The developer's setup can change the number.
+DAYS_BACK = 30
 
 
 def now():
@@ -471,29 +475,63 @@ def must_read(row, old, last, judged=None):
     return updated >= last - LONGEST_RUN
 
 
-def load_run(run, hub_slug):
+def days_of(settings):
+    """The days the last finished refresh looked back, as the hub stored them."""
+    days = settings.get("daysBack")
+    return days if isinstance(days, int) and not isinstance(days, bool) and 1 <= days <= 365 else DAYS_BACK
+
+
+def read_setup():
+    """(repositories, days back or None, notes) from the developer's saved setup. Nothing saved gives ([], None, [])."""
+    if not (SETUP / "setup.json").is_file():  # this skill was installed without manage-setup
+        return [], None, []
+    try:
+        spec = importlib.util.spec_from_file_location("manage_setup", SETUP / "scripts" / "setup.py")
+        script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(script)
+        values, sources, notes = script.in_force(script.load_setup(SETUP / "setup.json"))
+    except Exception as error:  # a broken setup must not stop a refresh; it is reported instead
+        return [], None, [f"Your DevRelay setup was not used. {error}"]
+    if "personal" not in sources.values():
+        return [], None, notes
+    repos = [name.strip() for name in values["hubRepositories"]]
+    notes += [f"{name[:80]!r} in your DevRelay setup is not a repository. Write it as owner/name." for name in repos if not safe_repo(name)]
+    return [name for name in repos if safe_repo(name)], math.ceil(values["hubDaysBack"]), notes
+
+
+def load_run(run, hub_slug, days=None):
     rows, complete = read_list(run)
     rows.pop(hub_slug, None)
     items, settings = read_docs(run, "items"), read_docs(run, "settings").get("hub", ({}, None))
-    cutoff, listed = now() - RECENT, len(rows)
+    before = days_of(settings[0])
+    days = days or before
+    cutoff, listed = now() - timedelta(days=days), len(rows)
+    looked_back = now() - timedelta(days=before)
     # A row with no readable date stays, so the refresh reports it.
     rows = {slug: row for slug, row in rows.items() if slug in items or (utc(row.get("updated_at")) or cutoff) >= cutoff}
     last = utc(settings[0].get("lastRefresh"))
     pairs = settings[0].get("notWork")
     judged = {p[0]: p[1] for p in pairs if isinstance(p, list) and len(p) == 2} if isinstance(pairs, list) else {}
+
+    def last_for(slug, row):
+        """When the last full refresh looked at this page. It never saw one that only a longer look back lets in."""
+        updated = utc(row.get("updated_at"))
+        return None if slug not in items and updated is not None and updated < looked_back else last
     read = [slug for slug, row in rows.items()
-            if must_read(row, items[slug][0] if slug in items else None, last, judged.get(slug))]
+            if must_read(row, items[slug][0] if slug in items else None, last_for(slug, row), judged.get(slug))]
     return rows, complete, items, settings, read, listed - len(rows), judged
 
 
 def changed(run, hub_slug):
-    rows, complete, _, _, read, old, _ = load_run(Path(run), hub_slug)
-    return {"complete": complete, "owned": len(rows), "old": old, "read": read}
+    _, days, notes = read_setup()
+    rows, complete, _, (settings, _), read, old, _ = load_run(Path(run), hub_slug, days)
+    return {"complete": complete, "owned": len(rows), "old": old, "daysBack": days or days_of(settings), "read": read, "setupNotes": notes}
 
 
 def refresh(run, hub_slug):
     run = Path(run).resolve()
-    rows, complete, stored, (settings, settings_version), read, too_old, judged = load_run(run, hub_slug)
+    chosen, days, notes = read_setup()
+    rows, complete, stored, (settings, settings_version), read, too_old, judged = load_run(run, hub_slug, days)
     corrections = read_docs(run, "corrections")
     old = {slug: data for slug, (data, _) in stored.items()}
     items, not_work, not_saved, bad = {}, [], [], []
@@ -522,7 +560,9 @@ def refresh(run, hub_slug):
             continue
         if old.get(slug):
             items[slug] = {**old[slug], **entry}
-    known = {repo for repo in settings.get("repos") or [] if isinstance(repo, str) and safe_repo(repo)}
+    in_hub = {repo for repo in settings.get("repos") or [] if isinstance(repo, str) and safe_repo(repo)}
+    named = {repo.lower(): repo for repo in chosen}  # GitHub names ignore case, so one spelling is enough
+    known = in_hub | {repo for low, repo in named.items() if low not in {name.lower() for name in in_hub}}
     for item in items.values():  # a stored item is data too
         safe = safe_repo(str(item.get("repo", "a/b"))) and safe_path(str(item.get("recordPath", "a.md")))
         if not safe:
@@ -554,22 +594,25 @@ def refresh(run, hub_slug):
     not_work_marks = [[slug, m] for slug, m in sorted(still.items())]
     # Last, so a refresh whose writes failed is not recorded as finished.
     judged_changed = not_work_marks != (settings.get("notWork") or [])
-    if finished or set(repos) != known or judged_changed:
+    if finished or set(repos) != in_hub or judged_changed:
         data = {"schema": 1, "repos": repos, **({"notWork": not_work_marks} if judged_changed else {})}
         if finished:
             data["lastRefresh"] = stamp(now())
+            # Kept in the hub for a cloud refresh, which cannot see the setup. Only a finished run has looked back this far.
+            if days and days != settings.get("daysBack"):
+                data["daysBack"] = days
         batches.append({"files": [write("merge", "settings/hub", data, settings_version)]})
     for stale in run.glob("writes-*.json"):
         stale.unlink()
-    names = []
+    files = []
     for number, batch in enumerate(batches, 1):
         path = run / f"writes-{number:03}.json"
         path.write_text(json.dumps(batch, indent=1), encoding="utf-8")
-        names.append(str(path))
+        files.append(str(path))
     return {"complete": complete, "owned": len(rows), "old": too_old, "items": len(items), "written": len(sets), "removed": len(deletes),
             "review": [slug for slug, item in items.items() if item.get("review")],
             "notWork": not_work, "notSaved": not_saved, "badLinks": bad,
-            "reposRead": sorted(repos_read), "reposNotRead": sorted(repos_not_read), "batches": names}
+            "reposRead": sorted(repos_read), "reposNotRead": sorted(repos_not_read), "setupNotes": notes, "batches": files}
 
 
 HUB_FILE = Path.home() / ".devrelay" / "hub.json"
