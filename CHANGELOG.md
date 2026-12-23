@@ -4,6 +4,19 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.8.2] — 2026-12-23
+
+### Added
+
+- A request to build that names no brief or blueprint now has the session ask which one before building.
+- Opening a pull request with open boxes now tells the session, not only you, to tick what passed and explain the rest.
+
+### Fixed
+
+- Build Task now says to tick a brief's acceptance criteria as their checks pass, not only a blueprint's steps.
+- When no record is linked, the completion hook's note now also asks for the passed boxes to be ticked after linking. The linking commit changes only the record, so no later note asked.
+- The completion hook now follows a folder change made through a variable or on a later line (`W=/path; cd $W`), so it checks the checkout the command ran in.
+
 ## [0.8.0] — 2026-12-22
 
 ### Added

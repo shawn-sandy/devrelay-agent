@@ -60,6 +60,10 @@ Ask "Approve this spec, or request changes?" and wait. Treat any clear yes, incl
 
 If the spec is a step of an approved implementation blueprint, follow "Prove a step before ticking it" in the blueprint skill's `references/sync.md`: run the step's `Verify:` yourself, tick it in the feature's own commit when everything passes, and ask the developer to confirm what you cannot check before ticking. Then keep the view in step as the same file says: set `status: in-progress` and `branch: <branch>` when you start and `done` when every step and criterion is ticked, re-render, and update the artifact named by `artifact:` in the front matter, or regenerate the HTML file where there is no artifact tool. With no `artifact:` key and no rendered HTML, update nothing. When the task's pull request merges or the blueprint is set to `done`, run the closing step in `sync.md` ("When the work is finished").
 
+## Building from a brief
+
+If the task comes from an approved implementation brief, tick each acceptance criterion (`- [x]`) in the brief only after its check passes, in the feature's own commit. Leave the rest open and say why in the report. Set `status: in-progress` when you start and `done` when every criterion is ticked.
+
 ## Record
 
 After the build, save one markdown record of the task. Use the same location rule as Implementation Brief, so all DevRelay records end up in one place:
