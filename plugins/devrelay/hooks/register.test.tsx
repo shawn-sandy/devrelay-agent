@@ -505,18 +505,21 @@ test('the press answers at once, long before a slow refresh is over', async ($, 
   const { db } = world(on, setup)
   await $.command.run(RUN)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  // Reading the hub's settings never ends until the press has answered: a press has ten seconds of its own.
+  // The hub does not answer until the press has: a press has ten seconds of its own, and a refresh takes longer.
   let free = () => {}
-  let isFree = false
-  const held = new Promise<void>(resolve => (free = () => ((isFree = true), resolve())))
+  const held = new Promise<void>(resolve => (free = resolve))
   setup.hold = () => held
-  const timer = setTimeout(free, 2000)
-  await ui.press({ key: 'refresh' })
-  expect(isFree).toBe(false)
-  clearTimeout(timer)
+  let hasAnswered = false
+  const press = ui.press({ key: 'refresh' }).then(() => (hasAnswered = true))
+  const newBrief = () => ui.find({ type: 'Text', text: 'New brief' })
+  for (let turn = 0; turn < 500 && !hasAnswered; turn += 1) await newBrief()
+  const isInTime = hasAnswered
   free()
-  for (let turn = 0; turn < 200 && db['settings/hub']!.data.refreshState !== 'idle'; turn += 1) await new Promise(resolve => setTimeout(resolve, 5))
-  expect(await ui.find({ type: 'Text', text: 'New brief' })).toBeDefined()
+  await press
+  expect(isInTime).toBe(true)
+  for (let turn = 0; turn < 5000 && !(await newBrief()); turn += 1);
+  expect(await newBrief()).toBeDefined()
+  expect(db['settings/hub']!.data.refreshState).toBe('idle')
   await ui.unmount()
 })
 
