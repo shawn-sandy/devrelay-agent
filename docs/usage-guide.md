@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.13.0 provides nine independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup and Manage Setup. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.14.0 provides nine independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup and Manage Setup. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -130,6 +130,16 @@ After you approve a brief or blueprint, the agent asks once whether to create an
 - Without a way to create issues, you get the title and body ready to paste.
 
 While the work is built, the issue carries an in-progress label and each pull request names it. The pull request that finishes the work closes it on merge. Ticks are not copied to the issue; the markdown record stays the source of truth.
+
+## Spec review
+
+Right after a pull request that builds a brief or blueprint opens, the agent asks once: "Review this pull request against its spec?"
+
+- **Yes** starts a fresh reviewer that sees only the spec, the diff, the pull request's description and the repository's rules. It treats the description as claims to check, not as proof. It changes nothing and asks nothing. Its report names the model it ran on, then lists blockers, suggestions and open questions, or says there are no findings. The agent checks each one, fixes the real blockers in one push, and asks you about the rest one at a time.
+- **No** is final for that pull request. Later pushes bring no question, and a pull request with no spec never does.
+- **Model:** the reviewer runs on the strongest model, whatever your session uses. On Claude that means Opus 5.6 or newer, or Fable. If it turns out to be older or cannot say what it is, you are told and can skip the review or have the session do it.
+
+It checks the work against the spec only, so keep your usual code review for general bugs. It runs once unless you ask for another, and never blocks a merge.
 
 ## Build Team
 

@@ -64,6 +64,10 @@ The adapter publishes the view first, then records `artifact: <slug>` in the fro
 
 If the front matter has `issue: <url>`, follow "While building" in `issue.md` when building starts, when each pull request opens, and when the blueprint is parked or finished.
 
+## When a pull request opens
+
+Right after a pull request that builds the blueprint opens, offer one review against its spec, as `spec-review.md` describes.
+
 ## When the work is finished
 
 Run this once more when the work's pull request merges, or when `status` is set to `done`, even if the last step already synced: the final ticks and status often land after it.
