@@ -109,10 +109,13 @@ class ListTests(unittest.TestCase):
         got = run("read({ a: d.row }).shown[0]", row=item(notes=["keep", 3, None, " "], criteriaDone=9, criteriaTotal=4,
                                                          project={"a": 1}, repo=5, recordPath=[]))
         self.assertEqual(got["notes"], ["keep"])
+        self.assertEqual(got["waiting"], [])
         self.assertIsNone(got["progress"])
         self.assertEqual((got["project"], got["recordPath"]), ("", ""))
         ok = run("read({ a: d.row }).shown[0].progress", row=item(criteriaDone=0, criteriaTotal=21))
         self.assertEqual(ok, {"done": 0, "total": 21})
+        waiting = run("read({ a: d.row }).shown[0].waiting", row=item(developerTasks=["After merge: Publish.", 4, ""]))
+        self.assertEqual(waiting, ["After merge: Publish."])
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed; the hub page logic needs it")

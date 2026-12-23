@@ -48,6 +48,7 @@ Optional fields. Leave a field out when its value is not known; never write `nul
 | `criteriaDone`, `criteriaTotal` | Ticked and total acceptance criteria. The progress bar uses these |
 | `stepsDone`, `stepsTotal` | Ticked and total steps, for blueprints |
 | `notes` | Follow-up notes, a list of plain strings, at most 20, each cut at 500 characters |
+| `developerTasks` | Open developer tasks from the Developer handoff, as `<checklist>: <task>` strings with the same limits as `notes`. The page shows them as waiting on the developer. A sync removes the field once none is open |
 | `review` | `true` when the kind was a guess and the developer should check it |
 
 Rules:

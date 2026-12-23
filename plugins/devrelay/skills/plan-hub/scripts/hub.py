@@ -83,7 +83,8 @@ KINDS = ("plan", "brief", "blueprint", "design", "recap")
 MARKS = {"DevRelay implementation-brief": "brief", "DevRelay implementation-blueprint": "blueprint"}
 
 # What a document itself says, replaced as a whole when its record is read.
-DOC_FIELDS = ("status", "statusFrom", "reason", "criteriaDone", "criteriaTotal", "stepsDone", "stepsTotal", "notes", "unpushed")
+DOC_FIELDS = ("status", "statusFrom", "reason", "criteriaDone", "criteriaTotal", "stepsDone", "stepsTotal", "notes",
+              "developerTasks", "unpushed")
 LINK_FIELDS = ("recordUrl", "recordSha", "prUrl")
 
 
@@ -166,7 +167,7 @@ def map_status(word):
 
 
 def read_document(text, kind):
-    """Status, ticks and follow-up notes of a brief's or blueprint's markdown. `kind` decides only when its title does not."""
+    """Status, ticks, follow-up notes and open developer tasks of a brief's or blueprint's markdown. `kind` decides only when its title does not."""
     text = text.lstrip("\ufeff")
     spec, whole = brief.parse(text), blueprint.parse(text)
     is_brief = bool(spec["title"]) or (kind == "brief" and not whole["title"])
@@ -186,6 +187,11 @@ def read_document(text, kind):
     notes = [note["text"][:MAX_NOTE] for note in notes if note["text"]][:MAX_NOTES]
     if notes:
         fields["notes"] = notes
+    # Named by checklist, so the hub can say what waits on the developer and when.
+    tasks = [f"{task['when'] or 'Developer task'}: {task['text']}"[:MAX_NOTE]
+             for task in (spec if is_brief else whole)["handoff"] if not task["done"]][:MAX_NOTES]
+    if tasks:
+        fields["developerTasks"] = tasks
     return fields
 
 
@@ -592,6 +598,7 @@ def item(record):
     fields = record_fields(text, {"kind": kind})
     if fields["status"] != "unknown":
         fields["reason"] = {"__delete__": True}  # an earlier "unknown" must not stay beside a real status
+    fields.setdefault("developerTasks", {"__delete__": True})  # the last one may just have been ticked
     fields["recordSha"] = {"__delete__": True}  # the record changed, so the next refresh reads it again
     # Git's own hash of the file, so a refresh can tell when GitHub has it. Until then the refresh keeps these fields.
     fields["unpushed"] = {"sha": hashlib.sha1(b"blob %d\0" % len(blob) + blob).hexdigest(), "at": stamp(now())}

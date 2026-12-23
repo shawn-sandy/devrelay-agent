@@ -44,12 +44,40 @@ Include a section when it earns its place.
 - **`## Context`:** why now, constraints, known risks and their mitigations, and the issue link if there is one. Write for a reader who was not in the planning conversation. Omit for self-evident chores.
 - **`## Decisions`:** settled choices, one bullet each, with the reason. A resumed session reads this instead of re-arguing.
 - **`## Files`:** `- path (new|modified|deleted|generated) — note`. Lanes' `owns:` lists are checked against your intent here.
+- **`## Developer Handoff`:** work only a person can do. See Developer handoff below.
 - **`## Tests`:** the real tests that ship with the change, objective test first, each with its run command.
 - **`## Previews`:** see `ui-previews.md`.
 - **`## Follow-ups`** (also read as `Next Steps` or `Out of Scope`): worthwhile work that was not asked for. Label speculative ideas as a wish list.
 - **`## Open Questions`:** questions only the developer can answer, each with the default the blueprint assumed.
 
 Other `##` sections are shown as written.
+
+## Developer handoff
+
+```markdown
+## Developer Handoff
+
+### Before starting
+
+- [ ] Create the mail account and add its key as `MAIL_API_KEY`. Why you: it needs your billing details. Blocks: step 3. Confirm: say "the mail key is set up".
+
+### Before merging
+
+- [ ] Open the sign-up page on a real phone. Why you: no phone can be reached from here. Blocks: the merge. Confirm: the keyboard does not cover the button.
+
+### After merge
+
+- [ ] Publish the release. Why you: only you may publish. Confirm: the new version shows on the releases page.
+```
+
+- The task comes first, in one sentence: what to do and where.
+- **Why you:** why the agent cannot do it, or is not allowed to. If you cannot fill this in, it is a step, not a developer task.
+- **Blocks:** the steps that cannot be built or finished without it. Required under Before starting, optional elsewhere.
+- **Confirm:** what the developer should see or say, so both sides know it is done.
+- **Before starting** holds accounts, keys, access, paid plans and installs. **Before merging** holds checks only a person can make. **After merge** holds release steps and the final sign-off. Leave out a checklist with no tasks.
+- Name a key, never its value.
+
+Developer tasks are counted apart from steps and criteria, so they never change the progress bar.
 
 ## Sizing
 
@@ -84,12 +112,14 @@ Errors, all of which block handoff:
 - A phase with no steps.
 - Lane problems: see `lanes.md`, including a `lead` lane that does not run after every other lane.
 - A preview without exactly one html block containing a full document.
-- `status: done` while any acceptance criterion is unticked.
+- A developer task outside the three checklists, or without `Why you:`, `Confirm:` or (under Before starting) `Blocks:`.
+- `status: done` while any acceptance criterion or developer task is unticked.
 
 Warnings, worth fixing:
 
 - Step numbers that skip or restart.
 - `status: done` with unticked steps, or `status: draft` with ticked steps.
+- A Developer Handoff section with no tasks.
 - Lanes that each wait for the one before, so nothing runs in parallel.
 - A preview that seems to name an outside address or navigate (a best-effort check of common patterns).
 
@@ -99,4 +129,5 @@ Implementation-brief offers a blueprint when a draft is over 200 lines, has more
 
 - Its goal becomes the objective.
 - Every scope item and acceptance criterion carries over word for word. Add steps and criteria if the plan needs them; never remove or reword one away.
+- Its developer tasks go to `## Developer Handoff`, on the same checklists, word for word. Add `Why you:`, `Blocks:` and `Confirm:` after each.
 - Its constraints and delivery go into Context. Ask only what the brief leaves open.

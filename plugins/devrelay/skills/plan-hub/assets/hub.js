@@ -3,7 +3,7 @@
 // HubCore must not touch the DOM: scripts/test_hub_page.py runs it in Node.
 // Every value from the database is data: it is checked here and shown with textContent only.
 
-/** @typedef {{id: string, title: string, kind: string, status: string, url: string, updated: number, project: string, recordPath: string, recordUrl: string, prUrl: string, reason: string, progress: {done: number, total: number}|null, notes: string[], review: boolean}} Item */
+/** @typedef {{id: string, title: string, kind: string, status: string, url: string, updated: number, project: string, recordPath: string, recordUrl: string, prUrl: string, reason: string, progress: {done: number, total: number}|null, notes: string[], waiting: string[], review: boolean}} Item */
 /** @typedef {{kind?: string, project?: string, hidden?: boolean}} Correction */
 /** @typedef {{kind?: string, query?: string, project?: string, review?: boolean}} Filters */
 
@@ -47,6 +47,7 @@ const HubCore = (() => {
       recordPath: text(data.recordPath), recordUrl: link(data.recordUrl), prUrl: link(data.prUrl), reason: text(data.reason),
       progress: Number.isInteger(done) && Number.isInteger(total) && done >= 0 && total > 0 && done <= total ? { done, total } : null,
       notes: Array.isArray(data.notes) ? data.notes.map(text).filter(Boolean) : [],
+      waiting: Array.isArray(data.developerTasks) ? data.developerTasks.map(text).filter(Boolean) : [],
       review: data.review === true && kind !== fix.kind, // a tab the developer chose is no longer a guess
     };
   }
@@ -197,21 +198,23 @@ if (typeof document !== 'undefined') (() => {
     title.addEventListener('click', () => openItem(String(li.dataset.id)));
     const meta = make('div');
     meta.className = 'meta';
-    meta.append(make('span'), make('span'), make('span'), make('span'), make('span'));
+    meta.append(make('span'), make('span'), make('span'), make('span'), make('span'), make('span'));
     li.append(title, meta);
   }
   /** @param {HTMLElement} li @param {Item} i */
   function patchRow(li, i) {
     put(li.children[0], i.title);
-    const [tag, project, progress, date, review] = /** @type {HTMLCollectionOf<HTMLElement>} */ (li.children[1].children);
+    const [tag, project, progress, waiting, date, review] = /** @type {HTMLCollectionOf<HTMLElement>} */ (li.children[1].children);
     put(tag, ui.board ? ONE[i.kind] : STATUS[i.status]);
     tag.className = ui.board ? '' : i.status;
     put(project, i.project);
     put(progress, i.progress ? `${i.progress.done} of ${i.progress.total} criteria` : '');
+    put(waiting, i.waiting.length ? `${i.waiting.length} waiting on you` : '');
+    waiting.className = 'review';
     put(date, i.updated ? when(i.updated, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
     put(review, i.review ? 'Check the tab' : '');
     review.className = 'review';
-    for (const el of [project, progress, date, review]) el.hidden = !el.textContent;
+    for (const el of [project, progress, waiting, date, review]) el.hidden = !el.textContent;
   }
   const home = () => (ui.board ? $('board-toggle') : $('tab-' + ui.kind)).focus();
 
@@ -338,6 +341,11 @@ if (typeof document !== 'undefined') (() => {
     dd.replaceChildren(next);
   }
 
+  /** Redraws a list only when its lines changed. @param {HTMLElement} list @param {string[]} lines */
+  function drawList(list, lines) {
+    if (JSON.stringify([...list.children].map((li) => li.textContent)) !== JSON.stringify(lines)) list.replaceChildren(...lines.map((n) => make('li', n)));
+  }
+
   function drawItem() {
     if (!openId) return;
     const i = current();
@@ -356,7 +364,9 @@ if (typeof document !== 'undefined') (() => {
     if (i.url) $('open').href = i.url;
     drawLink($('record'), i.recordUrl, i.recordPath || 'Open the record');
     drawLink($('pr'), i.prUrl, 'Open the pull request');
-    if (JSON.stringify([...$('notes').children].map((li) => li.textContent)) !== JSON.stringify(i.notes)) $('notes').replaceChildren(...i.notes.map((n) => make('li', n)));
+    drawList($('notes'), i.notes);
+    drawList($('waiting'), i.waiting);
+    $('waiting-area').hidden = !i.waiting.length;
     $('no-notes').hidden = i.notes.length > 0;
     fill($('fix-kind'), i.kind);
     fill($('fix-project'), i.project);
