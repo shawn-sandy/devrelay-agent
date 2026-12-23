@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan hub</title>
+<meta name="claude:search" content="A private hub that lists its owner's plans, briefs, blueprints, design docs and recaps. Search or filter by project, see work items on a status board, preview a document, and send Build, Approve or Refine requests to Claude. Also called a document dashboard or project tracker.">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fbfbf9; --surface: #ffffff; --text: #1d1d1b; --muted: #5d5d58; --line: #e3e2dc;
+  --accent: #2f5fd0; --on-accent: #ffffff; --ok: #1f7a4d; --warn: #855000; --err: #b3261e; --chip: #eef0f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --surface: #1f1f1d; --text: #ecebe6; --muted: #a7a69f; --line: #33332f;
+    --accent: #8fb0ff; --on-accent: #161615; --ok: #6fcf9a; --warn: #f0b45a; --err: #ff8a80; --chip: #2a2c33;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #161615; --surface: #1f1f1d; --text: #ecebe6; --muted: #a7a69f; --line: #33332f;
+  --accent: #8fb0ff; --on-accent: #161615; --ok: #6fcf9a; --warn: #f0b45a; --err: #ff8a80; --chip: #2a2c33;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: anywhere; }
+main { max-width: 77rem; margin: 0 auto; padding: 1.25rem 1rem 4rem; }
+h1 { font-size: 2rem; line-height: 1.1; margin: 0; }
+h2 { font-size: 1.3rem; line-height: 1.25; margin: 0; }
+h3 { font-size: 1rem; margin: 1.25rem 0 .4rem; }
+p { margin: .5rem 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+a { color: var(--accent); text-underline-offset: .15em; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.top { justify-content: space-between; }
+.note { color: var(--muted); font-size: .9rem; margin: 0; }
+button, .button, input, select { font: inherit; min-height: 2.75rem; padding: .45rem .9rem; border-radius: 8px;
+  border: 1px solid var(--muted); background: var(--surface); color: var(--text); }
+button, .button { cursor: pointer; }
+.button { display: inline-flex; align-items: center; text-decoration: none; }
+.main, [aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button[aria-disabled="true"] { opacity: .65; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+label { display: grid; gap: .2rem; font-size: .9rem; color: var(--muted); }
+.find { margin: 1.25rem 0 1rem; align-items: end; }
+.find label { flex: 1 1 14rem; }
+input, select { width: 100%; }
+[role="tablist"] { display: flex; flex-wrap: wrap; gap: 0 .25rem; border-bottom: 1px solid var(--line); }
+[role="tab"] { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: .45rem .7rem; color: var(--muted); }
+[role="tab"][aria-selected="true"] { color: var(--text); border-color: var(--accent); font-weight: 600; }
+#state { min-height: 1.5rem; margin: .75rem 0; }
+.items li { position: relative; padding: .8rem .25rem; border-bottom: 1px solid var(--line); }
+.items li:hover { background: var(--chip); }
+.items button { display: block; width: 100%; min-height: 0; padding: 0; border: 0; background: none; text-align: start; font-weight: 600; }
+.items button::after { content: ""; position: absolute; inset: 0; }
+.items button:focus-visible { outline: none; }
+.items button:focus-visible::after { outline: 3px solid var(--accent); outline-offset: -3px; }
+.meta { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin-top: .2rem; font-size: .9rem; color: var(--muted); }
+.review { color: var(--warn); font-weight: 600; }
+.done { color: var(--ok); }
+.in-progress { color: var(--accent); }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; align-items: start; }
+.columns section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: .75rem; }
+.columns h2 { font-size: 1rem; }
+.columns li:last-child { border: 0; }
+details { margin-top: 2rem; }
+summary { min-height: 2.75rem; padding: .6rem 0; cursor: pointer; }
+#hidden-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .4rem 0; }
+#hidden-list button { flex: none; }
+dialog { width: min(52rem, 100% - 1.5rem); max-height: calc(100% - 1.5rem); overflow: auto; padding: 1.25rem; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--surface); color: var(--text); }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+#ask { width: min(36rem, 100% - 1.5rem); }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.head button { flex: none; }
+.actions { margin: 1rem 0 .5rem; }
+#preview-area { height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin: .75rem 0; }
+#preview-area p { padding: 0 .75rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 1rem 0 0; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+#notes { list-style: disc; padding-inline-start: 1.25rem; }
+#fix { border-top: 1px solid var(--line); margin-top: 1.25rem; }
+#fix label { flex: 1 1 12rem; }
+#fix .row { align-items: end; }
+pre { margin: .75rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  font: .85rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; }
+@media (max-width: 40rem) {
+  .items li { padding-inline: 0; }
+  #item { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border: 0; border-radius: 0; padding: 1rem; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="row top">
+    <h1 id="title">Plan hub</h1>
+    <div class="row">
+      <p id="refresh-status" class="note" role="status"></p>
+      <button type="button" id="refresh">Refresh</button>
+    </div>
+  </div>
+  <div class="row find">
+    <label for="query">Search titles and projects<input type="search" id="query" autocomplete="off"></label>
+    <label for="project">Project<select id="project"></select></label>
+    <button type="button" id="board-toggle" aria-pressed="false">Status board</button>
+  </div>
+  <div role="tablist" id="tabs" aria-label="Kinds of document">
+    <button type="button" role="tab" id="tab-plan" aria-controls="panel">Plans</button>
+    <button type="button" role="tab" id="tab-brief" aria-controls="panel">Briefs</button>
+    <button type="button" role="tab" id="tab-blueprint" aria-controls="panel">Blueprints</button>
+    <button type="button" role="tab" id="tab-design" aria-controls="panel">Design docs</button>
+    <button type="button" role="tab" id="tab-recap" aria-controls="panel">Recaps</button>
+  </div>
+  <p id="state" class="note" role="status">Loading your documents.</p>
+  <div id="panel" role="tabpanel" aria-labelledby="tab-plan"><ul id="list" class="items"></ul></div>
+  <div id="board" class="columns" hidden>
+    <section aria-labelledby="head-draft"><h2 id="head-draft">Draft</h2><ul id="col-draft" class="items"></ul></section>
+    <section aria-labelledby="head-approved"><h2 id="head-approved">Approved</h2><ul id="col-approved" class="items"></ul></section>
+    <section aria-labelledby="head-in-progress"><h2 id="head-in-progress">In progress</h2><ul id="col-in-progress" class="items"></ul></section>
+    <section aria-labelledby="head-done"><h2 id="head-done">Done</h2><ul id="col-done" class="items"></ul></section>
+    <section aria-labelledby="head-unknown"><h2 id="head-unknown">Unknown</h2><ul id="col-unknown" class="items"></ul></section>
+  </div>
+  <details id="hidden-box" hidden><summary id="hidden-count">Hidden</summary><ul id="hidden-list"></ul></details>
+</main>
+
+<dialog id="item" aria-labelledby="item-title">
+  <div class="head"><h2 id="item-title"></h2><button type="button" id="item-close">Close</button></div>
+  <p id="item-meta" class="note"></p>
+  <p id="item-review" class="review">Claude guessed this tab. Check it below, then press Save.</p>
+  <div class="row actions">
+    <button type="button" id="build" class="main">Build</button>
+    <button type="button" id="approve" class="main">Approve</button>
+    <button type="button" id="refine">Refine</button>
+    <button type="button" id="preview" aria-expanded="false" aria-controls="preview-area">Preview</button>
+    <a id="open" class="button" target="_blank" rel="noopener noreferrer">Open</a>
+  </div>
+  <p id="item-status" class="note" role="status"></p>
+  <div id="preview-area" role="region" aria-label="Preview, view only" tabindex="0" hidden></div>
+  <dl>
+    <dt>Saved record</dt><dd id="record"></dd>
+    <dt>Pull request</dt><dd id="pr"></dd>
+  </dl>
+  <h3>Follow-up notes</h3>
+  <ul id="notes"></ul><p id="no-notes">None.</p>
+  <form id="fix">
+    <h3>Fix the sorting</h3>
+    <div class="row">
+      <label for="fix-kind">Tab<select id="fix-kind">
+        <option value="plan">Plans</option><option value="brief">Briefs</option><option value="blueprint">Blueprints</option>
+        <option value="design">Design docs</option><option value="recap">Recaps</option></select></label>
+      <label for="fix-project">Project<input id="fix-project" autocomplete="off" maxlength="100"></label>
+      <button type="submit">Save</button>
+      <button type="button" id="hide">Not a work document</button>
+    </div>
+    <p id="fix-status" class="note" role="status"></p>
+  </form>
+</dialog>
+
+<dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-lead">
+  <h2 id="ask-title"></h2>
+  <p id="ask-lead"></p>
+  <pre id="ask-text"></pre>
+  <div class="row">
+    <button type="button" id="ask-yes" class="main">Send to Claude</button>
+    <a id="ask-link" class="button main" target="_blank" rel="noopener noreferrer">Open Claude with this text</a>
+    <button type="button" id="ask-copy">Copy text</button>
+    <button type="button" id="ask-no">Cancel</button>
+  </div>
+  <p id="ask-status" class="note" role="status"></p>
+</dialog>
+<script id="hub-view">/*__HUB_JS__*/</script>
+</body>
+</html>
