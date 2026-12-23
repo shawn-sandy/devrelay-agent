@@ -46,7 +46,7 @@ OTHER_REPO = re.compile(r"\s(?:-R|--repo)[ =](?:https?://)?(?:[\w-]+(?:\.[\w-]+)
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?^\s*\2\s*$", re.S | re.M)
 STRING = re.compile(r""""(?:\\.|[^"\\])*"|'[^']*'""", re.S)
 # Quoted text, an escaped character, `${...}`, a comment, or a redirection such as `2>&1`.
-NOISE = re.compile(STRING.pattern + r"""|\\\n|\\.#*|\$\{[^}]*\}|(?<![^\s;&|()])#[^\n]*"""
+NOISE = re.compile(STRING.pattern + r"""|\\\n|\\.#*|\$\{[^}]*\}|(?<![^\s;&|(])#[^\n]*"""
                    r"""|(?:(?<!\S)\d+)?(?:&>>?|[<>]{1,3}[&|]?)\s*(?!\()(?:"[^"]*"|'[^']*'|[^\s;&|()]+)""", re.S)
 OUTPUT = re.compile(r"`[^`]*`|[$<>]\([^()]*\)")  # an innermost command substitution
 SWITCH = re.compile(r"(--(?:admin|auto|delete-branch|merge|rebase|squash))=\w+")
