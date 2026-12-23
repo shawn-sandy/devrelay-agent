@@ -8,7 +8,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
-- **Spec review.** Right after a pull request that builds a brief or blueprint opens, the agent asks once whether to review it against its spec. A yes starts a fresh subagent on the strongest model (on Claude, Opus 5.6 or newer, or Fable) that reads the spec, the diff and the repository's rules, changes nothing, and reports blockers, suggestions and open questions. The session then fixes the real blockers in one push and asks about the rest, one at a time. If no model is strong enough, you are told and can skip it or have the session review. It never blocks a merge.
+- **Spec review.** Right after a pull request that builds a brief or blueprint opens, the agent asks once whether to review it against its spec. A yes starts a fresh subagent on the strongest model (on Claude, Opus 5.6 or newer, or Fable) that reads the spec, the diff, the pull request's description and the repository's rules, changes nothing, and reports blockers, suggestions and open questions. The session then fixes the real blockers in one push and asks about the rest, one at a time. If no model is strong enough, you are told and can skip it or have the session review. It never blocks a merge.
 
 ## [0.13.0] — 2026-12-23
 

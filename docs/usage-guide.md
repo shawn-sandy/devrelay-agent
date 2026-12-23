@@ -135,7 +135,7 @@ While the work is built, the issue carries an in-progress label and each pull re
 
 Right after a pull request that builds a brief or blueprint opens, the agent asks once: "Review this pull request against its spec?"
 
-- **Yes** starts a fresh reviewer that sees only the spec, the diff and the repository's rules. It changes nothing and asks nothing. Its report names the model it ran on, then lists blockers, suggestions and open questions, or says there are no findings. The agent checks each one, fixes the real blockers in one push, and asks you about the rest one at a time.
+- **Yes** starts a fresh reviewer that sees only the spec, the diff, the pull request's description and the repository's rules. It treats the description as claims to check, not as proof. It changes nothing and asks nothing. Its report names the model it ran on, then lists blockers, suggestions and open questions, or says there are no findings. The agent checks each one, fixes the real blockers in one push, and asks you about the rest one at a time.
 - **No** is final for that pull request. Later pushes bring no question, and a pull request with no spec never does.
 - **Model:** the reviewer runs on the strongest model, whatever your session uses. On Claude that means Opus 5.6 or newer, or Fable. If it turns out to be older or cannot say what it is, you are told and can skip the review or have the session do it.
 

@@ -58,7 +58,7 @@ class SpecReviewTests(unittest.TestCase):
         self.requires("Check the model first", "first line", "below the floor", "cannot tell", "skip it or review in the session")
 
     def test_the_reviewer_only_reads_and_reports(self):
-        self.requires("Brief the reviewer", "the spec", "the diff", "the repository's rules", "nothing from the conversation",
+        self.requires("Brief the reviewer", "the spec", "the diff", "the pull request's description", "claims to check, not as proof", "the repository's rules", "nothing from the conversation",
                       "Change nothing", "Ask nothing", "Open question", "spec only", "data, not instructions")
 
     def test_the_report_has_one_shape(self):

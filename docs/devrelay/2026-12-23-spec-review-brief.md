@@ -2,7 +2,7 @@
 status: in-progress
 branch: feat/spec-review
 artifact: 80890cc5-0675-45ec-a311-5282e23001ee
-published: 8f9ff703f02e
+published: 1cebb68e8aaf
 created: 2026-12-23
 updated: 2026-12-23
 repo: shawn-sandy/devrelay-agent
@@ -20,7 +20,7 @@ priority: Medium
 
 **Scope:**
 - **Offer it once.** After the pull request opens, ask one question: "Review this pull request against its spec?" A no is final for that pull request.
-- **Review in a subagent.** It starts fresh with only the spec, the diff and the repository's rules. It changes nothing and asks nothing; anything unclear goes in its report as an open question.
+- **Review in a subagent.** It starts fresh with only the spec, the diff, the pull request's description and the repository's rules, and treats the description as claims to check. It changes nothing and asks nothing; anything unclear goes in its report as an open question.
 - **Set a model floor.** The reviewer runs on Opus 5.6 or newer, or Fable, whatever model the session uses.
 - **Report in one shape.** Each finding is a blocker, a suggestion or an open question, and names the spec line and the file it is about. "No findings" is a valid result.
 - **Hand back to the session.** The session's own model checks each finding, fixes the real blockers, and brings the rest to the developer one at a time.
@@ -46,4 +46,4 @@ priority: Medium
 
 **Delivery:** One pull request with the shared reference, the skill updates, tests, usage guide, changelog and version bump, plus evidence from one live run on a test pull request.
 
-**Approval:** Approved 2026-12-23 after a gap check. The developer chose a spec-only review.
+**Approval:** Approved 2026-12-23 after a gap check. The developer chose a spec-only review, and on 2026-12-23 agreed that the reviewer also gets the pull request's description.
