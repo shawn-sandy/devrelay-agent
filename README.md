@@ -72,7 +72,7 @@ Files are named `YYYY-MM-DD-<task-slug>-brief.md`, `YYYY-MM-DD-<slug>-blueprint.
 
 ## Validation status
 
-The original two skill definitions have been validated and installed in ChatGPT as personal skills. This marketplace bundle has been checked for manifest syntax, source paths, skill names, and metadata assets. Repository Security is structurally validated and its Python audit helper is tested with mocked GitHub responses; live installation and authenticated audit have not been verified. Marketplace import and actual execution in Claude Code or other agents have not yet been verified. Claude Code and other agent compatibility is not yet confirmed. Public availability does not imply runtime compatibility.
+The original two skill definitions have been validated and installed in ChatGPT as personal skills. This marketplace bundle has been checked for manifest syntax, source paths, skill names, and metadata assets. Repository Security is structurally validated and its Python audit helper is tested with mocked GitHub responses; live installation and authenticated audit have not been verified. Marketplace import and actual execution in Claude Code or other agents have not yet been verified. Claude Code and other agent compatibility is not yet confirmed. Public availability does not imply runtime compatibility. The [ChatGPT and Codex install steps](#install-in-chatgpt-and-codex) come from OpenAI's documentation and have not been tested, and WCAG Guide's build and review have not been checked in ChatGPT.
 
 ## Quick usage examples
 

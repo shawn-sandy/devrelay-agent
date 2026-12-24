@@ -9,7 +9,7 @@ DevRelay agent skills are portable instructions for coding agents; see [About th
 3. Invoke a skill by name in natural language, or select it using your host's skill selector.
 4. Review the result and approve only the exact next action you want.
 
-Installation steps are in the README for [Claude Code](../README.md#install-in-claude-code) and for [ChatGPT and Codex](../README.md#install-in-chatgpt-and-codex): uploading one skill, or adding the marketplace. The ChatGPT and Codex steps follow OpenAI's documentation and have not been tested with DevRelay. In ChatGPT, use the installed skill where available and connect GitHub when an authorized repository operation requires it. ChatGPT marketplace import and Claude Code live execution remain unverified for v0.2.0; the ChatGPT connector smoke test was partial. GitHub CLI authentication and repository permissions are separate from skill installation.
+Installation steps are in the README for [Claude Code](../README.md#install-in-claude-code) and for [ChatGPT and Codex](../README.md#install-in-chatgpt-and-codex): uploading one skill, or adding the marketplace. The ChatGPT and Codex steps follow OpenAI's documentation and have not been tested with DevRelay. In ChatGPT, use the installed skill where available and connect GitHub when an authorized repository operation requires it. ChatGPT marketplace import and Claude Code live execution remain unverified; the ChatGPT connector smoke test for v0.2.0 was partial. GitHub CLI authentication and repository permissions are separate from skill installation.
 
 ## Plugin and command reference
 
