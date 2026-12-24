@@ -4,10 +4,17 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.18.0] — 2026-12-24
+
 ### Added
 
+- **Control Room skill.** Run work across many repositories from one folder with no code: it sets the folder up after a yes, checks a project's pull requests and sessions before starting work, asks whether each session is nested or on its own, checks what a session reports, and answers "what's going on?".
 - Merging a new plugin version to main publishes its GitHub release once validation passes, with that version's changelog section as the notes. Versions 0.3.0 to 0.16.0 have no release; their notes are below.
 - Install steps for ChatGPT and Codex: uploading one skill, importing the marketplace as a workspace admin, and adding it in Codex CLI. They follow OpenAI's documentation and have not been tested with this DevRelay release.
+
+### Limits
+
+- Only Control Room setup has been run live. Starting and tracking sessions, which need the Claude desktop app, have not.
 
 ## [0.17.0] — 2026-12-23
 

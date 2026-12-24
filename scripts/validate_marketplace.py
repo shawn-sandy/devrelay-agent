@@ -54,7 +54,7 @@ def validate(root):
         require(stated[1] == manifest["version"],
                 f"{document}: says {stated[1]} but plugin.json is {manifest['version']}")
     skills = {p.parent.name: p for p in (plugin / "skills").glob("*/SKILL.md")}
-    require(set(skills) == {"build-task", "build-team", "create-setup", "implementation-blueprint", "implementation-brief",
+    require(set(skills) == {"build-task", "build-team", "control-room", "create-setup", "implementation-blueprint", "implementation-brief",
                                 "live-verification", "manage-setup", "plan-hub", "repository-security", "wcag-guide"}, "Unexpected skill set")
     for name, file in skills.items():
         content = file.read_text(encoding="utf-8")

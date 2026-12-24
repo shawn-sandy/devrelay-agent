@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.17.0 provides ten independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup and WCAG Guide. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.18.0 provides eleven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup, WCAG Guide and Control Room. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -13,7 +13,7 @@ Installation steps are in the README for [Claude Code](../README.md#install-in-c
 
 ## Plugin and command reference
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing ten independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing eleven independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -27,6 +27,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing ten ind
 | [Create Setup](../plugins/devrelay/skills/create-setup/SKILL.md) | `/devrelay:create-setup` | Give a skill, plugin or mod you share its own setup, so people change its settings in a form. They do not need DevRelay. |
 | [Manage Setup](../plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
 | [WCAG Guide](../plugins/devrelay/skills/wcag-guide/SKILL.md) | `/devrelay:wcag-guide` | Build UI to WCAG 2.2 AA, or review existing UI read-only, with a 2.1 AA and a 2.2 AA result and evidence for each finding. |
+| [Control Room](../plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting sessions needs the Claude desktop app. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -40,6 +41,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing ten ind
 /devrelay:create-setup Give the skill in skills/notes a setup; show me the settings before writing anything.
 /devrelay:manage-setup open
 /devrelay:wcag-guide Review the checkout page against WCAG 2.1 and 2.2 AA; do not change anything.
+/devrelay:control-room What is going on?
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
@@ -261,6 +263,24 @@ Expected: two results, then each failure with its criterion, level, place, evide
 - **The WCAG references are bundled**, each stamped with its version, source and the date it was checked, so a normal run does not fetch W3C pages.
 - **Build Task and Build Team** use it for UI work when it is installed. Without it they build as before and say in one line that the WCAG checks were not run. The DevRelay plugin includes it.
 - It never declares a page compliant, and gives no legal advice.
+
+## Control Room
+
+Use this to run work across many repositories from one place. Make an empty folder, open a session in it and ask for setup.
+
+> Set up a control room in this folder.
+
+It shows the instruction file it will write and writes it only after your yes. An existing `CLAUDE.md` is left unchanged. After that, in the same folder:
+
+> Start the README fix in my docs project.
+
+It checks that project's open pull requests and sessions, then asks where the session goes: **under the control room** (nested, reports back) or **on its own under the repo** (detached, no reports).
+
+> What's going on?
+
+It answers with what needs you, what is running and what finished, and changes nothing.
+
+Merging, publishing or posting, updating an installed app and deleting each need your yes. Starting sessions needs the Claude desktop app; elsewhere it says so and starts nothing. Only setup has been tried live.
 
 ## End-to-end workflow
 

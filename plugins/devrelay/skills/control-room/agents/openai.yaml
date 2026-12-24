@@ -1,0 +1,9 @@
+interface:
+  display_name: Control Room
+  short_description: Run work across your repositories from one folder
+  default_prompt: Use $control-room to tell me what needs me, what is running
+    and what finished.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true
