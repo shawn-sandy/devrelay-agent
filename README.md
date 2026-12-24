@@ -137,7 +137,7 @@ To use live browser verification with Claude Code's Chrome integration, install 
 
 ## Install in ChatGPT and Codex
 
-These steps follow OpenAI's documentation as read on 2026-12-24. **Neither route has been tested with DevRelay**, and menus and plan access can differ from what is written here. Review the source before you install it.
+These steps follow OpenAI's documentation as read on 2026-12-24. **Neither route has been tested with this DevRelay release**, and menus and plan access can differ from what is written here. Review the source before you install it.
 
 ### Upload one skill to ChatGPT
 
