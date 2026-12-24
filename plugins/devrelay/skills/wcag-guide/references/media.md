@@ -4,6 +4,8 @@
 
 Load this for video, audio, animation, carousels that move by themselves, live feeds and sessions that expire. Whether captions and descriptions are correct is always for a person to judge.
 
+1.2.1, 1.2.2 and 1.2.3 do not apply to a recording that is itself an alternative to text on the page and is clearly labelled as such.
+
 ### 1.2.1 Audio-only and Video-only (Prerecorded) · A
 
 Recorded audio has a transcript. Recorded video without sound has a text alternative or an audio track that tells the same.
@@ -30,7 +32,7 @@ Sound that starts by itself and lasts over 3 seconds can be paused, stopped or t
 
 ### 2.2.1 Timing Adjustable · A
 
-A time limit can be turned off, or adjusted to at least ten times its length, or extended after a warning that leaves at least 20 seconds and a simple action. Exempt: real-time events, essential limits, and limits over 20 hours.
+A time limit can be turned off, or adjusted to at least ten times its length, or extended after a warning that leaves at least 20 seconds and a simple action, at least ten times over. Exempt: real-time events, essential limits, and limits over 20 hours.
 
 ### 2.2.2 Pause, Stop, Hide · A
 

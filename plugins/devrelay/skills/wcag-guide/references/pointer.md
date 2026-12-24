@@ -25,7 +25,7 @@ Anything done by dragging can be done with single clicks or taps: buttons, a men
 Each target is at least 24 by 24 CSS pixels. A smaller one passes when any of these is true:
 
 - **Spacing:** a 24px circle centred on it touches no other target, and no circle of another small target.
-- **Equivalent:** another control on the page does the same and is big enough.
+- **Equivalent:** another control on the page does the same and meets this criterion itself.
 - **Inline:** it is in a sentence, or its size is limited by the line height of text around it.
 - **Browser default:** its size was not changed by the author.
 - **Essential:** the size matters for the information, such as pins on a map, or the law requires it.

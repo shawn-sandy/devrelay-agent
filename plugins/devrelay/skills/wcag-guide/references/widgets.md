@@ -70,7 +70,7 @@ export function Confirm({ trigger, title, children, onConfirm }: ConfirmProps) {
 }
 ```
 
-`showModal()` moves focus in, makes the rest of the page inert and returns focus on close. `show()` and the `open` attribute do none of that.
+`showModal()` moves focus in, makes the rest of the page inert, closes on Escape and returns focus on close. `show()` also moves focus in and can return it, but the page stays usable and Escape does nothing, so it suits a dialog that is not modal. Setting the `open` attribute yourself does none of this.
 
 ```tsx
 // Good: tabs move focus with the arrow keys; only the active tab is in the tab order

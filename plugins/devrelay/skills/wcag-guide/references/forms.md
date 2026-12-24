@@ -43,7 +43,7 @@ No sign-in step depends on remembering, transcribing or solving something, unles
 ## Build it this way
 
 ```tsx
-// Good: label, hint, error in text, and focus moved to the first error on submit
+// Good: label, hint, and an error in text that is announced, tied to its field and focused
 import { useId, useRef, useState, type FormEvent } from "react";
 
 interface EmailFormProps {
@@ -57,14 +57,15 @@ export function EmailForm({ onSubmit }: EmailFormProps) {
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const email = input.current?.value.trim() ?? "";
-    if (!email.includes("@")) {
+    const field = input.current;
+    if (!field) return;
+    if (!field.validity.valid) {
       setError("Enter an email address like name@example.com.");
-      input.current?.focus();
+      field.focus();
       return;
     }
     setError(null);
-    onSubmit(email);
+    onSubmit(field.value);
   }
 
   return (
@@ -81,14 +82,14 @@ export function EmailForm({ onSubmit }: EmailFormProps) {
         aria-invalid={error !== null}
         aria-describedby={error ? `${id}-error ${id}-hint` : `${id}-hint`}
       />
-      {error && <p id={`${id}-error`}>{error}</p>}
+      <p id={`${id}-error`} role="alert">{error}</p>
       <button type="submit">Send receipt</button>
     </form>
   );
 }
 ```
 
-Moving focus to the field makes a screen reader read its label, hint and error, so the error needs no live region as well. With several errors, focus the first one, or a summary at the top that links to each field.
+The alert region is in the page before the error is, so the error is announced even when focus is already in the field, as after pressing Enter. `aria-describedby` lets people hear it again when they return. With several errors, use one summary at the top as the alert, link it to each field, and leave the alert role off the single messages.
 
 ```html
 <!-- Good: a group of choices has a name -->

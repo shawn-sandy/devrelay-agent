@@ -40,6 +40,9 @@ IMPLIED_END = {"li", "p", "td", "th", "tr", "option", "dt", "dd"}
 NATIVE_CONTROLS = {"button", "input", "select", "textarea", "summary", "option", "label", "details", "audio", "video",
                    "iframe", "form", "body", "html", "dialog"}
 ICON = re.compile(r"Icon|Svg|SVG|Glyph")
+STRING = re.compile(r"""\s*(?:'([^'\\]*)'|"([^"\\]*)"|`((?:[^`\\$]|\$(?!\{))*)`)\s*""")  # a literal with nothing filled in
+NUMBER = r"\d*\.?\d+"
+RENDERS_NOTHING = {"", "false", "true", "null", "undefined"}
 TAG = re.compile(r"<([A-Za-z][\w.:-]*)?(?=[\s/>])")
 
 
@@ -81,7 +84,7 @@ class Markup:
 
     def __init__(self, source, dialect):
         self.s, self.dialect, self.i = source, dialect, 0
-        self.elements, self.styles, self.stopped = [], [], None
+        self.elements, self.styles, self.unread_styles, self.stopped = [], [], [], None
         self.root = El("", 1, None)
         try:
             if dialect == "jsx":
@@ -164,7 +167,20 @@ class Markup:
                 el.kids.append(s[self.i:end.start()])
             self.i = end.end()
             return
+        start = self.i
         self.children(el)
+        if el.tag == "style":
+            self.script_style(el, start)
+
+    def script_style(self, el, start):
+        """The CSS of <style>{`...`}</style>, when it is one plain string."""
+        parts = [k for k in el.kids if not isinstance(k, str) or k.strip()]
+        literal = STRING.fullmatch(parts[0].text) if len(parts) == 1 and isinstance(parts[0], Expr) else None
+        css = next((g for g in literal.groups() if g is not None), "") if literal else None
+        if css is None:
+            self.unread_styles.append(el.line)
+        elif css:
+            self.styles.append((el, css, self.line(self.s.find(css, start))))
 
     def attributes(self, el):
         """Read up to the end of the tag. True when the tag closes itself."""
@@ -204,6 +220,10 @@ class Markup:
                 if equals:
                     self.i = equals.end()
                     value = self.value(el)
+                if isinstance(value, Expr) and value.text.strip() == "false":
+                    if not key.startswith("aria-"):
+                        continue  # {false} leaves the attribute out
+                    value = "false"
                 el.attrs.setdefault(key, value)
         raise Unreadable
 
@@ -222,7 +242,7 @@ class Markup:
                 start = self.i
                 self.template()
                 expr.text = s[start:self.i]
-            literal = re.fullmatch(r"""\s*(?:'([^'\\]*)'|"([^"\\]*)"|`([^`\\$]*)`)\s*""", expr.text)
+            literal = STRING.fullmatch(expr.text)
             if literal:
                 return next(g for g in literal.groups() if g is not None)
             return True if expr.text.strip() == "true" else expr
@@ -306,12 +326,33 @@ def is_true(value):
     return value is True or (isinstance(value, str) and value.strip().lower() == "true")
 
 
-def hidden(el):
+def inside(el, test):
+    """Whether this element or one around it passes the test."""
     while el is not None:
-        if isinstance(el, El) and (is_true(el.get("aria-hidden")) or el.get("hidden") not in (None, "until-found")):
+        if isinstance(el, El) and test(el):
             return True
         el = el.parent
     return False
+
+
+def removed(el):
+    """Hidden from everyone, for certain. A value decided at run time does not count: the content shows in some states."""
+    return any(v is True or (isinstance(v, str) and v != "until-found") for v in (el.get("hidden"), el.get("inert")))
+
+
+def takes_focus(el):
+    """'yes', 'no', or 'maybe' when it is decided at run time."""
+    tabindex, disabled = el.get("tabindex"), el.get("disabled")
+    order = tabindex.text if isinstance(tabindex, Expr) else tabindex
+    number = re.fullmatch(r"\s*(-?)\d+\s*", order) if isinstance(order, str) else None
+    native = el.tag in ("button", "select", "textarea") or (el.tag == "a" and el.get("href") is not None) \
+        or (el.tag == "input" and el.get("type") != "hidden")
+    if (number and number[1]) or (native and disabled is not None and not isinstance(disabled, Expr)):
+        return "no"
+    if not native and tabindex is None:
+        return "no"
+    unsure = isinstance(disabled, Expr) or (tabindex is not None and not number) or el.spread
+    return "maybe" if unsure else "yes"
 
 
 def name_of(node):
@@ -320,7 +361,10 @@ def name_of(node):
         return "yes" if node.strip() else "no"
     if isinstance(node, Expr):
         if not node.kids:
-            return "yes" if re.sub(r"/\*.*?\*/|//[^\n]*", "", node.text, flags=re.S).strip() else "no"
+            code = re.sub(r"/\*.*?\*/|//[^\n]*", "", node.text, flags=re.S).strip()
+            literal = STRING.fullmatch(code)
+            blank = not any((g or "").strip() for g in literal.groups()) if literal else code in RENDERS_NOTHING
+            return "no" if blank else "yes"
         return "yes" if any(name_of(k) == "yes" for k in node.kids) else "maybe"
     if is_true(node.get("aria-hidden")):
         return "no"
@@ -363,16 +407,18 @@ def markup_findings(doc, path):
                 'Add lang, for example lang="en".')
         if tag == "meta" and str(el.get("name")).lower() == "viewport" and isinstance(el.get("content"), str):
             content = el.get("content").lower().replace(" ", "")
-            limit = re.search(r"maximum-scale=([\d.]+)", content)
-            if re.search(r"user-scalable=(no|0)", content) or (limit and float(limit[1].strip(".") or 0) < 2):
+            limit = re.search(rf"maximum-scale=({NUMBER})(?![\d.])", content)
+            if re.search(r"user-scalable=(no|0)", content) or (limit and float(limit[1]) < 2):
                 add("failure", "1.4.4", el, "The viewport setting stops people from zooming to 200%.",
                     "Remove user-scalable and maximum-scale.")
-        if hidden(el):
-            control = tag in ("button", "select", "textarea") or (tag == "a" and el.get("href") is not None) \
-                or (tag == "input" and el.get("type") != "hidden")
-            if control and is_true(el.get("aria-hidden")) and el.get("tabindex") is None and el.get("disabled") is None:
-                add("failure", "4.1.2", el, "A focusable control is hidden from assistive technology.",
-                    "Remove aria-hidden, or take the control out of the page for everyone.")
+        if inside(el, removed):
+            continue
+        if inside(el, lambda e: is_true(e.get("aria-hidden"))):
+            focus = "no" if el.custom else takes_focus(el)
+            if focus != "no":
+                add("failure" if focus == "yes" else "check", "4.1.2", el,
+                    "A control that takes focus is inside content hidden from assistive technology.",
+                    "Remove aria-hidden, or hide the content from everyone with hidden or inert.")
             continue
         if tag == "img" and el.get("alt") is None and el.get("role") not in ("presentation", "none") \
                 and not el.filled("aria-label", "aria-labelledby", "title"):
@@ -507,6 +553,8 @@ def color(text):
     parts = [p for p in re.split(r"[\s,/]+", call[2].strip()) if p]
     if len(parts) not in (3, 4) or (len(parts) == 4 and parts[3] not in ("1", "1.0", "100%")):
         return None
+    if not all(re.fullmatch(rf"[-+]?{NUMBER}(%|deg)?", p) for p in parts[:3]):
+        return None
     try:
         if call[1] == "rgb":
             values = [float(p[:-1]) * 2.55 if p.endswith("%") else float(p) for p in parts[:3]]
@@ -584,6 +632,9 @@ FOCUS = re.compile(r":focus(-visible|-within)?")
 NOT_FOCUS_VISIBLE = re.compile(r":not\(\s*:focus-visible\s*\)")
 
 
+DISABLED = re.compile(r""":disabled|\[disabled|\[aria-disabled\s*=\s*["']?true""")
+
+
 def removes_outline(rule):
     outline = rule.get("outline", "").replace("!important", "").strip().lower()
     return (outline in ("none", "0", "0px") or "transparent" in outline
@@ -607,11 +658,15 @@ def css_findings(rules, path):
     """Findings, and how many rules set both colours but not as plain values."""
     found, unread = [], 0
     selectors = [(part.strip(), rule, line) for sel, rule, line in rules for part in split_selector(sel)]
-    shown = {}
+    focused = {}
     for sel, rule, _ in selectors:
-        if FOCUS.search(NOT_FOCUS_VISIBLE.sub("", sel)):
-            base = FOCUS.sub("", sel).strip()
-            shown[base] = max(shown.get(base, "no"), shows_focus(rule), key=("no", "maybe", "yes").index)
+        if FOCUS.search(sel) and not NOT_FOCUS_VISIBLE.search(sel):
+            style = focused.setdefault(FOCUS.sub("", sel).strip(), {})
+            if "outline" in rule:  # the shorthand resets the parts set earlier
+                for part in ("outline-style", "outline-width"):
+                    style.pop(part, None)
+            style.update(rule)  # later rules win
+    shown = {base: shows_focus(style) for base, style in focused.items()}
     done = set()
     for sel, rule, line in selectors:
         if not removes_outline(rule) or NOT_FOCUS_VISIBLE.search(sel) or line in done:
@@ -630,7 +685,7 @@ def css_findings(rules, path):
             "Add a :focus-visible rule with an outline that stands out at 3:1."))
     for sel, rule, line in rules:
         front, back = rule.get("color"), rule.get("background-color") or rule.get("background")
-        if not front or not back or re.search(r":disabled|\[(aria-)?disabled", sel):
+        if not front or not back or all(DISABLED.search(re.sub(r":not\([^)]*\)", "", s)) for s in split_selector(sel)):
             continue
         fg, bg = color(front), color(back)
         if fg is None or bg is None:
@@ -659,8 +714,9 @@ def split_selector(selector):
 
 
 def font_px(text):
-    size = re.fullmatch(r"([\d.]+)(px|rem|pt)", text.strip())
-    return float(size[1]) * {"px": 1, "rem": 16, "pt": 4 / 3}[size[2]] if size else None
+    """A size in pixels, or None: rem and em depend on sizes set elsewhere."""
+    size = re.fullmatch(rf"({NUMBER})(px|pt)", text.replace("!important", "").strip())
+    return float(size[1]) * {"px": 1, "pt": 4 / 3}[size[2]] if size else None
 
 
 # --- files and output ----------------------------------------------------------------------------------------------
@@ -690,6 +746,7 @@ def check_file(path):
         found += markup_findings(doc, path)
         if doc.stopped:
             notes.append(f"stopped reading at line {doc.stopped}; the rest was not checked")
+        notes += [f"the <style> at line {line} is built by code and was not checked" for line in doc.unread_styles]
         for el, css, line in doc.styles:
             if isinstance(el.get("lang"), str) and el.get("lang") != "css":
                 notes.append(f"<style lang=\"{el.get('lang')}\"> at line {el.line} was not checked")

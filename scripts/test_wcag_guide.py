@@ -161,6 +161,36 @@ class MarkupTests(CheckerCase):
         self.assertEqual(self.seen("a.html", '<img alt="" src="x"><div aria-hidden="true"><img src="x"></div>'), [])
         self.assertEqual(self.seen("a.html", '<button aria-hidden="true">Save</button>'), [("failure", "4.1.2", 1)])
 
+    def test_only_content_that_is_certainly_hidden_is_skipped(self):
+        broken = "<img src='x' /><input />"
+        both = [("failure", "1.1.1", 1), ("failure", "4.1.2", 1)]
+        for shown in ("hidden={false}", "hidden={!open}", "aria-hidden={false}", "aria-hidden={!open}", "inert={busy}"):
+            with self.subTest(shown=shown):
+                self.assertEqual(self.seen("a.tsx", f"const A = () => <div {shown}>{broken}</div>;"), both)
+        for gone in ("hidden", "hidden={true}", "inert"):
+            with self.subTest(gone=gone):
+                self.assertEqual(self.seen("a.tsx", f"const A = () => <div {gone}>{broken}</div>;"), [])
+
+    def test_a_control_inside_aria_hidden_content_is_reported(self):
+        wrap = '<div aria-hidden="true">{}</div>'
+        for inner in ("<button>Save</button>", '<a href="/">Home</a>', '<div tabindex="0">Card</div>'):
+            with self.subTest(inner=inner):
+                self.assertEqual(self.seen("a.html", wrap.format(inner)), [("failure", "4.1.2", 1)])
+        for inner in ('<button tabindex="-1">Save</button>', "<button disabled>Save</button>", "<div hidden><button>Save</button></div>",
+                      "<span>Text</span>"):
+            with self.subTest(inner=inner):
+                self.assertEqual(self.seen("a.html", wrap.format(inner)), [])
+        self.assertEqual(self.seen("a.tsx", "const A = () => <div aria-hidden><button tabIndex={order}>Save</button></div>;"),
+                         [("check", "4.1.2", 1)])
+
+    def test_literals_that_render_nothing_are_no_name(self):
+        for nothing in ("false", "null", "undefined", '""', "``"):
+            with self.subTest(nothing=nothing):
+                self.assertEqual(self.seen("a.tsx", f"const A = () => <button>{{{nothing}}}</button>;"), [("failure", "4.1.2", 1)])
+        for something in ("label", '"Save"', "`Save ${name}`"):
+            with self.subTest(something=something):
+                self.assertEqual(self.seen("a.tsx", f"const A = () => <button>{{{something}}}</button>;"), [])
+
     def test_page_rules(self):
         page = '<html><head><meta name="viewport" content="width=device-width, user-scalable=no"></head><body></body></html>'
         self.assertEqual({c for _, c, _ in self.seen("a.html", page)}, {"3.1.1", "1.4.4", "2.4.2"})
@@ -200,6 +230,37 @@ class StyleTests(CheckerCase):
         self.assertAlmostEqual(wcag.contrast((118, 118, 118), (255, 255, 255)), 4.54, 2)
         for one, two in (("#fff", "white"), ("rgb(255 0 0)", "#ff0000"), ("hsl(240, 100%, 50%)", "blue")):
             self.assertEqual(wcag.color(one), wcag.color(two))
+
+    def test_the_last_focus_rule_wins(self):
+        for source in ("a:focus { outline: 2px solid blue }\na:focus { outline: none }",
+                       "a:focus-visible { outline: 2px solid blue }\na:focus { outline: none }"):
+            with self.subTest(source=source):
+                self.assertEqual(self.seen("a.css", source), [("failure", "2.4.7", 2)])
+
+    def test_only_disabled_controls_are_exempt_from_contrast(self):
+        rule = "{} {{ color: #999; background: #fff }}"
+        for exempt in ("button:disabled", "[disabled]", '[aria-disabled="true"]', "a:disabled, b[disabled]"):
+            self.assertEqual(self.seen("a.css", rule.format(exempt)), [], exempt)
+        for active in (".notice, button:disabled", "button:not(:disabled)", '[aria-disabled="false"]'):
+            self.assertEqual(self.seen("a.css", rule.format(active)), [("failure", "1.4.3", 1)], active)
+
+    def test_malformed_numbers_do_not_stop_the_run(self):
+        good = self.write("good.html", "<img>")
+        css = self.write("odd.css", ".a { color: #808080; background: #fff; font-size: 1.2.3px } "
+                                    ".b { color: rgb(nan inf 0); background: #fff } .c { color: rgb(1.2.3 0 0); background: #fff }")
+        page = self.write("odd.html", '<meta name="viewport" content="maximum-scale=1.2.3">')
+        result, status = wcag.run([css, page, good])
+        self.assertEqual(([(f["kind"], f["criterion"]) for f in result["findings"]], status), ([("check", "1.4.3"), ("failure", "1.1.1")], 1))
+
+    def test_rem_is_not_assumed_to_be_16_pixels(self):
+        css = "html { font-size: 10px }\n.a { font-size: 1.5rem; color: #808080; background: #fff }"
+        self.assertEqual(self.seen("a.css", css), [("check", "1.4.3", 2)])
+
+    def test_style_blocks_in_react(self):
+        source = "const A = () => (\n  <style>{`\n    button:focus { outline: none }\n  `}</style>\n);"
+        self.assertEqual(self.seen("a.tsx", source), [("failure", "2.4.7", 3)])
+        built = self.check("b.tsx", "const A = () => <style>{`a { color: ${tone} }`}</style>;")
+        self.assertIn("built by code", built["notes"][0]["note"])
 
     def test_large_text_and_near_misses(self):
         rule = ".a {{ color: #808080; background: #fff; {} }}"
