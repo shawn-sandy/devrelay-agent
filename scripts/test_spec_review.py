@@ -1,7 +1,9 @@
 """A pull request that builds a brief or blueprint offers one review against its spec."""
 
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -125,6 +127,31 @@ class SpecReviewTests(unittest.TestCase):
     def test_the_report_has_one_shape(self):
         self.requires("Brief the reviewer", "Model: ", "Blocker", "Suggestion", "Open question", "spec line", "file",
                       "No findings")
+
+    def test_the_snapshot_sees_every_file_that_could_be_committed(self):
+        script = re.search(r"```sh\n(.*?)```", section("Compare the working tree"), re.S)[1]
+        with tempfile.TemporaryDirectory() as folder:
+            repo = Path(folder)
+
+            def run(command):
+                return subprocess.run(["sh", "-c", command], cwd=repo, check=True, capture_output=True, text=True).stdout
+
+            (repo / ".gitignore").write_text("kept.log\nignored.log\n", encoding="utf-8")
+            for name in ("code.py", "kept.log", "ignored.log"):
+                (repo / name).write_text("one\n", encoding="utf-8")
+            run("git init -q && git add . && git add -f kept.log && "
+                "git -c user.name=t -c user.email=t@example.com commit -qm base")
+            (repo / "new.txt").write_text("one\n", encoding="utf-8")
+            status = run("git status --porcelain")
+            before = run(script)
+            self.assertEqual(run(script), before)
+            self.assertEqual(run("git status --porcelain"), status)
+            for name in ("code.py", "new.txt", "kept.log"):  # tracked, untracked, and tracked although ignored
+                with self.subTest(changed=name):
+                    (repo / name).write_text("two\n", encoding="utf-8")
+                    self.assertNotEqual(run(script), before)
+                    (repo / name).write_text("one\n", encoding="utf-8")
+                    self.assertEqual(run(script), before)
 
     def test_what_counts_as_a_blocker(self):
         self.requires("Brief the reviewer", "missing, wrong or ticked without evidence", "a constraint that is broken")

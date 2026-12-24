@@ -75,10 +75,11 @@ An instruction to change nothing is not a lock, so check it. Take a snapshot rig
 
 ```sh
 git rev-parse HEAD
-snapshot="$(mktemp -d)/index"; GIT_INDEX_FILE="$snapshot" git add -A && GIT_INDEX_FILE="$snapshot" git write-tree
+snapshot="$(mktemp -d)/index"; cp -p "$(git rev-parse --git-path index)" "$snapshot"
+GIT_INDEX_FILE="$snapshot" git add -A && GIT_INDEX_FILE="$snapshot" git write-tree
 ```
 
-The first line is the commit, the second a tree of every file git does not ignore, uncommitted ones included. It leaves the real index alone. If both match, go on. If not:
+The first line is the commit, the second a tree of every file git tracks or does not ignore, uncommitted ones included. It works on a copy of the index and leaves the real one alone. If both match, go on. If not:
 
 1. Run `git diff <tree before> <tree after>` and say what changed, file by file. For a new commit, name it.
 2. Never commit it, not even with a blocker fix.
