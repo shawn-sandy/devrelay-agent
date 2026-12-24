@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 branch: feat/developer-handoff
 created: 2026-12-23
 repo: shawn-sandy/devrelay-agent
@@ -34,13 +34,13 @@ artifact: 31071e30-7562-40bf-85fa-726df9715629
 
 Before merging:
 
-- [ ] In a Claude Code session with this branch's plugin, ask for a brief and a blueprint of a small project that needs an API key and a phone check, then a brief of one that needs neither. Start building the first with the key not ready. This proves the first three criteria, which need a live session.
+- [x] In a Claude Code session with this branch's plugin, ask for a brief and a blueprint of a small project that needs an API key and a phone check, then a brief of one that needs neither. Start building the first with the key not ready. This proves the first three criteria, which need a live session.
 
 **Acceptance criteria:**
 
-- [ ] A sample project needing an API key and a phone check gets both tasks under the right checklist, in a brief and in a blueprint, and turning that brief into a blueprint keeps both word for word.
-- [ ] A project with no developer-only work gets no section, and every existing record gives the same check result as before.
-- [ ] With an open Before starting task, the agent asks for it, builds only the steps that don't need it, and reports which steps are waiting on it. A task found mid-build is added and reported the same way.
+- [x] A sample project needing an API key and a phone check gets both tasks under the right checklist, in a brief and in a blueprint, and turning that brief into a blueprint keeps both word for word.
+- [x] A project with no developer-only work gets no section, and every existing record gives the same check result as before.
+- [x] With an open Before starting task, the agent asks for it, builds only the steps that don't need it, and reports which steps are waiting on it. A task found mid-build is added and reported the same way.
 - [x] A record with an open developer task can't pass as `done`, whichever skill builds it, and the Plan Hub shows the task as waiting on the developer. The hook names open Before starting and Before merging tasks before a pull request or merge; open After merge tasks don't trigger that warning.
 - [x] A developer reading only the two descriptions can tell that both are specs and which one is shorter, and the current trigger phrases still pick the right skill.
 - [x] Both page views show the three checklists, the Python and browser checks agree, and the repository's tests pass with new tests for the section.
