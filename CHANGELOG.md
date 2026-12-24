@@ -4,6 +4,10 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+### Added
+
+- Merging a new plugin version to main publishes its GitHub release once validation passes, with that version's changelog section as the notes. Versions 0.3.0 to 0.16.0 have no release; their notes are below.
+
 ## [0.17.0] — 2026-12-23
 
 ### Added

@@ -31,3 +31,26 @@ jobs:
       - run: claude plugin validate --strict plugins/devrelay
       - run: claude plugin test plugins/devrelay
       - run: npx --yes --package typescript@7.1.2 tsc --noEmit --allowJs --checkJs --strict --target es2022 --lib es2022,dom plugins/devrelay/skills/plan-hub/assets/hub.js
+
+  # Merging a new plugin.json version to main publishes it. Any other push finds its release and does nothing.
+  release:
+    needs: validate
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          version=$(jq -er .version plugins/devrelay/.claude-plugin/plugin.json)
+          if gh release view "v$version" > /dev/null; then
+            echo "v$version is already released"
+            exit 0
+          fi
+          python3 scripts/release_notes.py "$version" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "DevRelay Agent v$version" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes
