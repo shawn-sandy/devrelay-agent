@@ -28,4 +28,6 @@ For runtime-dependent changes, include isolated live verification where possible
 
 Describe the problem, scope, changes, validation results and remaining limitations. Keep each pull request small; avoid unrelated formatting or feature changes. Do not include credentials or private identifiers. Maintainers review the changes and CI before merging; a passing check is not approval to release. Update the [changelog](CHANGELOG.md) for meaningful changes.
 
+Merging a new `version` in `plugins/devrelay/.claude-plugin/plugin.json` to main publishes a GitHub release once validation passes. Its notes come from that version's changelog section.
+
 Participation should be respectful, constructive and focused on technical evidence. Contributions to this repository are provided under its [MIT License](LICENSE); submit only material you have the right to contribute.
