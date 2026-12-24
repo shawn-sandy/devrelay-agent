@@ -72,7 +72,7 @@ Files are named `YYYY-MM-DD-<task-slug>-brief.md`, `YYYY-MM-DD-<slug>-blueprint.
 
 ## Validation status
 
-The original two skill definitions have been validated and installed in ChatGPT as personal skills. This marketplace bundle has been checked for manifest syntax, source paths, skill names, and metadata assets. Repository Security is structurally validated and its Python audit helper is tested with mocked GitHub responses; live installation and authenticated audit have not been verified. Marketplace import and actual execution in Claude Code or other agents have not yet been verified. Claude Code and other agent compatibility is not yet confirmed. Public availability does not imply runtime compatibility.
+The original two skill definitions have been validated and installed in ChatGPT as personal skills. This marketplace bundle has been checked for manifest syntax, source paths, skill names, and metadata assets. Repository Security is structurally validated and its Python audit helper is tested with mocked GitHub responses; live installation and authenticated audit have not been verified. Marketplace import and actual execution in Claude Code or other agents have not yet been verified. Claude Code and other agent compatibility is not yet confirmed. Public availability does not imply runtime compatibility. The [ChatGPT and Codex install steps](#install-in-chatgpt-and-codex) come from OpenAI's documentation and have not been tested, and WCAG Guide's build and review have not been checked in ChatGPT.
 
 ## Quick usage examples
 
@@ -134,6 +134,46 @@ Review the source, then run these commands inside Claude Code:
 To pin a release, use `shawn-sandy/devrelay-agent#v<version>` as the marketplace source instead, with a version from the [releases page](https://github.com/shawn-sandy/devrelay-agent/releases). See [Anthropic's plugin installation documentation](https://code.claude.com/docs/en/plugins/install).
 
 To use live browser verification with Claude Code's Chrome integration, install the [Claude in Chrome extension](https://code.claude.com/docs/en/chrome), launch `claude --chrome`, then check the connection with `/chrome`. Browser access is optional; the skill works with the authorized runtime tools available. Actual Claude Code execution has not yet been verified.
+
+## Install in ChatGPT and Codex
+
+These steps follow OpenAI's documentation as read on 2026-12-24. **Neither route has been tested with this DevRelay release**, and menus and plan access can differ from what is written here. Review the source before you install it.
+
+### Upload one skill to ChatGPT
+
+OpenAI's [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) article lists Skills for eligible Business, Enterprise, Healthcare and Edu users, subject to workspace settings. It does not list Free, Plus or Pro.
+
+1. Zip one skill folder. From the root of a clone of this repository, for WCAG Guide:
+
+   ```bash
+   git archive -o wcag-guide.zip HEAD:plugins/devrelay/skills wcag-guide
+   ```
+
+2. In ChatGPT, select **Plugins** in the sidebar, then the **Skills** tab in the Plugin Directory.
+3. Select **Add**, then **Upload from your computer**, and choose the zip.
+
+The article does not say which file types the upload accepts or how a zip must be laid out, so zipping the folder is unconfirmed. ChatGPT scans an uploaded skill before it is available and can mark it Needs Review or Blocked. A single skill comes without the rest of the plugin, including its hooks.
+
+### Add the DevRelay marketplace
+
+OpenAI documents `.claude-plugin/marketplace.json`, which this repository uses, as a [legacy-compatible marketplace](https://developers.openai.com/codex/plugins/build) for the ChatGPT desktop app and as a Claude-compatible one for [workspace import](https://learn.chatgpt.com/docs/enterprise/plugin-management).
+
+**Workspace admins** can import it from GitHub:
+
+1. Open **Admin** > **Plugins** and select **Add** > **Import marketplace**.
+2. In **Source**, enter `https://github.com/shawn-sandy/devrelay-agent`. Leave **Path** empty.
+3. Select **Import marketplace** and authorize GitHub access when asked.
+4. Review **Import results**, then open the imported plugin to set its installation policy.
+
+**Codex CLI** adds a marketplace with a [documented command](https://developers.openai.com/codex/plugins/build):
+
+```bash
+codex plugin marketplace add shawn-sandy/devrelay-agent
+```
+
+Then run `codex`, enter `/plugins`, install DevRelay from the DevRelay marketplace and start a new session ([plugin documentation](https://learn.chatgpt.com/docs/plugins)). OpenAI's documentation does not say that the CLI reads `.claude-plugin/marketplace.json`, so this may not find the plugin.
+
+**Your own ChatGPT account, without admin rights:** we found no documented way to add a GitHub marketplace in the ChatGPT web or desktop app.
 
 ## Validate the marketplace locally
 
