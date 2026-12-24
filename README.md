@@ -16,7 +16,7 @@ DevRelay contains eleven independent, portable agent skills:
 - **Create Setup**: give a skill, plugin or mod you share its own setup. The people who install it fill in a form instead of editing a file.
 - **Manage Setup**: open that form, change a setting by asking, or see the settings in force. Create Setup puts a copy in your plugin; in DevRelay it changes DevRelay's own settings.
 - **WCAG Guide**: build new UI to WCAG 2.2 AA, or review what exists. Every report gives two results, 2.1 AA (the minimum) and 2.2 AA (the target), with evidence for each finding and a list of what a person still has to check.
-- **Control Room**: run work across many repositories from one folder with no code. It starts one session per task, checks results and answers "what's going on?". Starting sessions needs the Claude desktop app. Only setup has been tried live.
+- **Control Room**: run work across many repositories from one folder with no code. It starts one session per task, checks results and answers "what's going on?". Starting and tracking sessions needs the Claude desktop app. Only setup has been tried live.
 
 The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is at `plugins/devrelay`; each skill has its own `SKILL.md`. Use the skills together or independently. No external tool is required by the manifests; live testing depends on the authorized capabilities of the host.
 
@@ -45,7 +45,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing eleven 
 | [Create Setup](plugins/devrelay/skills/create-setup/SKILL.md) | `/devrelay:create-setup` | Give a skill, plugin or mod you share its own setup, so people change its settings in a form. They do not need DevRelay. |
 | [Manage Setup](plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
 | [WCAG Guide](plugins/devrelay/skills/wcag-guide/SKILL.md) | `/devrelay:wcag-guide` | Build UI to WCAG 2.2 AA, or review existing UI read-only, with a 2.1 AA and a 2.2 AA result and evidence for each finding. |
-| [Control Room](plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting sessions needs the Claude desktop app. |
+| [Control Room](plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting and tracking sessions needs the Claude desktop app. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 

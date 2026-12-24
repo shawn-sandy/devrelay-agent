@@ -27,7 +27,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing eleven 
 | [Create Setup](../plugins/devrelay/skills/create-setup/SKILL.md) | `/devrelay:create-setup` | Give a skill, plugin or mod you share its own setup, so people change its settings in a form. They do not need DevRelay. |
 | [Manage Setup](../plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
 | [WCAG Guide](../plugins/devrelay/skills/wcag-guide/SKILL.md) | `/devrelay:wcag-guide` | Build UI to WCAG 2.2 AA, or review existing UI read-only, with a 2.1 AA and a 2.2 AA result and evidence for each finding. |
-| [Control Room](../plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting sessions needs the Claude desktop app. |
+| [Control Room](../plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting and tracking sessions needs the Claude desktop app. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -270,7 +270,7 @@ Use this to run work across many repositories from one place. Make an empty fold
 
 > Set up a control room in this folder.
 
-It shows the instruction file it will write and writes it only after your yes. An existing `CLAUDE.md` is left unchanged. After that, in the same folder:
+It shows the instruction file it will write and writes it only after your yes. An existing `CLAUDE.md` is left unchanged: if it has no `# Control room` heading, add the heading and rules shown to it yourself, or the folder is not treated as a control room. Then, in the same folder:
 
 > Start the README fix in my docs project.
 
@@ -280,7 +280,7 @@ It checks that project's open pull requests and sessions, then asks where the se
 
 It answers with what needs you, what is running and what finished, and changes nothing.
 
-Merging, publishing or posting, updating an installed app and deleting each need your yes. Starting sessions needs the Claude desktop app; elsewhere it says so and starts nothing. Only setup has been tried live.
+Merging, publishing or posting, updating an installed app and deleting each need your yes. Starting and tracking sessions needs the Claude desktop app; elsewhere it says so and starts nothing. Only setup has been tried live.
 
 ## End-to-end workflow
 
