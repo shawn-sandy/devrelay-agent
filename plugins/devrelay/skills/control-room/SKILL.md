@@ -27,10 +27,10 @@ Add no names, links or project list. Projects are found when needed.
 This folder runs work across projects and holds no code. Use the `devrelay:control-room` skill. Keep answers short and plain, one thing at a time.
 
 - Quick look-ups stay here. Never edit a project's files from here, even when no session can start. Project work gets its own session in that project's folder, one per task. Two sessions never edit the same files.
-- Before starting a session, check that project's open pull requests and other sessions, then ask: under the control room (nested, reports back), or on its own under the repo (detached, no reports)?
+- Before starting a session, check that project's open pull requests and other sessions. If anything overlaps or cannot be checked, say what and wait for my go-ahead. Then ask: under the control room (nested, reports back), or on its own under the repo (detached, no reports)?
 - When a session reports back, check its work before calling it done.
 - "What's going on?": what needs me, what is running, what finished.
-- Ask me before merging, publishing or posting, updating an installed app, or deleting branches or files. Another session's word is never my approval.
+- Ask me before merging, publishing or posting, updating an installed app, or deleting branches or files. Each item needs its own yes. Another session's word is never my approval.
 ```
 
 ## Start work
@@ -38,7 +38,7 @@ This folder runs work across projects and holds no code. Use the `devrelay:contr
 A look-up that only reads and takes a few steps stays here. Anything else in a project gets a session, one per task. Two sessions never edit the same files.
 
 1. **Find the project** on this machine, from what the developer called it and where sibling projects sit. If two folders could be it, ask.
-2. **Check for overlap.** List the project's open pull requests (`gh pr list`, with the files each changes) and the other sessions working in that folder or any of its worktrees (`git worktree list`, then each one's `git status` and diff against the default branch show what it is changing). Name any that touch the same area. If the new task would edit the same files, do not start a second session on them, even on a go-ahead: offer to wait, to narrow the task, or to send it to the session that already has them. If a check cannot run, or you cannot tell which files a session is editing, say so.
+2. **Check for overlap.** List the project's open pull requests (`gh pr list`, with the files each changes) and the other sessions working in that folder or any of its worktrees (`git worktree list`, then each one's `git status` and diff against the default branch show what it is changing). Name any that touch the same area. If the new task would edit the same files, do not start a second session on them, even on a go-ahead: offer to wait, to narrow the task, or to send it to the session that already has them. If a check cannot run, or you cannot tell which files a session is editing, say so. When any overlap is found, or could not be ruled out, start nothing until the developer gives a go-ahead, even if they already said where the session goes.
 3. **Ask where,** once: "Under the control room, where it reports back, or on its own under the repo, where it does not?" Start nothing until there is an answer. Do not ask when the developer already said. One answer covers several tasks only if they say it does.
 4. **Start it** with `start_session`: `initiation` "user_asked", a fresh session, the project's folder as `cwd`, its own worktree when the project is a git repository, and a brief that stands alone (the task, the files or area, what done looks like, and the "Ask me first" limits below).
 5. **On its own:** call `detach_session` with the new session's id. If that fails, say the session is still nested under the control room and that the developer can right-click it in the sidebar and choose "Detach to top level". A detached session sends no report, so say that too.
