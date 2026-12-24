@@ -4,6 +4,16 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-23
+
+### Added
+
+- Briefs and blueprints record `difficulty:` (Small, Medium or High), and their views show it.
+
+### Changed
+
+- `priority:` is now set with the first draft, not only when an issue is created, so a record keeps it even if you decline the issue.
+
 ## [0.15.0] — 2026-12-23
 
 ### Added

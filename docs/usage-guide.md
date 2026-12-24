@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.15.0 provides ten independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup and WCAG Guide. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.16.0 provides ten independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup and WCAG Guide. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -123,6 +123,8 @@ After the first draft of a brief or blueprint, the agent checks it for gaps with
 Say "that's enough" at any point and the recommended answers fill in the rest; the approval question names them. With no gaps for you to settle, you go straight to approval. The check runs once per document; ask for another whenever you want one.
 
 ## Issues for approved work
+
+Each new brief or blueprint records a `priority:` and a `difficulty:` (Small, Medium or High) from the first draft, and its view shows both. Tell the agent to use different ones.
 
 After you approve a brief or blueprint, the agent asks once whether to create an issue for it, and says so if the repository is public. The question suggests a priority with a short reason, for example "at Medium priority?"; name another, or say no priority.
 

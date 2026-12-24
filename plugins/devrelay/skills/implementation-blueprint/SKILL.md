@@ -45,7 +45,7 @@ Use your judgment about the order and depth of everything below, except that que
 
 **Size it.** Match depth to the work: a few steps and two or three criteria for a contained change; Context, Decisions and Files for a feature; a decision story, phases or lanes for cross-cutting work. Plan only what was requested. Worthwhile extras go under `## Follow-ups`, never into the steps.
 
-**Draft from `assets/skeleton.md`.** `references/spec-format.md` has the exact syntax and the writing rules; read it the first time you write a blueprint in a session. Load the other references only when the plan needs them:
+**Draft from `assets/skeleton.md`.** Set `priority:` and `difficulty:` in the front matter with the first draft, and use whatever the developer says instead. `references/spec-format.md` has the exact syntax and the writing rules; read it the first time you write a blueprint in a session. Load the other references only when the plan needs them:
 
 - `references/lanes.md` when the work splits into independent parts, or Build Team will run it.
 - `references/red-green-verify.md` when steps change application code and the repository has a test runner.
