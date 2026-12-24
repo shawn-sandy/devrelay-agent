@@ -10,20 +10,20 @@ Ask once per record, after it is saved with `status: approved`. Do not ask:
 - when the front matter already has `issue:`, whether a link or `none`;
 - when the work started from an existing issue. Record that issue as below and skip the question. Do not edit its title or body.
 
-Look up the record's own repository (its `repo:` key, or the origin remote) and whether it is public. Pick a priority to suggest (see Priority). Then ask one question, in whatever way the host asks questions: "Create an issue for this in owner/name, at Medium priority? <why, in a few words>" If the repository is public, add that anyone will be able to read the issue. If you cannot tell, say so.
+Look up the record's own repository (its `repo:` key, or the origin remote) and whether it is public. Take the record's `priority:` as the suggestion, or pick one if it has none (see Priority). Then ask one question, in whatever way the host asks questions: "Create an issue for this in owner/name, at Medium priority? <why, in a few words>" If the repository is public, add that anyone will be able to read the issue. If you cannot tell, say so.
 
 When a blueprint was split into parts, ask once for all of them ("Create an issue for each of the 2 parts in owner/name, at Medium priority?"), create one issue per part, and record each in its own part.
 
 Approving the record is not a yes to the issue. If the developer approved and asked to build in one go, ask, and start building without waiting for the answer.
 
 - **Yes:** create the issue at the suggested priority, then record it.
-- **Yes, with another priority** ("make it high"): use that one. "No priority" creates the issue without one.
+- **Yes, with another priority** ("make it high"): use that one. "No priority" creates the issue without one and removes `priority:` from the record.
 - **No:** set `issue: none` in the front matter, so no later session asks again.
 - **No answer, or no one to ask:** create nothing and leave `issue:` out. Do not ask again in this session.
 
 ## Priority
 
-Suggest one priority, never a list: Urgent, High, Medium or Low.
+Suggest one priority, never a list: Urgent, High, Medium or Low. It is saved as `priority:` with the first draft, whether or not an issue follows.
 
 - **Urgent:** something people rely on is broken, unsafe or losing data now.
 - **High:** it blocks other work or has a near deadline.
@@ -69,7 +69,7 @@ If there is no issue tool, or creating fails, give the title and body in one cop
 
 ## Record it
 
-1. Set `issue: <url>` in the front matter, and `priority: <name>` when a priority was chosen, even if it could not be set on the issue. With no priority chosen, leave `priority:` out.
+1. Set `issue: <url>` in the front matter, and make `priority: <name>` match the priority chosen, even if it could not be set on the issue.
 2. Put `**Issue:** [#<number>](<url>)` under the title, below the `**View:**` line if there is one, with a blank line between them.
 3. Refresh the view the way this record is always refreshed (`sync.md` for a blueprint, the brief skill's `references/delivery.md` for a brief). For `issue: none`, refresh with the next update.
 4. If building has already started when the issue is recorded, catch up now: add the in-progress label, and add the issue line to the description of every open pull request that builds the record, as While building describes. If the record is already `done`, skip the label.

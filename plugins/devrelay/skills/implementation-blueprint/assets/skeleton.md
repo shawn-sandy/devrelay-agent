@@ -1,6 +1,8 @@
 ---
 status: draft
 type: feature
+priority: Medium
+difficulty: Medium
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
 repo: owner/name
