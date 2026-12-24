@@ -22,6 +22,15 @@ Claude Code's plan mode is read-only. If you are in it, draft the blueprint in t
 
 The markdown stays the source of truth. Never publish an edited HTML page that was not regenerated from the spec.
 
+## Reviewing a pull request
+
+`../spec-review.md` has the rules every host shares. Models checked 2026-12-23.
+
+- **Start a fresh reviewer:** start one subagent. It begins without the conversation. Prefer an agent type that cannot edit files.
+- **Ask for this model:** `opus` or `fable`. Claude Code takes a subagent's model by family, not by version, and a family name can point to an older model, so the first line of the report decides.
+- **Minimum model:** Opus 5.6 or newer, or Fable.
+- **Without one:** say whether subagents or the model are missing, and offer the three choices in When there is no reviewer.
+
 ## Planning by default (opt-in)
 
 Nothing is changed automatically. A developer who wants blueprints for every plan can add this line to their own `CLAUDE.md` (project or user level):

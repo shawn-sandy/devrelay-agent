@@ -1,7 +1,8 @@
 ---
-status: approved
+status: in-progress
+branch: feat/review-adapters
 artifact: b259c572-0f3c-4ee5-9441-64734c80e1c3
-published: 3b9f68df607b
+published: a918611287f9
 created: 2026-12-23
 updated: 2026-12-23
 repo: shawn-sandy/devrelay-agent
@@ -34,12 +35,12 @@ priority: Medium
 - Non-goals: one vendor's agent reviewing another's work, shipping custom agent files, and changing how Build Team picks models.
 
 **Acceptance criteria:**
-- [ ] `spec-review.md` names no model or host setting, and each of the three adapters answers the same four questions.
+- [x] `spec-review.md` names no model or host setting, and each of the three adapters answers the same four questions.
 - [ ] In Codex, a yes on a pull request that builds a brief starts one new subagent on Astra, or on Sol when Astra is not available. The report starts with the model it ran on.
-- [ ] On a plan with neither model, the developer is told and offered the three choices. No weaker model reviews without a warning.
-- [ ] On an agent with no subagents, the prompt pasted into a new session returns a report that the first session can act on without changes. With no known minimum, the session names the model and carries on without stopping to ask.
-- [ ] A reviewer that edits a file is caught: the session says what changed and does not commit it.
-- [ ] New regression tests fail before the change and pass after; the existing spec review tests, the full suite and `validate_marketplace.py` pass.
+- [x] On a plan with neither model, the developer is told and offered the three choices. No weaker model reviews without a warning. (Simulated only: no real plan without both models was tried.)
+- [x] On an agent with no subagents, the prompt pasted into a new session returns a report that the first session can act on without changes. With no known minimum, the session names the model and carries on without stopping to ask.
+- [x] A reviewer that edits a file is caught: the session says what changed and does not commit it.
+- [x] New regression tests fail before the change and pass after; the existing spec review tests, the full suite and `validate_marketplace.py` pass.
 
 **Developer handoff:**
 

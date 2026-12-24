@@ -18,6 +18,15 @@ Ask in plain text in one round, each question with your recommended default. In 
 
 The markdown stays the source of truth. After progress updates, regenerate the HTML from it rather than editing the page.
 
+## Reviewing a pull request
+
+`../spec-review.md` has the rules every host shares. Models checked 2026-12-23.
+
+- **Start a fresh reviewer:** start one new subagent, asking for it by name, such as "spec reviewer", and use the default agent type, because a custom agent's file can set its own model. Give it no copy of the conversation: where the spawn tool has `fork_turns`, set `fork_turns: "none"`. Leaving it out can copy the whole conversation, and such a copy keeps the session's model and refuses the one you ask for. The subagent shares the session's permissions, so it cannot be locked to read-only; the comparison of the working tree matters here.
+- **Ask for this model:** the newest GPT Astra the plan offers (now `gpt-6.3-astra`). If Astra is not available, GPT-6.2 Sol (`gpt-6.2-sol`) or a newer Sol. If the spawn tool takes no model, the subagent runs on the session's own, or on a default set in the Codex settings; go on only if that one meets the minimum.
+- **Minimum model:** GPT-6.2 Sol or newer. An Astra counts from the same version, 6.2. Terra and Luna do not count, whatever their version.
+- **Without one:** if the plan has neither model, or there are no subagents, say which and offer the three choices in When there is no reviewer. A new session can use another model only if the plan has it.
+
 ## Planning by default (opt-in)
 
 Nothing is changed automatically. A developer who wants blueprints for every plan can add this line to their project's `AGENTS.md`, or to their ChatGPT custom instructions:
