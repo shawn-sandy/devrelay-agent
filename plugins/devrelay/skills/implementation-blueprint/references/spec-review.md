@@ -19,11 +19,11 @@ The review never holds up a merge the developer asks for. If they say to merge w
 
 ## Pick the reviewer
 
-Start one subagent on the strongest model tier the host has, whatever model the session uses. The session's own model does not change. Prefer an agent type that cannot edit files.
+Start one fresh subagent on the strongest model tier the host has, whatever model the session uses. The session's own model does not change. Prefer an agent type that cannot edit files.
 
-Each host sets its own floor. On Claude the floor is Opus 5.6 or newer, or Fable. Claude Code takes a subagent's model by family (`opus` or `fable`), not by version, and a family name can point to an older model, so the reviewer reports what it is running on (see Check the model first).
+How to do that differs by host. Read "Reviewing a pull request" in the one adapter that matches where you are running, all next to this file: `adapters/claude.md`, `adapters/chatgpt.md`, or `adapters/other.md` for any other agent. Each gives the same four answers: how to start a fresh reviewer, which model to ask for, the minimum model, and what to do without one.
 
-Never use a weaker model silently. If the host has no subagents, or offers no model that meets the floor, go to When there is no reviewer.
+Never use a weaker model silently. If the host has no subagents, or offers no model that meets the adapter's minimum, go to When there is no reviewer.
 
 ## Brief the reviewer
 
@@ -69,13 +69,40 @@ File: <path and line, or "none">
 A box left open is not a finding when the description says why. With nothing to report, write "No findings" after the model line.
 ```
 
+## Compare the working tree
+
+An instruction to change nothing is not a lock, so check it. Take a snapshot right before the reviewer starts and again after its report, and change nothing yourself in between:
+
+```sh
+git rev-parse HEAD
+snapshot="$(mktemp -d)/index"; GIT_INDEX_FILE="$snapshot" git add -A && GIT_INDEX_FILE="$snapshot" git write-tree
+```
+
+The first line is the commit, the second a tree of every file git does not ignore, uncommitted ones included. It leaves the real index alone. If both match, go on. If not:
+
+1. Run `git diff <tree before> <tree after>` and say what changed, file by file. For a new commit, name it.
+2. Never commit it, not even with a blocker fix.
+3. If only the reviewer can have made the change, put those files back as they were in the tree before, and give the developer the tree after, which still holds the change. If the developer or anything else could have made it, or it is a commit, ask before undoing it.
+
+Without git or a shell, compare the changed files in whatever way the host shows them, and say if you could not.
+
 ## Check the model first
 
-Read the first line of the report before the findings. If the model is below the floor, or the reviewer cannot tell which one it is, the floor was not met: do not act on the findings. Tell the developer which model answered and offer to skip it or review in the session.
+Read the first line of the report before the findings.
+
+- **The adapter names a minimum:** if the model is below the minimum, or the reviewer cannot tell which one it is, the minimum was not met: do not act on the findings. Tell the developer which model answered and offer the three choices in When there is no reviewer.
+- **The adapter names no minimum:** carry on without asking. Act on the report as usual, and say which model ran and that a clean report from a weaker model means less, in the opening line that section gives.
 
 ## Act on the report
 
 The session's own model takes over. Say in a line or two what came back; for "No findings", say that and stop.
+
+Whatever message tells the developer the result, even one sent after the fixes, opens with this line, before any finding or fix:
+
+- with a minimum: `Reviewed by <model>.`
+- with no minimum: `Reviewed by <model>. No minimum is known for this agent, and a clean report from a weaker model means less.` If the reviewer could not tell, write "an unknown model".
+
+Then work through the report:
 
 1. **Check each finding** against the spec and the code. Drop one that is wrong and say why.
 2. **Fix only the real blockers.** Untick a box that was ticked without evidence, and tick it again only once its check passes. Run the repository's checks, then send every fix up in one push, so its checks rerun once. If a blocker cannot be fixed, or the fix fails its check, report it instead of pushing again.
@@ -87,5 +114,10 @@ No second review starts, not even after the fixes, unless the developer asks for
 
 ## When there is no reviewer
 
-- **The host has no subagents, or no model that meets the floor:** say which, and offer to skip it or review in the session. A review in the session names the session's model, uses the same instructions and report, and follows Act on the report, so it may fix blockers.
-- **The review is skipped or fails** (it stops, times out, or returns no usable report): say so and leave the pull request as it was. Do not start another one unless the developer asks.
+**The host has no subagents, or no model that meets the minimum:** say which, and offer three choices:
+
+1. **Paste a prompt into a new session.** It stays fresh, so recommend it when the developer can open a session on a model that meets the minimum. Give them the reviewer's instructions above in one copy block with nothing left to fill in: the new session knows nothing of this one. Name the repository and the pull request as well as the folder, and write the description out in full. Tell them which model to pick, and to paste its reply back here. Take the snapshot when you hand the prompt over. The reply is the same report, so check its model, compare the working tree and act on it as for a subagent.
+2. **Review in the session.** Warn that this is not a fresh reviewer: it built the work, so it can miss what it missed before. A review in the session names the session's model, and says so when that is below the minimum or unknown. It uses the same instructions and report and follows Act on the report, so it may fix blockers.
+3. **Skip it.** Say so and leave the pull request as it was.
+
+**The review is skipped or fails** (it stops, times out, or returns no usable report): say so and leave the pull request as it was. Do not start another one unless the developer asks.

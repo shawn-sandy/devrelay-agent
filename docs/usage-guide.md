@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.15.0 provides ten independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup and WCAG Guide. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.16.0 provides ten independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup and WCAG Guide. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -139,7 +139,16 @@ Right after a pull request that builds a brief or blueprint opens, the agent ask
 
 - **Yes** starts a fresh reviewer that sees only the spec, the diff, the pull request's description and the repository's rules. It treats the description as claims to check, not as proof. It changes nothing and asks nothing. Its report names the model it ran on, then lists blockers, suggestions and open questions, or says there are no findings. The agent checks each one, fixes the real blockers in one push, and asks you about the rest one at a time.
 - **No** is final for that pull request. Later pushes bring no question, and a pull request with no spec never does.
-- **Model:** the reviewer runs on the strongest model, whatever your session uses. On Claude that means Opus 5.6 or newer, or Fable. If it turns out to be older or cannot say what it is, you are told and can skip the review or have the session do it.
+- **Model:** the reviewer runs on the strongest model, whatever your session uses, and its report names it.
+
+  | Agent | Asks for | Minimum |
+  | --- | --- | --- |
+  | Claude | Opus or Fable | Opus 5.6 or newer, or Fable |
+  | ChatGPT and Codex | GPT Astra, otherwise Sol | GPT-6.2 Sol or newer |
+  | Any other agent | The strongest it offers | None known: it names the model and carries on |
+
+- **No reviewer:** if your agent has no subagents, or the model is below the minimum or cannot say what it is, you are told and get three choices. Paste a ready-made prompt into a new session and bring its reply back, have this session review with a warning that it is not fresh, or skip it.
+- **Your files:** the agent compares the working tree before and after the review. If the reviewer changed anything, it tells you what and does not commit it.
 
 It checks the work against the spec only, so keep your usual code review for general bugs. It runs once unless you ask for another, and never blocks a merge.
 
