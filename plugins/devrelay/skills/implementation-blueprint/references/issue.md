@@ -10,14 +10,14 @@ Ask once per record, after it is saved with `status: approved`. Do not ask:
 - when the front matter already has `issue:`, whether a link or `none`;
 - when the work started from an existing issue. Record that issue as below and skip the question. Do not edit its title or body.
 
-Look up the record's own repository (its `repo:` key, or the origin remote) and whether it is public. Take the record's `priority:` as the suggestion, or pick one if it has none (see Priority). Then ask one question, in whatever way the host asks questions: "Create an issue for this in owner/name, at Medium priority? <why, in a few words>" If the repository is public, add that anyone will be able to read the issue. If you cannot tell, say so.
+Look up the record's own repository (its `repo:` key, or the origin remote) and whether it is public. Take the record's `priority:` as the suggestion, or pick one if it has none (see Priority). `priority: none` means the developer wants none: suggest none, and ask without it. Then ask one question, in whatever way the host asks questions: "Create an issue for this in owner/name, at Medium priority? <why, in a few words>" If the repository is public, add that anyone will be able to read the issue. If you cannot tell, say so.
 
 When a blueprint was split into parts, ask once for all of them ("Create an issue for each of the 2 parts in owner/name, at Medium priority?"), create one issue per part, and record each in its own part.
 
 Approving the record is not a yes to the issue. If the developer approved and asked to build in one go, ask, and start building without waiting for the answer.
 
 - **Yes:** create the issue at the suggested priority, then record it.
-- **Yes, with another priority** ("make it high"): use that one. "No priority" creates the issue without one and removes `priority:` from the record.
+- **Yes, with another priority** ("make it high"): save it as `priority:` before creating the issue, so it is kept if creating fails. "No priority" creates the issue without one and saves `priority: none`.
 - **No:** set `issue: none` in the front matter, so no later session asks again.
 - **No answer, or no one to ask:** create nothing and leave `issue:` out. Do not ask again in this session.
 
