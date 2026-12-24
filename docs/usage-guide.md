@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.14.0 provides nine independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup and Manage Setup. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.15.0 provides ten independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup and WCAG Guide. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -13,7 +13,7 @@ Claude Code marketplace installation commands are in the README. In ChatGPT, use
 
 ## Plugin and command reference
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing nine independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing ten independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing nine in
 | [Plan Hub](../plugins/devrelay/skills/plan-hub/SKILL.md) | `/devrelay:plan-hub` | List your plans, briefs, blueprints, design docs and recaps with their status on one private page. In Claude Code, `/devrelay-hub` shows it in a pane with a Refresh button. |
 | [Create Setup](../plugins/devrelay/skills/create-setup/SKILL.md) | `/devrelay:create-setup` | Give a skill, plugin or mod you share its own setup, so people change its settings in a form. They do not need DevRelay. |
 | [Manage Setup](../plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
+| [WCAG Guide](../plugins/devrelay/skills/wcag-guide/SKILL.md) | `/devrelay:wcag-guide` | Build UI to WCAG 2.2 AA, or review existing UI read-only, with a 2.1 AA and a 2.2 AA result and evidence for each finding. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -38,6 +39,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing nine in
 /devrelay:build-task Add an empty state to the projects list; show me the spec before building.
 /devrelay:create-setup Give the skill in skills/notes a setup; show me the settings before writing anything.
 /devrelay:manage-setup open
+/devrelay:wcag-guide Review the checkout page against WCAG 2.1 and 2.2 AA; do not change anything.
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
@@ -224,6 +226,28 @@ A page cannot write files, which is why saving has two steps. Personal settings 
 To give people a newer copy after DevRelay changes, ask to update the setup in your plugin. Your `setup.json` is kept.
 
 **DevRelay's own setup** has two settings, both for the Plan Hub: repositories it always reads, and how many days it looks back for new documents (30 unless you change it). Say "open DevRelay setup". They count from the next refresh on your computer, in chat or in the `/devrelay-hub` pane, and a scheduled refresh follows after that. Without a setup the hub works as before.
+
+## WCAG Guide
+
+Use this while building an interface, or to review one that exists. It targets WCAG 2.2 AA and always reports 2.1 AA beside it, so you can see "no 2.1 failures found, but it does not meet 2.2 yet" and what is missing.
+
+**Example: build**
+
+> Use WCAG Guide to build an accessible newsletter form with our components.
+
+Expected: the agent reads only the rules for the parts it is making, builds with your components, checks the result, and reports what it checked and what needs a person.
+
+**Example: review**
+
+> Review the checkout page against WCAG 2.1 and 2.2 AA. Do not change anything.
+
+Expected: two results, then each failure with its criterion, level, place, evidence, who it affects and a fix. Failures of the 2.1 minimum come first, then those new in 2.2. Nothing is changed; you choose what to fix.
+
+- **With a browser** it measures and operates the real page. **With only a shell** it runs its checker. **With neither** it reads the code and marks every rendered value `UNVERIFIED`, with how to check it.
+- **The checker** reads HTML, JSX, TSX, Astro and CSS with Python 3.9 or newer and nothing else to install: `python3 plugins/devrelay/skills/wcag-guide/scripts/wcag.py src`. It names every interface file it skips, such as Vue, Svelte or Sass. It finds a small part of what WCAG asks, so a clean run is not a pass.
+- **The WCAG references are bundled**, each stamped with its version, source and the date it was checked, so a normal run does not fetch W3C pages.
+- **Build Task and Build Team** use it for UI work when it is installed. Without it they build as before and say in one line that the WCAG checks were not run. The DevRelay plugin includes it.
+- It never declares a page compliant, and gives no legal advice.
 
 ## End-to-end workflow
 

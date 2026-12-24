@@ -1,6 +1,6 @@
 {
   "name": "devrelay",
-  "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, and setup forms for the skills you share.",
+  "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, WCAG guidance and reviews, and setup forms for the skills you share.",
   "owner": {
     "name": "Shawn Sandy"
   },
@@ -8,7 +8,7 @@
     {
       "name": "devrelay",
       "source": "./plugins/devrelay",
-      "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, and setup forms for the skills you share.",
+      "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, WCAG guidance and reviews, and setup forms for the skills you share.",
       "category": "development",
       "tags": [
         "development",
@@ -17,7 +17,8 @@
         "verification",
         "briefs",
         "planning",
-        "security"
+        "security",
+        "accessibility"
       ]
     }
   ]

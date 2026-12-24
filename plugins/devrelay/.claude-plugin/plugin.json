@@ -1,7 +1,7 @@
 {
   "name": "devrelay",
-  "version": "0.14.0",
-  "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, and setup forms for the skills you share.",
+  "version": "0.15.0",
+  "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, WCAG guidance and reviews, and setup forms for the skills you share.",
   "author": {
     "name": "Shawn Sandy"
   },
@@ -11,6 +11,7 @@
     "verification",
     "briefs",
     "planning",
-    "security"
+    "security",
+    "accessibility"
   ]
 }

@@ -4,6 +4,23 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-23
+
+### Added
+
+- **WCAG Guide** guides an agent while it builds UI, and reviews UI that exists without changing it. Every report gives two results, WCAG 2.1 AA (the minimum) and WCAG 2.2 AA (the target), with evidence for each finding, and lists what could not be checked and what needs a person. It works with a browser, with only a shell, or by reading code, and needs no particular host. It replaces the `wcag-compliance-reviewer` skill of the Agentics repository, which stays as it is.
+- Its checker reads whole tags in HTML, JSX, TSX and Astro files, and CSS files and `<style>` blocks. It calculates contrast when both colours are plain values in one rule, names every interface file it skips, and never reports a pass when nothing was checked. It needs only Python.
+- Its references cover all 55 A and AA criteria of WCAG 2.2, split by topic, and are stamped with the version, the W3C source and the date they were checked.
+
+### Changed
+
+- Build Task and Build Team use WCAG Guide for UI work when it is installed. Without it they build as before.
+
+### Limits
+
+- The checker does not read Vue, Svelte, Sass, plain `.js` or `.ts` files, and does not resolve CSS variables or utility classes. It names what it skipped.
+- WCAG Guide has not been run in ChatGPT.
+
 ## [0.14.0] — 2026-12-23
 
 ### Added

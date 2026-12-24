@@ -39,6 +39,8 @@ Use your judgment about everything below except that questions and approval come
 
 Ask what a senior engineer would cover that the request does not say, such as accessibility, loading, empty and error states, or edge cases, and treat these as quality requirements on the task itself. Go deeper, not bigger: add no new features or deliverables.
 
+If the task makes or changes UI and the WCAG Guide skill is installed (`../wcag-guide/SKILL.md`, or in the host's list of skills), use its Build mode: put the criteria that matter in the spec's checks, and its two results in the report. If it is not installed, build as usual: no error, no question and no suggestion to install it; the final report says in one line that the WCAG checks were not run. Work with no UI never loads it.
+
 Stay inside the task. Anything it depends on that the task does not include (for example login, roles, or a new backend service) becomes a follow-up: the build uses what already exists or a clearly marked placeholder, and does not build it.
 
 **Ask once, before building.** If anything affects scope or the code (an unclear requirement, missing conventions, a decision the request leaves open), ask it all in one short round, with your recommended default for each. If nothing is unclear, skip straight to the spec. Do not ask mid-build; if a real gap appears later, stop and ask rather than guess.

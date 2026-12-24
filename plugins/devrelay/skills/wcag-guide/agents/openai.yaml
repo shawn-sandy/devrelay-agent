@@ -1,0 +1,9 @@
+interface:
+  display_name: WCAG Guide
+  short_description: Build and review UI against WCAG 2.2 AA
+  default_prompt: Use $wcag-guide to review this page against WCAG 2.1 and 2.2
+    AA without changing anything.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true
