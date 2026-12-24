@@ -60,7 +60,7 @@ input, select { width: 100%; }
 .items button:focus-visible::after { outline: 3px solid var(--accent); outline-offset: -3px; }
 .meta { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin-top: .2rem; font-size: .9rem; color: var(--muted); }
 .review { color: var(--warn); font-weight: 600; }
-.done { color: var(--ok); }
+.built, .done { color: var(--ok); }
 .in-progress { color: var(--accent); }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; align-items: start; }
 .columns section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: .75rem; }
@@ -123,6 +123,7 @@ pre { margin: .75rem 0; padding: .75rem; border: 1px solid var(--line); border-r
     <section aria-labelledby="head-draft"><h2 id="head-draft">Draft</h2><ul id="col-draft" class="items"></ul></section>
     <section aria-labelledby="head-approved"><h2 id="head-approved">Approved</h2><ul id="col-approved" class="items"></ul></section>
     <section aria-labelledby="head-in-progress"><h2 id="head-in-progress">In progress</h2><ul id="col-in-progress" class="items"></ul></section>
+    <section aria-labelledby="head-built"><h2 id="head-built">Built</h2><ul id="col-built" class="items"></ul></section>
     <section aria-labelledby="head-done"><h2 id="head-done">Done</h2><ul id="col-done" class="items"></ul></section>
     <section aria-labelledby="head-unknown"><h2 id="head-unknown">Unknown</h2><ul id="col-unknown" class="items"></ul></section>
   </div>

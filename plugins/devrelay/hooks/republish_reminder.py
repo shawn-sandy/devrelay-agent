@@ -77,7 +77,7 @@ def main():
                + "\n".join(lines) + "\nRepublish each one: a blueprint as the implementation-blueprint skill's "
                "references/sync.md says under 'When the work is finished', a brief as the implementation-brief "
                "skill's references/delivery.md says. Check, render, update the artifact, "
-               "then record the new published: fingerprint. Do not set a status to done while a box is open.")
+               "then record the new published: fingerprint. Do not set a status to built while a step or build check is open, or to done while anything is open.")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}}))
     return 0
 

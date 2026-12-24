@@ -28,7 +28,7 @@ REPO_PLACEHOLDER = "__BLUEPRINT_REPO__"
 # Only addresses with a host: a local-folder remote would put a folder name from this machine on the page.
 REMOTE_RE = re.compile(r"^(?:(?:https?|ssh|git)://[^/]+/|(?:[\w.-]+@)?[\w.-]{2,}:(?!/))(.+?)(?:\.git)?/?$")
 
-STATUSES = ("draft", "approved", "in-progress", "done")
+STATUSES = ("draft", "approved", "in-progress", "built", "done")
 LEGACY_STATUS = {"todo": "draft", "in_progress": "in-progress", "completed": "done"}
 TYPES = ("feature", "fix", "refactor", "docs", "chore")
 # When a draft is long enough to offer a split (references/splitting.md). Keep in step with assets/blueprint.html.
@@ -45,11 +45,19 @@ STEP_RE = re.compile(r"^(\d+)\.\s+(?:\[([ xX])\]\s+)?(.*)$")
 CHECK_RE = re.compile(r"^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$")
 # An unticked box at any depth and in any list style, including those the parsers fold into a parent or skip.
 OPEN_BOX_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \][ \t]*(.*?)[ \t]*$", re.M)
+BOX_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[[ xX]\]")
 # A closed code block. One that never closes is not matched, so a real box after it still counts as open.
 FENCED_RE = re.compile(r"^[ \t]*(`{3,})(?!`)[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1`*[ \t]*$", re.M)
 # The developer handoff: what only a person can do, in up to three checklists.
 HANDOFF = ("Before starting", "Before merging", "After merge")
 HANDOFF_RE = re.compile(r"^(?:#{3,6}\s+)?(?:\*\*)?(" + "|".join(HANDOFF) + r")(?:\*\*)?:?(?:\*\*)?$", re.I)
+# Why a check is still open (references/checks.md): a line of its own, so text that only mentions the marker is not a reason.
+BLOCKED_RE = re.compile(r"^[*_]*Blocked[*_]*:[*_]*[ \t]+(?=\S)", re.I | re.M)
+AFTER_RELEASE_RE = re.compile(r"^[*_]*After release:", re.I)
+# The run that proved the finished result, start to finish: a line of its own under a check or in Verification.
+RAN_RE = re.compile(r"^[ \t]*(?:[-*+][ \t]+)?[*_]*Ran[*_]*:[*_]*[ \t]+\S", re.M)
+# Records made before this date never heard of the issue key or the run, so they are not asked for either.
+NEW_RULES_FROM = "2026-12-25"
 TASK_RE = re.compile(r"^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[([ xX])\][ \t]+)?(.*)$")
 LANE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # Best-effort: common outside addresses (including protocol-relative ones such as //localhost:3000 or
@@ -63,8 +71,89 @@ ALIASES = {"next steps": "follow-ups", "out of scope": "follow-ups",
 
 
 def open_boxes(text):
-    """The text of every unticked box in a section, leaving out code examples."""
-    return OPEN_BOX_RE.findall(FENCED_RE.sub("", text))
+    """The first line of every unticked box in a section, with its `Blocked:` line if it has one, leaving out code examples."""
+    boxes, inside = [], False
+    for line in FENCED_RE.sub("", text).split("\n"):
+        match, stripped = OPEN_BOX_RE.match(line), line.strip()
+        if match:
+            boxes.append(match[1])
+            inside = True
+        elif stripped and (BOX_RE.match(line) or not line.startswith((" ", "\t"))):
+            inside = False
+        elif stripped and inside and BLOCKED_RE.match(stripped):
+            boxes[-1] += "\n" + stripped
+        elif stripped and inside and "\n" in boxes[-1]:
+            boxes[-1] += " " + stripped
+    return boxes
+
+
+def _add_line(item, line, nested):
+    """Join a further line to a step or check. Its own `Blocked:` line keeps its line break, so `reason` can find it; one below
+    a nested box belongs to that box. Returns whether a nested box has started."""
+    nested = nested or bool(BOX_RE.match(line))
+    item["text"] += ("\n" if BLOCKED_RE.match(line.strip()) and not nested else " ") + line.strip()
+    return nested
+
+
+def reason(text):
+    """What a check's `Blocked:` line says, marker included, or "" when it has none."""
+    match = BLOCKED_RE.search(text)
+    return text[match.start():] if match else ""
+
+
+def is_after_release(text):
+    """Whether a check can only run on the installed version."""
+    return bool(AFTER_RELEASE_RE.match(text))
+
+
+def build_checks(criteria):
+    """The checks the build itself can pass. The others start with `After release:`."""
+    return [check for check in criteria if not is_after_release(check["text"])]
+
+
+def next_status(spec):
+    """`built` once every step and build check is ticked, `done` once nothing at all is open, otherwise ""."""
+    boxes = open_boxes(spec["sections"].get("steps", "") + "\n" + spec["sections"].get("acceptance criteria", ""))
+    if not spec["criteria"] or not all(item["done"] for item in spec.get("steps", []) + build_checks(spec["criteria"])) \
+            or not all(map(is_after_release, boxes)):
+        return ""
+    return "done" if not boxes and all(item["done"] for item in spec["criteria"] + spec["handoff"]) else "built"
+
+
+def _is_new(spec):
+    made = spec["meta"].get("created", "")
+    return bool(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", made)) and made >= NEW_RULES_FROM
+
+
+def issue_missing(spec, status):
+    """Whether an approved record does not say how the issue question was answered."""
+    return status in ("approved", "in-progress") and not spec["meta"].get("issue") and _is_new(spec)
+
+
+def run_missing(spec):
+    """Whether nothing in the record says that the finished result was run."""
+    text = spec["sections"].get("acceptance criteria", "") + "\n" + spec["sections"].get("verification", "")
+    return _is_new(spec) and not RAN_RE.search(FENCED_RE.sub("", text))
+
+
+def check_status(spec, status, add):
+    """The rules on `built` and `done` that briefs and blueprints share."""
+    open_build = [item for item in spec.get("steps", []) + build_checks(spec["criteria"]) if not item["done"]]
+    open_criteria = [check for check in spec["criteria"] if not check["done"]]
+    open_tasks = [task for task in spec["handoff"] if not task["done"]]
+    if status == "built" and open_build:
+        add("error", "built-open", f"status is built but {len(open_build)} steps or build checks are not ticked")
+    if status == "done" and open_criteria:
+        add("error", "done-open", f"status is done but {len(open_criteria)} acceptance criteria are not ticked")
+    elif status == "done" and open_tasks:
+        add("warning", "done-tasks", f"status is done but {len(open_tasks)} developer tasks are not ticked; set built")
+    wanted = next_status(spec)
+    if wanted and (status in ("approved", "in-progress") or status == "built" and wanted == "done"):
+        add("warning", "ticked-not-done", f"{'everything' if wanted == 'done' else 'every build check'} is ticked but status is {status}; set {wanted}")
+    if issue_missing(spec, status):
+        add("warning", "issue-missing", "no `issue:` key; ask once whether to create an issue, then record its link or none")
+    if status in ("built", "done") and run_missing(spec):
+        add("warning", "run-missing", f"status is {status} but no `Ran:` line says what was run from start to finish and what it showed")
 
 
 def parse_handoff(text):
@@ -87,8 +176,10 @@ def parse_handoff(text):
     return tasks
 
 
-def check_handoff(spec, status, add):
-    """The handoff rules that briefs and blueprints share. A document without the section has nothing to check."""
+def check_handoff(spec, add):
+    """The handoff rules that briefs and blueprints share. A document without the section has nothing to check.
+
+    Open tasks never hold back `done`: it describes the agent's work."""
     if "developer handoff" not in spec["sections"]:
         return
     tasks = spec["handoff"]
@@ -97,15 +188,18 @@ def check_handoff(spec, status, add):
     for number, task in enumerate(tasks, 1):
         if task["when"] is None:
             add("error", "handoff-list", f"developer task {number} must be under {', '.join(HANDOFF[:2])} or {HANDOFF[2]}")
-    still_open = sum(not task["done"] for task in tasks)
-    if status == "done" and still_open:
-        add("error", "done-handoff", f"status is done but {still_open} developer tasks are not ticked")
 
 
 def handoff_progress(spec):
     """Developer tasks are counted apart from the build's own progress, and only when there are any."""
     tasks = spec["handoff"]
     return {"handoff": {"done": sum(task["done"] for task in tasks), "total": len(tasks)}} if tasks else {}
+
+
+def release_progress(spec):
+    """Checks that wait for the release are counted apart from the build's own, and only when there are any."""
+    later = [check for check in spec["criteria"] if is_after_release(check["text"])]
+    return {"release": {"done": sum(check["done"] for check in later), "total": len(later)}} if later else {}
 
 
 def _norm(name):
@@ -205,6 +299,7 @@ def _parse_steps(lines):
             item = {"number": int(match[1]), "done": (match[2] or " ").lower() == "x",
                     "text": match[3], "lane": lane["name"] if lane else None,
                     "phase": phase["name"] if phase else None}
+            nested = False
             steps.append(item)
             if lane:
                 lane["steps"].append(item["number"])
@@ -214,7 +309,7 @@ def _parse_steps(lines):
         if not stripped:
             continue
         if item is not None:
-            item["text"] += " " + stripped
+            nested = _add_line(item, line, nested)
     for step in steps:
         text = step["text"]
         why = text.find("Why:")
@@ -230,11 +325,12 @@ def _parse_checks(lines):
     for line in lines:
         if line.startswith((" ", "\t")):
             if items and line.strip():
-                items[-1]["text"] += " " + line.strip()
+                nested = _add_line(items[-1], line, nested)
             continue
         match = CHECK_RE.match(line.strip())
         if match:
             items.append({"done": (match[1] or " ").lower() == "x", "text": match[2].strip()})
+            nested = False
     return items
 
 
@@ -401,19 +497,14 @@ def check(spec):
         for label in ("Why you:", "Confirm:", *(["Blocks:"] if task["when"] == HANDOFF[0] else [])):
             if not re.search(re.escape(label) + r"\s*\S", task["text"]):
                 add("error", "handoff-detail", f"developer task {number} has no '{label}'")
-    check_handoff(spec, status, add)
+    check_handoff(spec, add)
     open_criteria = [c for c in spec["criteria"] if not c["done"]]
     open_steps = [s for s in spec["steps"] if not s["done"]]
-    if status == "done" and open_criteria:
-        add("error", "done-open", f"status is done but {len(open_criteria)} acceptance criteria are not ticked")
+    check_status(spec, status, add)
     if status == "done" and open_steps and not open_criteria:
         add("warning", "done-steps", f"status is done but {len(open_steps)} steps are not ticked")
     if status == "draft" and any(s["done"] for s in spec["steps"]):
         add("warning", "draft-ticked", "status is draft but some steps are ticked; set in-progress")
-    if status in ("approved", "in-progress") and spec["criteria"] and not open_criteria and not open_steps \
-            and all(task["done"] for task in spec["handoff"]) \
-            and not open_boxes(sections.get("steps", "") + "\n" + sections.get("acceptance criteria", "")):
-        add("warning", "ticked-not-done", f"every step and acceptance criterion is ticked but status is {status}; set done")
     return issues
 
 
@@ -509,14 +600,16 @@ def progress(spec):
     status = spec["meta"].get("status", "draft").lower()
     status = LEGACY_STATUS.get(status, status)
     steps_done = sum(s["done"] for s in spec["steps"])
-    criteria_done = sum(c["done"] for c in spec["criteria"])
-    total = len(spec["steps"]) + len(spec["criteria"])
+    checks = build_checks(spec["criteria"])
+    criteria_done = sum(c["done"] for c in checks)
+    total = len(spec["steps"]) + len(checks)
     return {
         "status": status,
         "steps": {"done": steps_done, "total": len(spec["steps"])},
-        "criteria": {"done": criteria_done, "total": len(spec["criteria"])},
+        "criteria": {"done": criteria_done, "total": len(checks)},
         "percent": (200 * (steps_done + criteria_done) + total) // (2 * total) if total else 0,
-        "complete": bool(spec["criteria"]) and criteria_done == len(spec["criteria"]) and all(t["done"] for t in spec["handoff"]),
+        "complete": bool(checks) and criteria_done == len(checks),
+        **release_progress(spec),
         **handoff_progress(spec),
     }
 

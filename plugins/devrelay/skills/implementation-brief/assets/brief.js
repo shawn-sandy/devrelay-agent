@@ -12,7 +12,7 @@ const BriefCore = (() => {
   // The size rule: a brief past any of these is flagged and a blueprint is offered. Keep in step with scripts/brief.py.
   const MAX_LINES = 200, MAX_SCOPE_ITEMS = 5, MAX_CRITERIA = 6;
   const ITEM_RE = /^(?:[-*+]|\d+[.)])\s+\S/;
-  const STATUSES = ['draft', 'approved', 'in-progress', 'done'];
+  const STATUSES = ['draft', 'approved', 'in-progress', 'built', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
   const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
   const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
@@ -85,12 +85,10 @@ const BriefCore = (() => {
     if (!both && !(brief.sections['goal'] || '').trim()) issues.push({ level: 'error', code: 'goal', message: "missing Goal (a '**Goal:**' paragraph)" });
     if (!both && !(brief.sections['scope'] || '').trim()) issues.push({ level: 'error', code: 'scope', message: "missing Scope (a '**Scope:**' list)" });
     if (!brief.criteria.length) issues.push({ level: 'error', code: 'criteria', message: "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)" });
-    const open = brief.criteria.filter((c) => !c.done).length;
-    if (status === 'done' && open) issues.push({ level: 'error', code: 'done-open', message: `status is done but ${open} acceptance criteria are not ticked` });
-    BlueprintCore.checkHandoff(brief, status, (level, code, message) => { issues.push({ level, code, message }); });
+    BlueprintCore.checkHandoff(brief, (level, code, message) => { issues.push({ level, code, message }); });
+    BlueprintCore.checkStatus(brief, status, (level, code, message) => { issues.push({ level, code, message }); });
     if (status === 'draft' && brief.criteria.some((c) => c.done)) issues.push({ level: 'warning', code: 'draft-ticked', message: 'status is draft but some criteria are ticked; set in-progress' });
-    if ((status === 'approved' || status === 'in-progress') && brief.criteria.length && !open && brief.handoff.every((t) => t.done) && !BlueprintCore.hasOpenBox(brief.sections['acceptance criteria'] || '')) issues.push({ level: 'warning', code: 'ticked-not-done', message: `every acceptance criterion is ticked but status is ${status}; set done` });
-    const over = [[brief.lines, 'lines', MAX_LINES], [brief.scopeItems, 'scope items', MAX_SCOPE_ITEMS], [brief.criteria.length, 'acceptance criteria', MAX_CRITERIA]]
+    const over = [[brief.lines, 'lines', MAX_LINES], [brief.scopeItems, 'scope items', MAX_SCOPE_ITEMS], [BlueprintCore.buildChecks(brief.criteria).length, 'build checks', MAX_CRITERIA]]
       .filter(([n, , cap]) => n > cap).map(([n, what, cap]) => `${n} ${what} (limit ${cap})`);
     if (over.length) issues.push({ level: 'warning', code: 'oversized', message: `brief is too big for one screen: ${over.join(', ')}; offer an implementation blueprint instead` });
     return issues;
@@ -98,11 +96,12 @@ const BriefCore = (() => {
 
   /** @param {Brief} brief */
   function progress(brief) {
-    const done = brief.criteria.filter((c) => c.done).length;
-    const total = brief.criteria.length;
+    const checks = BlueprintCore.buildChecks(brief.criteria);
+    const done = checks.filter((c) => c.done).length;
+    const total = checks.length;
     return { status: statusOf(brief), criteria: { done, total },
-      percent: total ? Math.floor((200 * done + total) / (2 * total)) : 0, complete: total > 0 && done === total && brief.handoff.every((t) => t.done),
-      ...BlueprintCore.handoffProgress(brief.handoff) };
+      percent: total ? Math.floor((200 * done + total) / (2 * total)) : 0, complete: total > 0 && done === total,
+      ...BlueprintCore.releaseProgress(brief.criteria), ...BlueprintCore.handoffProgress(brief.handoff) };
   }
 
   /** @param {string} s */
@@ -135,13 +134,13 @@ const BriefCore = (() => {
 
   /**
    * The paste-ready prompt that hands this brief to a coding agent, assembled from the brief alone.
-   * Null when there is nothing to build (errors, status done) or no repository path to point at.
+   * Null when there is nothing to build (errors, status built or done) or no repository path to point at.
    * @param {Brief} brief @param {string} path the brief's path from the repository root, or '' when unknown
    * @param {string} repo the repository's name (owner/name), or '' when unknown
    * @returns {string|null}
    */
   function buildPrompt(brief, path, repo = '') {
-    if (!path || statusOf(brief) === 'done' || check(brief).some((i) => i.level === 'error')) return null;
+    if (!path || ['built', 'done'].includes(statusOf(brief)) || check(brief).some((i) => i.level === 'error')) return null;
     const lines = [`Build the implementation brief at \`${path}\`: "${brief.title}".`];
     if (repo) lines.push(`Repository: ${repo}.`);
     const goal = oneLine(brief.sections['goal'] || brief.sections['goal and scope'] || '');
@@ -149,6 +148,7 @@ const BriefCore = (() => {
     lines.push('Read it all first; it is the working contract.');
     if (statusOf(brief) === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Implement within scope and test against the acceptance criteria. Set `status: in-progress` when you start, and tick a criterion (`- [x]`) in the markdown only after it passes.');
+    lines.push(BlueprintCore.CHECKS_PROMPT);
     lines.push(...BlueprintCore.pagePrompt(brief.meta.artifact, "the implementation-brief skill's references/delivery.md"));
     lines.push(...BlueprintCore.handoffPrompt(brief.handoff));
     lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
@@ -161,9 +161,9 @@ const BriefCore = (() => {
 if (typeof module !== 'undefined') module.exports = BriefCore;
 
 if (typeof document !== 'undefined') (() => {
-  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'developer handoff', 'acceptance criteria', 'delivery', 'approval'];
+  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'acceptance criteria', 'developer handoff', 'delivery', 'approval'];
   /** @type {Record<string, string>} */
-  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'developer handoff': 'Developer handoff', 'acceptance criteria': 'Acceptance criteria', delivery: 'Delivery', approval: 'Approval' };
+  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'developer handoff': 'Yours', 'acceptance criteria': 'Build checks', delivery: 'Delivery', approval: 'Approval' };
   const { esc, inline } = BriefCore;
   /** @param {string} id */
   const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -249,8 +249,7 @@ if (typeof document !== 'undefined') (() => {
     bar.setAttribute('aria-valuenow', String(prog.percent));
     bar.classList.toggle('complete', prog.complete);
     /** @type {HTMLElement} */ (bar.firstElementChild).style.width = prog.percent + '%';
-    byId('progress-label').textContent = `${prog.percent}% · ${prog.criteria.done}/${prog.criteria.total} criteria` +
-      (prog.handoff && prog.handoff.done < prog.handoff.total ? ` · ${prog.handoff.total - prog.handoff.done} waiting on the developer` : '');
+    byId('progress-label').textContent = BlueprintCore.progressLabel(prog);
 
     let html = '';
     if (issues.length) {
@@ -262,11 +261,13 @@ if (typeof document !== 'undefined') (() => {
     for (const key of SHOWN) {
       if (!Object.hasOwn(brief.sections, key) || !brief.sections[key].trim()) continue;
       const body = key === 'acceptance criteria'
-        ? checks(brief.criteria)
+        ? checks(BlueprintCore.buildChecks(brief.criteria))
         : key === 'developer handoff' && brief.handoff.length
           ? BlueprintCore.handoffGroups(brief.handoff).map((g) => (g.name ? `<h3>${esc(g.name)}</h3>` : '') + checks(g.tasks)).join('')
           : blocks(brief.sections[key]);
       html += `<section aria-labelledby="section-${key.replace(/ /g, '-')}"><h2 id="section-${key.replace(/ /g, '-')}">${LABELS[key]}</h2>${body}</section>`;
+      const later = key === 'acceptance criteria' ? BlueprintCore.releaseChecks(brief.criteria) : [];
+      if (later.length) html += `<section aria-labelledby="section-after-release"><h2 id="section-after-release">After release</h2>${checks(later)}</section>`;
     }
     const meta = document.querySelector('meta[name="blueprint-path"]');
     const path = meta ? meta.getAttribute('content') || '' : '';

@@ -10,7 +10,7 @@
 const HubCore = (() => {
   const KINDS = ['plan', 'brief', 'blueprint', 'design', 'recap'];
   const WORK = ['plan', 'brief', 'blueprint'];
-  const STATUSES = ['draft', 'approved', 'in-progress', 'done', 'unknown'];
+  const STATUSES = ['draft', 'approved', 'in-progress', 'built', 'done', 'unknown'];
   const STALE_RUN = 30 * 60 * 1000;
   // Error codes that promise nothing was sent or started. Any other code, a new one included, may have gone through.
   const NOTHING_RAN = ['consent_required', 'forbidden', 'invalid', 'not_found', 'rate_limited', 'claude_unavailable', 'thread_limit',
@@ -130,7 +130,7 @@ if (typeof document !== 'undefined') (() => {
   /** @type {Record<string, string>} */
   const ONE = { plan: 'Plan', brief: 'Brief', blueprint: 'Blueprint', design: 'Design doc', recap: 'Recap' };
   /** @type {Record<string, string>} */
-  const STATUS = { draft: 'Draft', approved: 'Approved', 'in-progress': 'In progress', done: 'Done', unknown: 'Unknown' };
+  const STATUS = { draft: 'Draft', approved: 'Approved', 'in-progress': 'In progress', built: 'Built', done: 'Done', unknown: 'Unknown' };
   /** @type {Record<string, string>} */
   const REASONS = {
     'no-status': 'the document gives no status', unrecognized: 'its status word is not one the hub knows',
@@ -208,7 +208,7 @@ if (typeof document !== 'undefined') (() => {
     put(tag, ui.board ? ONE[i.kind] : STATUS[i.status]);
     tag.className = ui.board ? '' : i.status;
     put(project, i.project);
-    put(progress, i.progress ? `${i.progress.done} of ${i.progress.total} criteria` : '');
+    put(progress, i.progress ? `${i.progress.done} of ${i.progress.total} build checks` : '');
     put(waiting, i.waiting.length ? `${i.waiting.length} waiting on you` : '');
     waiting.className = 'review';
     put(date, i.updated ? when(i.updated, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
@@ -352,7 +352,7 @@ if (typeof document !== 'undefined') (() => {
     if (!i) { $('item').close(); return; }
     put($('item-title'), i.title);
     const reason = i.status === 'unknown' && Object.hasOwn(REASONS, i.reason) ? ` (${REASONS[i.reason]})` : '';
-    put($('item-meta'), [ONE[i.kind], 'Status: ' + STATUS[i.status] + reason, i.project, i.progress && `${i.progress.done} of ${i.progress.total} criteria done`,
+    put($('item-meta'), [ONE[i.kind], 'Status: ' + STATUS[i.status] + reason, i.project, i.progress && `${i.progress.done} of ${i.progress.total} build checks done`,
       i.updated && 'Changed ' + when(i.updated, { year: 'numeric', month: 'short', day: 'numeric' })].filter(Boolean).join(' · '));
     $('item-review').hidden = !i.review;
     const offered = HubCore.actions(i);

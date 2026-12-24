@@ -26,7 +26,7 @@ Required fields:
 | --- | --- |
 | `title` | The artifact's title, as plain text |
 | `kind` | `plan`, `brief`, `blueprint`, `design` or `recap` |
-| `status` | `draft`, `approved`, `in-progress`, `done` or `unknown` |
+| `status` | `draft`, `approved`, `in-progress`, `built`, `done` or `unknown` |
 | `url` | The artifact's link: `https://claude.ai/...` only |
 | `updated` | When the artifact last changed, as an ISO 8601 UTC time. Tabs sort on it, newest first |
 
@@ -45,7 +45,7 @@ Optional fields. Leave a field out when its value is not known; never write `nul
 | `unpushed` | `{"sha", "at"}`: the git blob hash of the record a document sent its progress from, and when. A refresh keeps that status and those counts while GitHub's copy is older, and removes this field once GitHub has that record or a newer one |
 | `statusFrom` | `record` or `page`: where `status` was read |
 | `reason` | Why `status` is `unknown`: `no-status`, `unrecognized`, `record-unreachable`, `repo-not-given`, `no-repo-match`, `unsafe-path` or `unreadable-page` |
-| `criteriaDone`, `criteriaTotal` | Ticked and total acceptance criteria. The progress bar uses these |
+| `criteriaDone`, `criteriaTotal` | Ticked and total build checks; those that start with `After release:` are left out. The progress bar uses these |
 | `stepsDone`, `stepsTotal` | Ticked and total steps, for blueprints |
 | `notes` | Follow-up notes, a list of plain strings, at most 20, each cut at 500 characters |
 | `developerTasks` | Open developer tasks from the Developer handoff, as `<checklist>: <task>` strings with the same limits as `notes`. The page shows them as waiting on the developer. A sync removes the field once none is open |

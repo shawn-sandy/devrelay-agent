@@ -26,7 +26,7 @@ A multi-part build is cheapest and most consistent when every part shares one wr
 - Every part the source defines exists in the repository as code that follows the recorded conventions, and nothing the source does not ask for was added.
 - Every quality requirement in the spec is met.
 - Every check named in the spec passes against its stated pass condition.
-- When the source is a blueprint, every built step is either ticked with its checks passed, or unticked with the check the developer still has to confirm named ("Prove a step before ticking it" in the blueprint skill's `sync.md`).
+- When the source is a blueprint, every built step is either ticked with its checks passed, or unticked with a `Blocked:` line saying what stopped its check ("Prove a step before ticking it" in the blueprint skill's `sync.md`).
 - The developer approved the strategy, the open decisions, and the spec, with no open questions left, before any code was written.
 - No personal or sensitive details the spec rules out reach the output.
 - Nothing was committed, pushed, merged, or deployed without the developer's separate say-so.
@@ -76,6 +76,8 @@ If a worker hits a gap the spec does not answer, it pauses that part and sends t
 
 **Stitch and check once.** Wire each part into place, remove anything it replaces, swap fixtures for the real data calls, then run every check named in the spec, per part and whole build, against its pass condition. Send specific failures back to the part that owns them, up to two retries per part; report anything still failing rather than looping.
 
+**Run the open checks.** For a brief or blueprint, the coordinator runs every open build check before the pull request opens, and gives one it cannot finish a `Blocked:` line. Before a merge, it shows the developer everything still open and merges only on a yes given after that. Follow `../implementation-blueprint/references/checks.md`.
+
 **Offer a spec review.** When a pull request that builds a brief or blueprint opens, the coordinator does this, not a worker: ask once, "Review this pull request against its spec?", and follow `../implementation-blueprint/references/spec-review.md`. A no is final, and with no one to ask, skip it and say so.
 
 ## Budget
@@ -84,4 +86,4 @@ Tell workers the real time and token budget, and whether to finish quickly or us
 
 ## Report
 
-Summarize what was built, the source and strategy, the conventions followed and their sources, check results, follow-ups, anything still failing or unverified, the checks and developer tasks waiting for the developer to confirm, and the developer's next decision (for example, whether to commit or open a pull request).
+Summarize what was built, the source and strategy, the conventions followed and their sources, check results, follow-ups, anything still failing or unverified, the open checks with their reasons, the developer tasks waiting for the developer to confirm, and the developer's next decision (for example, whether to commit or open a pull request).

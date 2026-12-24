@@ -15,6 +15,7 @@ Reread the draft as someone who has to build it and was not in the conversation,
 
 - a missing case: an error, an empty state, an edge, or what happens when someone says no or stops halfway;
 - a check that is weak, cannot be tested, or would pass while the goal still fails;
+- a check with no settled way for the agent to run it, or one only a person can make that is not under Developer handoff (see `checks.md`);
 - an assumption the draft does not state, or states as a fact;
 - a conflict with the code, with the repository's rules, or with something the developer said;
 - work only the developer can do that is on no checklist.

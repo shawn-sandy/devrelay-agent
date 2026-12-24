@@ -47,10 +47,10 @@ pre code { background: none; padding: 0; }
 pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .6rem; padding: 0; list-style: none; }
 .chip { background: var(--chip); border-radius: 999px; padding: .1rem .65rem; font-size: .85rem; }
-.chip.status-done { color: var(--ok); font-weight: 600; }
+.chip:is(.status-built, .status-done) { color: var(--ok); font-weight: 600; }
 .chip.status-in-progress { color: var(--accent); font-weight: 600; }
-.progress { display: flex; align-items: center; gap: .75rem; font-size: .9rem; color: var(--muted); margin: 0 0 .75rem; }
-.bar { flex: 1; height: .55rem; background: var(--chip); border-radius: 999px; overflow: hidden; }
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .9rem; color: var(--muted); margin: 0 0 .75rem; }
+.bar { flex: 1 1 10rem; height: .55rem; background: var(--chip); border-radius: 999px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--accent); }
 .bar.complete span { background: var(--ok); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; margin: .6rem 0; }
@@ -107,7 +107,7 @@ try { const t = localStorage.getItem('devrelay-theme'); if (t === 'dark' || t ==
 <script type="text/markdown" id="blueprint-spec">__BLUEPRINT_SPEC__</script>
 <header class="top" id="top" hidden><div class="inner">
   <div class="progress" role="group" aria-label="Progress">
-    <div class="bar" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+    <div class="bar" id="bar" role="progressbar" aria-labelledby="progress-label" aria-valuemin="0" aria-valuemax="100"><span></span></div>
     <span id="progress-label"></span>
   </div>
   <div class="title-row"><h1 id="title"></h1><button type="button" id="theme" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
@@ -138,13 +138,17 @@ try { const t = localStorage.getItem('devrelay-theme'); if (t === 'dark' || t ==
 /** @typedef {{name: string, owns: string[], after: string[], steps: number[]}} Lane */
 /** @typedef {{name: string, lane: string|null, steps: number[]}} Phase */
 /** @typedef {{done: boolean, text: string}} Check */
+/** @typedef {{done: number, total: number}} Count */
 /** @typedef {{when: string|null, done: boolean, text: string}} Task */
 /** @typedef {{label: string, blocks: string[], notes: string[], html: string|null}} Preview */
 /** @typedef {{meta: Record<string, string>, title: string, order: string[], sections: Record<string, string>, steps: Step[], lanes: Lane[], phases: Phase[], criteria: Check[], handoff: Task[], previews: Preview[]}} Spec */
 /** @typedef {{level: 'error'|'warning', code: string, message: string}} Issue */
 
 const BlueprintCore = (() => {
-  const STATUSES = ['draft', 'approved', 'in-progress', 'done'];
+  const STATUSES = ['draft', 'approved', 'in-progress', 'built', 'done'];
+  const RAN_RE = /^[ \t]*(?:[-*+][ \t]+)?[*_]*Ran[*_]*:[*_]*[ \t]+\S/m;
+  const NEW_RULES_FROM = '2026-12-25'; // keep in step with scripts/blueprint.py
+  const AFTER_RELEASE_RE = /^[*_]*After release:[*_]*\s*/i;
   /** @type {Record<string, string>} */
   const LEGACY_STATUS = { todo: 'draft', in_progress: 'in-progress', completed: 'done' };
   const TYPES = ['feature', 'fix', 'refactor', 'docs', 'chore'];
@@ -320,22 +324,82 @@ const BlueprintCore = (() => {
   }
 
   /** The handoff rules that briefs and blueprints share. A document without the section has nothing to check.
-   * @param {{sections: Record<string, string>, handoff: Task[]}} spec @param {string} status
+   * Open tasks never hold back `done`: it describes the agent's work.
+   * @param {{sections: Record<string, string>, handoff: Task[]}} spec
    * @param {(level: 'error'|'warning', code: string, message: string) => void} add */
-  function checkHandoff(spec, status, add) {
+  function checkHandoff(spec, add) {
     if (spec.sections['developer handoff'] === undefined) return;
     if (!spec.handoff.length) add('warning', 'handoff-empty', 'Developer handoff has no tasks; leave the section out');
     spec.handoff.forEach((t, i) => { if (t.when === null) add('error', 'handoff-list', `developer task ${i + 1} must be under ${HANDOFF.slice(0, 2).join(', ')} or ${HANDOFF[2]}`); });
-    const open = spec.handoff.filter((t) => !t.done).length;
-    if (status === 'done' && open) add('error', 'done-handoff', `status is done but ${open} developer tasks are not ticked`);
   }
 
   /** Developer tasks are counted apart from the build's own progress, and only when there are any.
    * @param {Task[]} tasks @returns {{handoff?: {done: number, total: number}}} */
   const handoffProgress = (tasks) => (tasks.length ? { handoff: { done: tasks.filter((t) => t.done).length, total: tasks.length } } : {});
 
+  /** The checks the build itself can pass. @param {Check[]} criteria */
+  const buildChecks = (criteria) => criteria.filter((c) => !AFTER_RELEASE_RE.test(c.text));
+
+  /** The checks that wait for the release, without the marker that says so. @param {Check[]} criteria @returns {Check[]} */
+  const releaseChecks = (criteria) => criteria.filter((c) => AFTER_RELEASE_RE.test(c.text)).map((c) => {
+    const text = c.text.replace(AFTER_RELEASE_RE, '');
+    return { done: c.done, text: text.charAt(0).toUpperCase() + text.slice(1) };
+  });
+
+  /** Counted apart from the build's own checks, and only when there are any.
+   * @param {Check[]} criteria @returns {{release?: {done: number, total: number}}} */
+  function releaseProgress(criteria) {
+    const later = releaseChecks(criteria);
+    return later.length ? { release: { done: later.filter((c) => c.done).length, total: later.length } } : {};
+  }
+
+  /** The words beside the bar, which is for the build only: what else is open is counted here, and left out when it is nothing.
+   * @param {{status: string, percent: number, steps?: Count, criteria: Count, release?: Count, handoff?: Count}} prog */
+  function progressLabel({ status, percent, steps, criteria, release, handoff }) {
+    const ticked = criteria.done === criteria.total && (!steps || steps.done === steps.total);
+    /** @param {Count|undefined} count @param {string} words */
+    const open = (count, words) => (count && count.total > count.done ? `, ${count.total - count.done} ${words}` : '');
+    return (ticked && (status === 'built' || status === 'done') ? status.charAt(0).toUpperCase() + status.slice(1)
+      : `${percent}% · ${steps ? `${steps.done}/${steps.total} steps · ` : ''}${criteria.done}/${criteria.total} build checks`) +
+      open(release, 'after release') + open(handoff, 'waiting on you');
+  }
+
+  /**
+   * `built` once every step and build check is ticked, `done` once nothing at all is open, otherwise ''.
+   * @param {{sections: Record<string, string>, criteria: Check[], handoff: Task[], steps?: Step[]}} spec
+   */
+  function nextStatus(spec) {
+    const boxes = (spec.sections['steps'] || '') + '\n' + (spec.sections['acceptance criteria'] || '');
+    if (!spec.criteria.length || ![...(spec.steps || []), ...buildChecks(spec.criteria)].every((i) => i.done) || hasOpenBox(boxes, true)) return '';
+    return !hasOpenBox(boxes) && [...spec.criteria, ...spec.handoff].every((i) => i.done) ? 'done' : 'built';
+  }
+
+  /** The rules on status that briefs and blueprints share.
+   * @param {{meta: Record<string, string>, sections: Record<string, string>, criteria: Check[], handoff: Task[], steps?: Step[]}} spec @param {string} status
+   * @param {(level: 'error'|'warning', code: string, message: string) => void} add */
+  function checkStatus(spec, status, add) {
+    const openBuild = [...(spec.steps || []), ...buildChecks(spec.criteria)].filter((i) => !i.done).length;
+    const openCriteria = spec.criteria.filter((c) => !c.done).length;
+    const openTasks = spec.handoff.filter((t) => !t.done).length;
+    if (status === 'built' && openBuild) add('error', 'built-open', `status is built but ${openBuild} steps or build checks are not ticked`);
+    if (status === 'done' && openCriteria) add('error', 'done-open', `status is done but ${openCriteria} acceptance criteria are not ticked`);
+    else if (status === 'done' && openTasks) add('warning', 'done-tasks', `status is done but ${openTasks} developer tasks are not ticked; set built`);
+    const wanted = nextStatus(spec);
+    if (wanted && (status === 'approved' || status === 'in-progress' || (status === 'built' && wanted === 'done'))) {
+      add('warning', 'ticked-not-done', `${wanted === 'done' ? 'everything' : 'every build check'} is ticked but status is ${status}; set ${wanted}`);
+    }
+    const made = spec.meta.created || '';
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(made) || made < NEW_RULES_FROM) return;
+    if ((status === 'approved' || status === 'in-progress') && !spec.meta.issue) add('warning', 'issue-missing', 'no `issue:` key; ask once whether to create an issue, then record its link or none');
+    const proof = (spec.sections['acceptance criteria'] || '') + '\n' + (spec.sections['verification'] || '');
+    if ((status === 'built' || status === 'done') && !RAN_RE.test(proof.replace(FENCED_RE, ''))) add('warning', 'run-missing', `status is ${status} but no \`Ran:\` line says what was run from start to finish and what it showed`);
+  }
+
   /** The tasks by checklist, in the order the work needs them. @param {Task[]} tasks @returns {{name: string, tasks: Task[]}[]} */
   const handoffGroups = (tasks) => [null, ...HANDOFF].map((when) => ({ name: when || '', tasks: tasks.filter((t) => t.when === when) })).filter((g) => g.tasks.length);
+
+  /** What the build prompt says about checks that stay open. */
+  const CHECKS_PROMPT = 'Run every check yourself. Leave one you cannot finish open, with an indented `Blocked:` line: what you tried, what stopped it. `After release:` checks wait.';
 
   /** What the build prompt says about developer tasks. @param {Task[]} tasks @returns {string[]} */
   function handoffPrompt(tasks) {
@@ -343,7 +407,7 @@ const BlueprintCore = (() => {
     const first = tasks.filter((t) => t.when === HANDOFF[0] && !t.done);
     return [...(first.length ? ['Before building, ask me about these tasks, which only I can do:\n' + first.map((t) => '- ' + oneLine(t.text)).join('\n') +
       '\nIf one is not ready, build what does not need it, stop at the work that does, and tell me what is waiting.'] : []),
-    'Tick a task under Developer handoff only when I confirm it, and do not set `status: done` while one is open.'];
+    'Tick a task under Developer handoff only when I confirm it.'];
   }
 
   /** What the build prompt says about the record's published page. The view never shows the slug, so neither does this.
@@ -439,9 +503,9 @@ const BlueprintCore = (() => {
   /**
    * Whether a section has an unticked box at any depth or list style, leaving out closed code blocks.
    * A block that never closes is kept, so a real box after it still counts.
-   * @param {string} text
+   * @param {string} text @param {boolean} [build] leave out boxes that wait for the release
    */
-  const hasOpenBox = (text) => /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \]/m
+  const hasOpenBox = (text, build = false) => (build ? /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \](?![ \t]*[*_]*After release:)/im : /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[ \]/m)
     .test(text.replace(FENCED_RE, ''));
 
   /** @param {Spec} spec @returns {Issue[]} */
@@ -483,13 +547,12 @@ const BlueprintCore = (() => {
         if (!new RegExp(label + '\\s*\\S').test(t.text)) add('error', 'handoff-detail', `developer task ${i + 1} has no '${label}'`);
       }
     });
-    checkHandoff(spec, status, add);
+    checkHandoff(spec, add);
     const openCriteria = spec.criteria.filter((c) => !c.done);
     const openSteps = spec.steps.filter((s) => !s.done);
-    if (status === 'done' && openCriteria.length) add('error', 'done-open', `status is done but ${openCriteria.length} acceptance criteria are not ticked`);
+    checkStatus(spec, status, add);
     if (status === 'done' && openSteps.length && !openCriteria.length) add('warning', 'done-steps', `status is done but ${openSteps.length} steps are not ticked`);
     if (status === 'draft' && spec.steps.some((s) => s.done)) add('warning', 'draft-ticked', 'status is draft but some steps are ticked; set in-progress');
-    if ((status === 'approved' || status === 'in-progress') && spec.criteria.length && !openCriteria.length && !openSteps.length && spec.handoff.every((t) => t.done) && !hasOpenBox((sections['steps'] || '') + '\n' + (sections['acceptance criteria'] || ''))) add('warning', 'ticked-not-done', `every step and acceptance criterion is ticked but status is ${status}; set done`);
     return issues;
   }
 
@@ -587,14 +650,16 @@ const BlueprintCore = (() => {
   /** @param {Spec} spec */
   function progress(spec) {
     const stepsDone = spec.steps.filter((s) => s.done).length;
-    const criteriaDone = spec.criteria.filter((c) => c.done).length;
-    const total = spec.steps.length + spec.criteria.length;
+    const checks = buildChecks(spec.criteria);
+    const criteriaDone = checks.filter((c) => c.done).length;
+    const total = spec.steps.length + checks.length;
     return {
       status: statusOf(spec.meta.status),
       steps: { done: stepsDone, total: spec.steps.length },
-      criteria: { done: criteriaDone, total: spec.criteria.length },
+      criteria: { done: criteriaDone, total: checks.length },
       percent: total ? Math.floor((200 * (stepsDone + criteriaDone) + total) / (2 * total)) : 0,
-      complete: spec.criteria.length > 0 && criteriaDone === spec.criteria.length && spec.handoff.every((t) => t.done),
+      complete: checks.length > 0 && criteriaDone === checks.length,
+      ...releaseProgress(spec.criteria),
       ...handoffProgress(spec.handoff),
     };
   }
@@ -640,21 +705,21 @@ const BlueprintCore = (() => {
 
   /**
    * The paste-ready prompt that hands this blueprint to a coding agent, assembled from the spec alone.
-   * Returns null when there is nothing to build: the spec has errors or its status is done.
+   * Returns null when there is nothing to build: the spec has errors, or its status is built or done.
    * @param {Spec} spec @param {string} path the spec's path from the repository root, or '' when unknown
    * @param {string} repo the repository's name (owner/name), or '' when unknown
    * @returns {string|null}
    */
   function buildPrompt(spec, path, repo = '') {
     const status = statusOf(spec.meta.status);
-    if (status === 'done' || check(spec).some((i) => i.level === 'error')) return null;
+    if (status === 'built' || status === 'done' || check(spec).some((i) => i.level === 'error')) return null;
     const where = path ? '`' + path + '`' : "<path to this blueprint's .md file>";
     const lines = [`Build the implementation blueprint at ${where}: "${spec.title}".`];
     if (repo) lines.push(`Repository: ${repo}.`);
     if (status === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Read it all first; it is also the progress record.');
     const part = partOf(spec.meta.part);
-    if (part && part.number > 1) lines.push(`Part ${part.number} of ${part.total}: first confirm the parts it awaits are done, merged and match this plan.`);
+    if (part && part.number > 1) lines.push(`Part ${part.number} of ${part.total}: first confirm parts it awaits are built (or accepted open), merged and match this plan.`);
     const objective = spec.sections['objective'] || '';
     const doneWhen = /Done when:\s*([\s\S]*?)(?:\n\s*\n|$)/.exec(objective);
     const finish = doneWhen ? oneLine(doneWhen[1]) : '';
@@ -666,7 +731,8 @@ const BlueprintCore = (() => {
     } else {
       lines.push('Build the steps in their written order, one at a time.');
     }
-    lines.push('Set `status: in-progress` when you start. Tick a step (`3. [x]`) or criterion (`- [x]`) only after its Verify passes; leave anything only I can confirm unticked.');
+    lines.push('Set `status: in-progress` when you start. Tick a step (`3. [x]`) or criterion (`- [x]`) only after its Verify passes.');
+    lines.push(CHECKS_PROMPT);
     lines.push(...pagePrompt(spec.meta.artifact, "the implementation-blueprint skill's references/sync.md"));
     lines.push(...handoffPrompt(spec.handoff));
     const questions = openQuestions(spec.sections['open questions'] || '');
@@ -695,7 +761,7 @@ const BlueprintCore = (() => {
     return name && name.toLowerCase() !== 'none' ? name : null;
   }
 
-  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, handoffProgress, handoffGroups, handoffPrompt, pagePrompt };
+  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, checkStatus, buildChecks, releaseChecks, releaseProgress, progressLabel, handoffProgress, handoffGroups, handoffPrompt, CHECKS_PROMPT, pagePrompt };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BlueprintCore;
@@ -716,7 +782,7 @@ const BriefCore = (() => {
   // The size rule: a brief past any of these is flagged and a blueprint is offered. Keep in step with scripts/brief.py.
   const MAX_LINES = 200, MAX_SCOPE_ITEMS = 5, MAX_CRITERIA = 6;
   const ITEM_RE = /^(?:[-*+]|\d+[.)])\s+\S/;
-  const STATUSES = ['draft', 'approved', 'in-progress', 'done'];
+  const STATUSES = ['draft', 'approved', 'in-progress', 'built', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
   const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
   const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
@@ -789,12 +855,10 @@ const BriefCore = (() => {
     if (!both && !(brief.sections['goal'] || '').trim()) issues.push({ level: 'error', code: 'goal', message: "missing Goal (a '**Goal:**' paragraph)" });
     if (!both && !(brief.sections['scope'] || '').trim()) issues.push({ level: 'error', code: 'scope', message: "missing Scope (a '**Scope:**' list)" });
     if (!brief.criteria.length) issues.push({ level: 'error', code: 'criteria', message: "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)" });
-    const open = brief.criteria.filter((c) => !c.done).length;
-    if (status === 'done' && open) issues.push({ level: 'error', code: 'done-open', message: `status is done but ${open} acceptance criteria are not ticked` });
-    BlueprintCore.checkHandoff(brief, status, (level, code, message) => { issues.push({ level, code, message }); });
+    BlueprintCore.checkHandoff(brief, (level, code, message) => { issues.push({ level, code, message }); });
+    BlueprintCore.checkStatus(brief, status, (level, code, message) => { issues.push({ level, code, message }); });
     if (status === 'draft' && brief.criteria.some((c) => c.done)) issues.push({ level: 'warning', code: 'draft-ticked', message: 'status is draft but some criteria are ticked; set in-progress' });
-    if ((status === 'approved' || status === 'in-progress') && brief.criteria.length && !open && brief.handoff.every((t) => t.done) && !BlueprintCore.hasOpenBox(brief.sections['acceptance criteria'] || '')) issues.push({ level: 'warning', code: 'ticked-not-done', message: `every acceptance criterion is ticked but status is ${status}; set done` });
-    const over = [[brief.lines, 'lines', MAX_LINES], [brief.scopeItems, 'scope items', MAX_SCOPE_ITEMS], [brief.criteria.length, 'acceptance criteria', MAX_CRITERIA]]
+    const over = [[brief.lines, 'lines', MAX_LINES], [brief.scopeItems, 'scope items', MAX_SCOPE_ITEMS], [BlueprintCore.buildChecks(brief.criteria).length, 'build checks', MAX_CRITERIA]]
       .filter(([n, , cap]) => n > cap).map(([n, what, cap]) => `${n} ${what} (limit ${cap})`);
     if (over.length) issues.push({ level: 'warning', code: 'oversized', message: `brief is too big for one screen: ${over.join(', ')}; offer an implementation blueprint instead` });
     return issues;
@@ -802,11 +866,12 @@ const BriefCore = (() => {
 
   /** @param {Brief} brief */
   function progress(brief) {
-    const done = brief.criteria.filter((c) => c.done).length;
-    const total = brief.criteria.length;
+    const checks = BlueprintCore.buildChecks(brief.criteria);
+    const done = checks.filter((c) => c.done).length;
+    const total = checks.length;
     return { status: statusOf(brief), criteria: { done, total },
-      percent: total ? Math.floor((200 * done + total) / (2 * total)) : 0, complete: total > 0 && done === total && brief.handoff.every((t) => t.done),
-      ...BlueprintCore.handoffProgress(brief.handoff) };
+      percent: total ? Math.floor((200 * done + total) / (2 * total)) : 0, complete: total > 0 && done === total,
+      ...BlueprintCore.releaseProgress(brief.criteria), ...BlueprintCore.handoffProgress(brief.handoff) };
   }
 
   /** @param {string} s */
@@ -839,13 +904,13 @@ const BriefCore = (() => {
 
   /**
    * The paste-ready prompt that hands this brief to a coding agent, assembled from the brief alone.
-   * Null when there is nothing to build (errors, status done) or no repository path to point at.
+   * Null when there is nothing to build (errors, status built or done) or no repository path to point at.
    * @param {Brief} brief @param {string} path the brief's path from the repository root, or '' when unknown
    * @param {string} repo the repository's name (owner/name), or '' when unknown
    * @returns {string|null}
    */
   function buildPrompt(brief, path, repo = '') {
-    if (!path || statusOf(brief) === 'done' || check(brief).some((i) => i.level === 'error')) return null;
+    if (!path || ['built', 'done'].includes(statusOf(brief)) || check(brief).some((i) => i.level === 'error')) return null;
     const lines = [`Build the implementation brief at \`${path}\`: "${brief.title}".`];
     if (repo) lines.push(`Repository: ${repo}.`);
     const goal = oneLine(brief.sections['goal'] || brief.sections['goal and scope'] || '');
@@ -853,6 +918,7 @@ const BriefCore = (() => {
     lines.push('Read it all first; it is the working contract.');
     if (statusOf(brief) === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Implement within scope and test against the acceptance criteria. Set `status: in-progress` when you start, and tick a criterion (`- [x]`) in the markdown only after it passes.');
+    lines.push(BlueprintCore.CHECKS_PROMPT);
     lines.push(...BlueprintCore.pagePrompt(brief.meta.artifact, "the implementation-brief skill's references/delivery.md"));
     lines.push(...BlueprintCore.handoffPrompt(brief.handoff));
     lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
@@ -865,9 +931,9 @@ const BriefCore = (() => {
 if (typeof module !== 'undefined') module.exports = BriefCore;
 
 if (typeof document !== 'undefined') (() => {
-  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'developer handoff', 'acceptance criteria', 'delivery', 'approval'];
+  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'acceptance criteria', 'developer handoff', 'delivery', 'approval'];
   /** @type {Record<string, string>} */
-  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'developer handoff': 'Developer handoff', 'acceptance criteria': 'Acceptance criteria', delivery: 'Delivery', approval: 'Approval' };
+  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'developer handoff': 'Yours', 'acceptance criteria': 'Build checks', delivery: 'Delivery', approval: 'Approval' };
   const { esc, inline } = BriefCore;
   /** @param {string} id */
   const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -953,8 +1019,7 @@ if (typeof document !== 'undefined') (() => {
     bar.setAttribute('aria-valuenow', String(prog.percent));
     bar.classList.toggle('complete', prog.complete);
     /** @type {HTMLElement} */ (bar.firstElementChild).style.width = prog.percent + '%';
-    byId('progress-label').textContent = `${prog.percent}% · ${prog.criteria.done}/${prog.criteria.total} criteria` +
-      (prog.handoff && prog.handoff.done < prog.handoff.total ? ` · ${prog.handoff.total - prog.handoff.done} waiting on the developer` : '');
+    byId('progress-label').textContent = BlueprintCore.progressLabel(prog);
 
     let html = '';
     if (issues.length) {
@@ -966,11 +1031,13 @@ if (typeof document !== 'undefined') (() => {
     for (const key of SHOWN) {
       if (!Object.hasOwn(brief.sections, key) || !brief.sections[key].trim()) continue;
       const body = key === 'acceptance criteria'
-        ? checks(brief.criteria)
+        ? checks(BlueprintCore.buildChecks(brief.criteria))
         : key === 'developer handoff' && brief.handoff.length
           ? BlueprintCore.handoffGroups(brief.handoff).map((g) => (g.name ? `<h3>${esc(g.name)}</h3>` : '') + checks(g.tasks)).join('')
           : blocks(brief.sections[key]);
       html += `<section aria-labelledby="section-${key.replace(/ /g, '-')}"><h2 id="section-${key.replace(/ /g, '-')}">${LABELS[key]}</h2>${body}</section>`;
+      const later = key === 'acceptance criteria' ? BlueprintCore.releaseChecks(brief.criteria) : [];
+      if (later.length) html += `<section aria-labelledby="section-after-release"><h2 id="section-after-release">After release</h2>${checks(later)}</section>`;
     }
     const meta = document.querySelector('meta[name="blueprint-path"]');
     const path = meta ? meta.getAttribute('content') || '' : '';

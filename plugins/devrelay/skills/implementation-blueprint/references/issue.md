@@ -1,20 +1,22 @@
 # Offering an issue for an approved record
 
-Load this right after an implementation brief or blueprint is approved and its record is saved, and again when you build from a record whose `issue:` is a link. Both skills and every builder follow the same rules. The issue is a copy made at approval; the markdown record stays the source of truth.
+Load this before you ask for approval of an implementation brief or blueprint, and again when you build from a record whose `issue:` is a link. Both skills and every builder follow the same rules. The issue is a copy made at approval; the markdown record stays the source of truth.
 
 ## When to ask
 
-Ask once per record, after it is saved with `status: approved`. Do not ask:
+Ask as part of the approval question, so nothing can take its place. Offer three answers: "Approve and create an issue in owner/name, at Medium priority", "Approve only" and "Request changes". The first is a yes to both; save the approved record, then create the issue. "Approve only" is a no to the issue. After a plain "approved", ask once on its own, as soon as the record is saved and before any question about building or merging. The check and the plugin's hook warn about an approved record with no `issue:` key, if it was created on or after 2026-12-25.
 
-- about a draft, or when the developer asked for changes;
+Offer the approval alone, with no issue:
+
+- about a draft that is not ready for approval, or after the developer asked for changes;
 - when the front matter already has `issue:`, whether a link or `none`;
 - when the work started from an existing issue. Record that issue as below and skip the question. Do not edit its title or body.
 
-Look up the record's own repository (its `repo:` key, or the origin remote) and whether it is public. Take the record's `priority:` as the suggestion, or pick one if it has none (see Priority). `priority: none` means the developer wants none: suggest none, and ask without it. Then ask one question, in whatever way the host asks questions: "Create an issue for this in owner/name, at Medium priority? <why, in a few words>" If the repository is public, add that anyone will be able to read the issue. If you cannot tell, say so.
+Look up the record's own repository (its `repo:` key, or the origin remote) and whether it is public. Take the record's `priority:` as the suggestion, or pick one if it has none (see Priority). `priority: none` means the developer wants none: suggest none, and ask without it. When the issue is asked about on its own, ask in whatever way the host asks questions: "Create an issue for this in owner/name, at Medium priority? <why, in a few words>" If the repository is public, add that anyone will be able to read the issue. If you cannot tell, say so.
 
 When a blueprint was split into parts, ask once for all of them ("Create an issue for each of the 2 parts in owner/name, at Medium priority?"), create one issue per part, and record each in its own part.
 
-Approving the record is not a yes to the issue. If the developer approved and asked to build in one go, ask, and start building without waiting for the answer.
+A plain approval is not a yes to the issue. If the developer approved and asked to build in one go, ask, and start building without waiting for the answer.
 
 - **Yes:** create the issue at the suggested priority, then record it.
 - **Yes, with another priority** ("make it high"): save it as `priority:` before creating the issue, so it is kept if creating fails. "No priority" creates the issue without one and saves `priority: none`.
@@ -72,14 +74,14 @@ If there is no issue tool, or creating fails, give the title and body in one cop
 1. Set `issue: <url>` in the front matter, and make `priority: <name>` match the priority chosen, even if it could not be set on the issue.
 2. Put `**Issue:** [#<number>](<url>)` under the title, below the `**View:**` line if there is one, with a blank line between them.
 3. Refresh the view the way this record is always refreshed (`sync.md` for a blueprint, the brief skill's `references/delivery.md` for a brief). For `issue: none`, refresh with the next update.
-4. If building has already started when the issue is recorded, catch up now: add the in-progress label, and add the issue line to the description of every open pull request that builds the record, as While building describes. If the record is already `done`, skip the label.
+4. If building has already started when the issue is recorded, catch up now: add the in-progress label, and add the issue line to the description of every open pull request that builds the record, as While building describes. If the record is already `built` or `done`, skip the label.
 
 ## While building
 
 This applies only when `issue:` is a link. If any of it fails, say so in one line and keep building.
 
 - **Building starts** (`status: in-progress`): add the repository's own in-progress label to the issue. Look for one first, in any spelling (`in progress`, `in-progress`, `status: in progress`); create `in progress` only when there is none.
-- **Pull requests:** every pull request that builds the record names the issue in its description from the moment it opens: `Refs #<number>` while any step or criterion is open, `Closes #<number>` once all are ticked. When the last box is ticked after the pull request opened, change `Refs` to `Closes` in its description. If the work spans several pull requests, only the last one says `Closes`. If the issue is in another repository, write `owner/name#<number>`. A host closes the issue only when the pull request merges into the default branch; for any other base, say that the issue has to be closed by hand.
-- **Parked or finished** (`branch:` removed, or `status: done`): remove the label.
+- **Pull requests:** every pull request that builds the record names the issue in its description from the moment it opens: `Refs #<number>` while any step or build check is open, `Closes #<number>` once the record is `built`. When that happens after the pull request opened, change `Refs` to `Closes` in its description. If the work spans several pull requests, only the last one says `Closes`. If the issue is in another repository, write `owner/name#<number>`. A host closes the issue only when the pull request merges into the default branch; for any other base, say that the issue has to be closed by hand.
+- **Parked or finished** (`branch:` removed, or `status: built` or `done`): remove the label.
 
 The priority is set once, when the issue is created: do not change it later, and do not add one to an issue that already existed. Apart from it and the in-progress label, add no labels and set no fields. Do not copy ticks to the issue, assign people or change project boards.

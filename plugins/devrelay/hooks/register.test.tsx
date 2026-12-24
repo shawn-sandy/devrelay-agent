@@ -135,6 +135,7 @@ test('each status offers its own buttons', () => {
     expect(offered(kind, 'draft')).toEqual(['Approve', 'Refine'])
     expect(offered(kind, 'approved')).toEqual(['Build', 'Refine'])
     expect(offered(kind, 'in-progress')).toEqual(['Build', 'Refine'])
+    expect(offered(kind, 'built')).toEqual(['Refine'])
     expect(offered(kind, 'done')).toEqual([])
     expect(offered(kind, 'unknown')).toEqual(['Refine'])
   }
@@ -232,7 +233,7 @@ test('a hub with items: search first in a border, tabs, review mark, links and b
     for (const [column, title] of [['approved', 'Alpha plan'], ['done', 'Bravo plan'], ['unknown', 'Charlie plan'], ['draft', 'Echo plan']]) {
       expect((await ui.find({ key: `column-${column}` }))?.text).toContain(title)
     }
-    expect(await ui.find({ key: 'column-in-progress' })).toBeDefined()
+    for (const column of ['in-progress', 'built']) expect(await ui.find({ key: `column-${column}` })).toBeDefined()
     await ui.unmount()
   }
 })
