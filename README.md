@@ -131,7 +131,7 @@ Review the source, then run these commands inside Claude Code:
 /plugin install devrelay@devrelay
 ```
 
-To pin the latest tagged release, use `shawn-sandy/devrelay-agent#v0.2.1` as the marketplace source instead. It has only Implementation Brief, Live Verification and Repository Security; the other skills are not in a tagged release yet. See [Anthropic's plugin installation documentation](https://code.claude.com/docs/en/plugins/install).
+To pin a release, use `shawn-sandy/devrelay-agent#v<version>` as the marketplace source instead, with a version from the [releases page](https://github.com/shawn-sandy/devrelay-agent/releases). See [Anthropic's plugin installation documentation](https://code.claude.com/docs/en/plugins/install).
 
 To use live browser verification with Claude Code's Chrome integration, install the [Claude in Chrome extension](https://code.claude.com/docs/en/chrome), launch `claude --chrome`, then check the connection with `/chrome`. Browser access is optional; the skill works with the authorized runtime tools available. Actual Claude Code execution has not yet been verified.
 

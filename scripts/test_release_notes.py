@@ -29,9 +29,13 @@ class ReleaseNotes(unittest.TestCase):
         self.assertEqual(notes(LOG, "1.1.0"), "- One.")
 
     def test_missing_or_empty_section_is_refused(self):
-        for version in ("1.1", "1x1.0", "Unreleased"):
+        for version in ("1.1", "Unreleased"):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 notes(LOG, version)
+
+    def test_dots_in_a_version_are_literal(self):
+        with self.assertRaises(ValueError):
+            notes("## [1x1.0]\n\n- Other.\n", "1.1.0")
 
     def test_current_plugin_version_has_notes(self):
         manifest = json.loads((ROOT / "plugins/devrelay/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
