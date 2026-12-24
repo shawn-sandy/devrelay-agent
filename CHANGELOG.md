@@ -4,6 +4,10 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+### Changed
+
+- The README and Implementation Blueprint's Record section now say that the default records folder, `docs/devrelay/`, is named after the plugin, not the repository.
+
 ## [0.15.0] — 2026-12-23
 
 ### Added

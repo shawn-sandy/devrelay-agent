@@ -94,6 +94,8 @@ Save the approved blueprint as one markdown file, using the same location rule a
 2. Otherwise save in `docs/devrelay/` at the repository root, creating it if needed.
 3. If the host cannot write files, give the markdown in the conversation and say where it belongs.
 
+The folder is named after the DevRelay plugin, not the repository, so it appears in any project that uses these skills.
+
 Name it `YYYY-MM-DD-<slug>-blueprint.md` and never overwrite an existing record; later progress edits update the same file. The HTML view is regenerated on demand and does not need to be committed. Saving does not commit anything.
 
 ## Handing off to Build Team
