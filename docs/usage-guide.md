@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.16.0 provides ten independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup and WCAG Guide. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.17.0 provides ten independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup and WCAG Guide. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -124,6 +124,8 @@ Say "that's enough" at any point and the recommended answers fill in the rest; t
 
 ## Issues for approved work
 
+Each new brief or blueprint records a `priority:` and a `difficulty:` (Small, Medium or High) from the first draft, and its view shows both. Tell the agent to use different ones.
+
 After you approve a brief or blueprint, the agent asks once whether to create an issue for it, and says so if the repository is public. The question suggests a priority with a short reason, for example "at Medium priority?"; name another, or say no priority.
 
 - **Yes** creates one issue with the goal, scope or steps, acceptance criteria, a link to the markdown record and a link to its artifact page. Artifact pages stay private, so the issue tells readers to comment to ask you for access. The record and its view link back to the issue.
@@ -146,6 +148,8 @@ Right after a pull request that builds a brief or blueprint opens, the agent ask
   | Claude | Opus or Fable | Opus 5.6 or newer, or Fable |
   | ChatGPT and Codex | GPT Astra, otherwise Sol | GPT-6.2 Sol or newer |
   | Any other agent | The strongest it offers | None known: it names the model and carries on |
+
+  Checked 2026-12-23. The [adapters](../plugins/devrelay/skills/implementation-blueprint/references/adapters/) are the source.
 
 - **No reviewer:** if your agent has no subagents, or the model is below the minimum or cannot say what it is, you are told and get three choices. Paste a ready-made prompt into a new session and bring its reply back, have this session review with a warning that it is not fresh, or skip it.
 - **Your files:** the agent compares the working tree before and after the review. If the reviewer changed anything, it tells you what and does not commit it.

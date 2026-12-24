@@ -89,6 +89,13 @@ class PriorityTests(unittest.TestCase):
     def test_both_views_show_it_escaped(self):
         for path in ("implementation-blueprint/assets/blueprint.html", "implementation-brief/assets/brief.html"):
             self.assertIn("Priority: ${esc(priority)}", text(path), path)
+            self.assertIn("Difficulty: ${esc(difficulty)}", text(path), path)
+
+    def test_drafts_carry_priority_and_difficulty(self):
+        for path in ("implementation-brief/SKILL.md", "implementation-blueprint/SKILL.md"):
+            self.assertIn("`priority:` and `difficulty:`", text(path), path)
+        meta = blueprint.parse(text("implementation-blueprint/assets/skeleton.md"))["meta"]
+        self.assertEqual((meta["priority"], meta["difficulty"]), ("Medium", "Medium"))
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_none_and_a_missing_key_show_nothing(self):

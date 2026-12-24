@@ -4,13 +4,13 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
-## [0.16.0] — 2026-12-23
+## [0.17.0] — 2026-12-23
 
 ### Added
 
 - **Spec review on any agent.** The Claude, ChatGPT and other-agent adapters each say how to start a fresh reviewer, which model to ask for, the minimum, and what to do without one. ChatGPT and Codex ask for GPT Astra, with GPT-6.2 Sol as the minimum. An agent with no known minimum names the model that ran and carries on.
 - Without a reviewer, you get three choices: a ready-made prompt to paste into a new session, a review in the session with a warning, or skipping it.
-- The session compares the working tree before and after a review. It reports anything the reviewer changed and does not commit it.
+- The session compares the working tree before and after a review. It reports anything the reviewer changed and does not commit it. It cannot see edits to untracked files that git ignores, and says so.
 
 ### Changed
 
@@ -19,6 +19,16 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 ### Limits
 
 - The review has not been run in ChatGPT or Codex. The steps for them follow OpenAI's documentation and the Codex repository, checked 2026-12-23.
+
+## [0.16.0] — 2026-12-23
+
+### Added
+
+- Briefs and blueprints record `difficulty:` (Small, Medium or High), and their views show it.
+
+### Changed
+
+- `priority:` is now set with the first draft, not only when an issue is created, so a record keeps it even if you decline the issue.
 
 ## [0.15.0] — 2026-12-23
 

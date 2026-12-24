@@ -118,7 +118,8 @@ class SpecReviewTests(unittest.TestCase):
 
     def test_a_reviewer_that_changes_files_is_caught(self):
         self.requires("Compare the working tree", "before the reviewer starts", "after its report", "git write-tree",
-                      "say what changed", "Never commit it", "ask before undoing")
+                      "say what changed", "Never commit it", "ask before undoing",
+                      "cannot see edits to untracked files that git ignores", "tell the developer")
 
     def test_the_reviewer_only_reads_and_reports(self):
         self.requires("Brief the reviewer", "the spec", "the diff", "the pull request's description", "claims to check, not as proof", "the repository's rules", "nothing from the conversation",

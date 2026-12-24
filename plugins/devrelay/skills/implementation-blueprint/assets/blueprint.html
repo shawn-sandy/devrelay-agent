@@ -686,7 +686,7 @@ const BlueprintCore = (() => {
   }
 
   /**
-   * The record's priority, from `priority: <name>`, in the repository's own words; null for `none` or a missing key.
+   * A `priority:` or `difficulty:` value, in the record's own words; null for `none` or a missing key.
    * @param {string|undefined} value @returns {string|null}
    */
   function priorityName(value) {
@@ -867,6 +867,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     if (issue) chips.push(`<li class="chip"><a href="${esc(issue.url)}" rel="noopener noreferrer">${esc(issue.label)}</a></li>`);
     const priority = core.priorityName(spec.meta.priority);
     if (priority) chips.push(`<li class="chip">Priority: ${esc(priority)}</li>`);
+    const difficulty = core.priorityName(spec.meta.difficulty);
+    if (difficulty) chips.push(`<li class="chip">Difficulty: ${esc(difficulty)}</li>`);
     const part = core.partOf(spec.meta.part);
     if (part) chips.push(`<li class="chip">Part ${part.number} of ${part.total}</li>`);
     if (spec.lanes.length) chips.push(`<li class="chip">${spec.lanes.length} lanes</li>`);

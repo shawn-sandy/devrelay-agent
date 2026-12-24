@@ -242,6 +242,8 @@ if (typeof document !== 'undefined') (() => {
     if (issue) chips.push(`<li class="chip"><a href="${esc(issue.url)}" rel="noopener noreferrer">${esc(issue.label)}</a></li>`);
     const priority = BlueprintCore.priorityName(brief.meta.priority);
     if (priority) chips.push(`<li class="chip">Priority: ${esc(priority)}</li>`);
+    const difficulty = BlueprintCore.priorityName(brief.meta.difficulty);
+    if (difficulty) chips.push(`<li class="chip">Difficulty: ${esc(difficulty)}</li>`);
     byId('chips').innerHTML = chips.join('');
     const bar = byId('bar');
     bar.setAttribute('aria-valuenow', String(prog.percent));
