@@ -41,6 +41,8 @@ Use your judgment about everything below except the order of the approval points
 
 Then ask what a senior engineer for this kind of work would cover that the source does not show: for UI, accessibility, responsive layouts, loading, empty and error states, and performance; for back-end work, errors, limits, data integrity and migrations. These become quality requirements on the parts already in the source. Go deeper, not bigger: the source is the scope limit, so add no new parts, features, or deliverables.
 
+If any part makes or changes UI and the WCAG Guide skill is installed (`../wcag-guide/SKILL.md`, or in the host's list of skills), use its Build mode: put the criteria that matter into the spec for each UI part, name the topic files that part's worker reads, check the stitched result, and put its two results in the report. If it is not installed, build as usual: no error, no question and no suggestion to install it; the final report says in one line that the WCAG checks were not run. Work with no UI never loads it.
+
 Use the repository's real data shapes and fixtures, not invented figures, and note its real commands for building, type checking, linting, testing, and stories.
 
 Walk every part through the readiness checklist in `references/readiness.md`. Anything the source, its plan, or the repository does not answer becomes a question. Ask before building, as a developer clears up a ticket before picking it up.

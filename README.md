@@ -1,10 +1,10 @@
 # DevRelay agent skills
 
-Version 0.14.0 — adds an optional spec review after a pull request opens, Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
+Version 0.15.0 — adds WCAG Guide, an optional spec review after a pull request opens, Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
-DevRelay contains nine independent, portable agent skills:
+DevRelay contains ten independent, portable agent skills:
 
 - **Implementation Brief**: the short spec. Write an approval-gated development brief for a small or medium change, saved as a markdown record once approved, with an optional issue and an HTML view showing its status and progress.
 - **Implementation Blueprint**: the full spec. Plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
@@ -15,6 +15,7 @@ DevRelay contains nine independent, portable agent skills:
 - **Plan Hub**: list your plans, briefs, blueprints, design docs and recaps with their status on one private claude.ai page, refreshed from your artifacts and your saved records on GitHub.
 - **Create Setup**: give a skill, plugin or mod you share its own setup. The people who install it fill in a form instead of editing a file.
 - **Manage Setup**: open that form, change a setting by asking, or see the settings in force. Create Setup puts a copy in your plugin; in DevRelay it changes DevRelay's own settings.
+- **WCAG Guide**: build new UI to WCAG 2.2 AA, or review what exists. Every report gives two results, 2.1 AA (the minimum) and 2.2 AA (the target), with evidence for each finding and a list of what a person still has to check.
 
 The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is at `plugins/devrelay`; each skill has its own `SKILL.md`. Use the skills together or independently. No external tool is required by the manifests; live testing depends on the authorized capabilities of the host.
 
@@ -29,7 +30,7 @@ The project is called **DevRelay agent skills**.
 
 ## Plugin and slash commands
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing nine independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing ten independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -42,6 +43,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing nine in
 | [Plan Hub](plugins/devrelay/skills/plan-hub/SKILL.md) | `/devrelay:plan-hub` | List your plans, briefs, blueprints, design docs and recaps with their status on one private page. In Claude Code, `/devrelay-hub` shows it in a pane with a Refresh button. |
 | [Create Setup](plugins/devrelay/skills/create-setup/SKILL.md) | `/devrelay:create-setup` | Give a skill, plugin or mod you share its own setup, so people change its settings in a form. They do not need DevRelay. |
 | [Manage Setup](plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
+| [WCAG Guide](plugins/devrelay/skills/wcag-guide/SKILL.md) | `/devrelay:wcag-guide` | Build UI to WCAG 2.2 AA, or review existing UI read-only, with a 2.1 AA and a 2.2 AA result and evidence for each finding. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -54,6 +56,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing nine in
 /devrelay:build-task Add an empty state to the projects list; show me the spec before building.
 /devrelay:create-setup Give the skill in skills/notes a setup; show me the settings before writing anything.
 /devrelay:manage-setup open
+/devrelay:wcag-guide Review the checkout page against WCAG 2.1 and 2.2 AA; do not change anything.
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
@@ -106,6 +109,12 @@ Expected: a read-only audit with verified findings, unknowns, risks and recommen
 > Create a setup for my notes skill. Work from the skill itself, and show me the settings before you write anything.
 
 Expected: one round of questions, then a table of settings to approve. After a yes, your plugin has its own setup skill: people say "open setup", change the form, press Save and say "save my setup". See the [usage guide](docs/usage-guide.md#create-setup-and-manage-setup).
+
+### WCAG Guide — while building UI, or to review it
+
+> Review the sign-up form against WCAG. Tell me whether it holds up to 2.1 AA and what 2.2 AA still needs. Do not change anything.
+
+Expected: two results, then each failure with its criterion, place, evidence and fix, best practices kept apart, and a list of what could not be checked. It never declares a page compliant.
 
 ### Combine all three
 

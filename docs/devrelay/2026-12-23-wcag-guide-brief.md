@@ -1,10 +1,11 @@
 ---
-status: approved
+status: in-progress
 artifact: 5JzEv8c5CRj8cFUYxPSdLJ
-published: 9b4fe75825a0
+published: 8c8419f4fac5
 created: 2026-12-23
 updated: 2026-12-23
 repo: shawn-sandy/devrelay-agent
+branch: docs/wcag-guide-issue-link
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/69
 priority: Medium
 ---
@@ -47,13 +48,13 @@ Before merging:
 - [ ] Install the skill in ChatGPT, run one build and one review, and confirm both trigger and report in the agreed shape.
 
 **Acceptance criteria:**
-- [ ] On a fixture set, the checker accepts a multi-line `<img>` with alt text and flags a clickable `div`, an unlabeled input, an unnamed icon button, a removed focus outline and #999 text on white. The old checker gets all six wrong. The same markup cases give the same results in an `.astro` file, and its frontmatter code raises no findings.
-- [ ] A missing or unsupported file is named as skipped, and a run that checked nothing does not report a pass.
-- [ ] The references cover every WCAG 2.2 A and AA criterion with the level W3C gives it, leave out 4.1.1, mark which are new in 2.2, and carry the version stamp; a test compares all of it.
-- [ ] Asked to build a sample form and dialog, the agent loads only the matching topics first, the result has labels, keyboard use, focus handling and announced errors, and it reports what it checked and what needs a person. The same task through Build Task uses the skill when it is installed, and finishes normally without it when it is not.
-- [ ] A live review of a sample page with seeded failures reports each one with evidence, changes no files, and lists what needs a person. A page whose only seeded failures are new in 2.2 shows no 2.1 failures found, 2.2 not met, and what to fix. The same review without a browser marks rendered values `UNVERIFIED`.
-- [ ] `SKILL.md` needs no host-specific tool and gives a fallback for each missing capability; new regression tests, the full suite and `validate_marketplace.py` pass.
+- [x] On a fixture set, the checker accepts a multi-line `<img>` with alt text and flags a clickable `div`, an unlabeled input, an unnamed icon button, a removed focus outline and #999 text on white. The old checker gets all six wrong. The same markup cases give the same results in an `.astro` file, and its frontmatter code raises no findings.
+- [x] A missing or unsupported file is named as skipped, and a run that checked nothing does not report a pass.
+- [x] The references cover every WCAG 2.2 A and AA criterion with the level W3C gives it, leave out 4.1.1, mark which are new in 2.2, and carry the version stamp; a test compares all of it.
+- [x] Asked to build a sample form and dialog, the agent loads only the matching topics first, the result has labels, keyboard use, focus handling and announced errors, and it reports what it checked and what needs a person. The same task through Build Task uses the skill when it is installed, and finishes normally without it when it is not.
+- [x] A live review of a sample page with seeded failures reports each one with evidence, changes no files, and lists what needs a person. A page whose only seeded failures are new in 2.2 shows no 2.1 failures found, 2.2 not met, and what to fix. The same review without a browser marks rendered values `UNVERIFIED`.
+- [x] `SKILL.md` needs no host-specific tool and gives a fallback for each missing capability; new regression tests, the full suite and `validate_marketplace.py` pass.
 
 **Delivery:** One pull request with the skill, tests and docs, plus evidence from one live build and one live review. ChatGPT stays listed as unverified until the developer's check is done.
 
-**Approval:** Approved 2026-12-23 after a gap check. The developer chose build and review modes, both WCAG versions in every report, optional use by Build Task and Build Team, and Astro support. Building has not started and waits for the developer to ask.
+**Approval:** Approved 2026-12-23 after a gap check. The developer chose build and review modes, both WCAG versions in every report, optional use by Build Task and Build Team, and Astro support. Building started 2026-12-23.
