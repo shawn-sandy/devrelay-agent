@@ -129,8 +129,8 @@ class PushTests(unittest.TestCase):
     def git(self, *args):
         return subprocess.run(["git", *args], cwd=self.repo, check=True, capture_output=True, text=True).stdout.strip()
 
-    def commands(self):
-        lines = re.search(r"```sh\n(git fetch.*?)```", section("Push the spec first"), re.S)[1].strip().splitlines()
+    def commands(self, starts="git fetch"):
+        lines = re.search(rf"```sh\n({starts}.*?)```", section("Push the spec first"), re.S)[1].strip().splitlines()
         fill = {"<branch>": "feat/greet", "<spec>": self.SPEC, "<title>": "Greet"}
         return [re.sub(r"<\w+>", lambda found: fill[found[0]], line) for line in lines]
 
@@ -149,18 +149,38 @@ class PushTests(unittest.TestCase):
         self.assertEqual(self.git("diff", "--name-only"), "notes.md")
         self.assertEqual(self.git("ls-remote", "origin", "main").split()[0], self.git("rev-parse", "main"))
 
-    def test_unpushed_commits_are_counted_before_anything_happens(self):
-        count = self.commands()[:2]
-        self.assertEqual(self.sh(*count).stdout.strip(), "0")
+    def state(self):
+        return [self.git(*args) for args in (("rev-parse", "HEAD"), ("branch", "--list"), ("status", "--short", "-uall"),
+                                             ("ls-remote", "--heads", "origin"))]
+
+    def test_someone_elses_unpushed_commits_stop_it(self):
         self.git("commit", "-q", "--allow-empty", "-m", "mine, not pushed")
-        self.assertEqual(self.sh(*count).stdout.strip(), "1")
+        before = self.state()
+        self.assertNotEqual(self.sh(*self.commands()).returncode, 0)
+        self.assertEqual(self.state(), before)
+
+    @unittest.skipIf(sys.platform == "win32", "needs a hook that can run")
+    def test_a_rejected_push_can_be_undone(self):
+        hook = self.remote / "hooks/pre-receive"
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        hook.chmod(0o755)
+        (self.repo / "app.py").write_text("staged\n", encoding="utf-8")
+        self.git("add", "app.py")
+        (self.repo / "notes.md").write_text("not staged\n", encoding="utf-8")
+        before = self.state()
+        self.assertNotEqual(self.sh(*self.commands()).returncode, 0)
+        self.assertNotEqual(self.state(), before)
+        undone = self.sh(*self.commands("git reset"))
+        self.assertEqual(undone.returncode, 0, undone.stderr)
+        self.assertEqual(self.state(), before)
 
     def test_a_clone_that_tracks_no_remote_branches_can_still_push(self):
         self.git("config", "--unset-all", "remote.origin.fetch")
         self.git("update-ref", "-d", "refs/remotes/origin/main")
-        self.assertEqual(self.sh(*self.commands()[:2]).stdout.strip(), "0")
-        self.git("commit", "-q", "--allow-empty", "-m", "mine, not pushed")
-        self.assertEqual(self.sh(*self.commands()[:2]).stdout.strip(), "1")
+        result = self.sh(*self.commands())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("feat/greet", self.git("ls-remote", "--heads", "origin"))
 
     def test_without_a_remote_nothing_is_committed(self):
         self.git("remote", "remove", "origin")

@@ -48,16 +48,17 @@ The issue is only as good as its link, so the spec goes to the host before the i
 First see where you are. On the default branch, or on no branch, make the work branch, named the way the repository names its branches. On the branch this work will be built on, stay there. Then:
 
 ```sh
-git fetch origin
-git rev-list --count HEAD --not --remotes=origin FETCH_HEAD
-git switch -c <branch>
-git add -- <spec>
-git commit --only -m "docs: approve the spec for <title>" -- <spec>
-git push -u origin HEAD
+git fetch origin &&
+test "$(git rev-list --count HEAD --not --remotes=origin FETCH_HEAD)" = 0 &&
+git switch -c <branch> &&
+git add -- <spec> &&
+git commit --only -m "docs: approve the spec for <title>" -- <spec> &&
+git push -u origin HEAD &&
 git rev-parse HEAD
 ```
 
-- The count must be `0`. Anything else is someone's unpushed commits, and they would go up too: stop there and push nothing. (`FETCH_HEAD` covers a clone that does not track the remote's branches.)
+- Each line runs only if the one before it worked. If you run them one at a time, stop at the first that fails.
+- The `test` line stops when there are unpushed commits: they are someone's work, and they would go up too. Push nothing then. (`FETCH_HEAD` covers a clone that does not track the remote's branches.)
 - Leave out `git switch` when you stay on a branch. It keeps uncommitted changes where they are.
 - `--only` commits the spec and leaves every other change alone, staged or not. For a blueprint in parts, give every part's file: all of them go in one commit on the first part's branch.
 - The last line is the commit to link.
@@ -65,6 +66,17 @@ git rev-parse HEAD
 **On a branch for other work,** do not mix the two. Make the work branch in a temporary worktree (`git worktree add -b <branch> <temporary folder> origin/<default branch>`), move the spec to the same path there, and run the commands from `git add` on in that folder. Remove the worktree once the issue is recorded, and tell the developer which branch holds the spec.
 
 **It cannot be pushed** (no remote, no permission, unpushed commits, an ignored folder, or no git): say why in one line, create the issue with the path as plain text, and leave the rest of the repository as it was. Never force a push or change a setting to get a link.
+
+If the push itself was refused, the commit and the new branch already exist. Undo them; the spec and every other change stay as they were:
+
+```sh
+git reset --soft HEAD~1 &&
+git restore --staged -- <spec> &&
+git switch - &&
+git branch -D <branch>
+```
+
+Leave out the last two lines when you stayed on a branch.
 
 ## Create it
 
