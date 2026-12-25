@@ -103,6 +103,15 @@ class HookTests(FlowCase):
         self.assertIn("`Ran:`", self.code())
 
 
+    def test_a_commit_names_a_done_record_that_still_waits_for_the_release(self):
+        self.branch()
+        done = as_status(handoff.after_release(BRIEF_DONE), "done").replace("status:", "branch: feature\nstatus:", 1)
+        self.write("a-brief.md", done)
+        self.assertIn("Set `status: built`", self.code())
+        self.write("a-brief.md", done.replace("- [ ] After release:", "- [x] After release:"))
+        self.assertNotIn("Set `status: built`", self.code())
+
+
 class TextTests(unittest.TestCase):
     def read(self, path):
         return (SKILLS / path).read_text(encoding="utf-8")

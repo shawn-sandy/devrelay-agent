@@ -532,6 +532,8 @@ def after_commit(work):
             lines += describe(found)
             if found["status"] in TICKED and found["open"]:
                 lines.append(f"  It says `{found['status']}` with open boxes. Set `status: in-progress` until they are ticked.")
+        elif code and found["status"] == "done" and found["later"]:
+            lines.append(f"- {found['name']}: it says `done` with {len(found['later'])} open `After release:` checks. Set `status: built` until they are ticked.")
         elif code and reached(found):
             lines.append(f"- {found['name']}: every step and build check is ticked. Set `status: {reached(found)}`." + (NOT_RUN if found["not_run"] else ""))
     if told:
