@@ -4,6 +4,21 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-25
+
+### Added
+
+- **Briefs have a Verification section, like blueprints.** It comes after the acceptance criteria and walks the finished result from start to finish, the way its user would. The `Ran:` line goes there. The page shows it, and the build prompt tells the builder to do it. When a brief becomes a blueprint, it carries over word for word.
+- The check and the page report an error when a brief created on or after 2026-12-26 has no Verification. Older briefs get no new error or warning.
+
+### Changed
+
+- A brief's last acceptance check no longer has to be the start-to-finish run, so every check proves one thing.
+
+### Fixed
+
+- A brief that already had a Verification section lost it on its page. It is now shown.
+
 ## [0.19.0] — 2026-12-24
 
 ### Added
