@@ -3,14 +3,18 @@ status: approved
 created: 2026-12-25
 updated: 2026-12-25
 repo: shawn-sandy/devrelay-agent
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/90
 priority: High
 difficulty: High
 artifact: https://claude.ai/artifact/99idNYnvz7cgxMZrv8fegy
+published: 7f54a1cc1ef5
 ---
 
 # Implementation brief: Fix Dependabot alerts and prove nothing broke
 
 **View:** [artifact page](https://claude.ai/artifact/99idNYnvz7cgxMZrv8fegy)
+
+**Issue:** [#90](https://github.com/shawn-sandy/devrelay-agent/issues/90)
 
 **Goal:** A skill that works through a repository's Dependabot alerts, tests each fix in the running app, and gives the developer a pull request to review when it is safe or a recommendation when it is not. It runs when asked, or on a schedule.
 
