@@ -4,6 +4,10 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+### Added
+
+- **A sample app, `examples/artifact-notes/`.** A notes app built as a Claude artifact that saves to the artifact database, with steps and a prompt for having Claude read the notes back.
+
 ## [0.21.0] — 2026-12-25
 
 ### Added
