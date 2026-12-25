@@ -1,10 +1,11 @@
 ---
-status: approved
+status: built
+branch: feat/issue-summary
 created: 2026-12-25
 updated: 2026-12-25
 repo: shawn-sandy/devrelay-agent
 artifact: e5fc360a-2d48-4208-a4f4-c34e8bdde3cb
-published: 16038d15a1fe
+published: f2ce01d99ddb
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/87
 priority: Medium
 difficulty: Small
@@ -34,15 +35,23 @@ difficulty: Small
 - Builders read the spec, never the issue, for scope and criteria.
 - Not included: rewriting issues that already exist.
 
+**Developer handoff:**
+
+After merge:
+
+- [ ] Delete the branch `test/short-issue` in the Pressroom repository.
+
 **Acceptance criteria:**
 
-- [ ] The issue rules give a body with a summary and links only, and no longer ask for scope or criteria, shown by the text tests.
-- [ ] The approval question in both skills names the push and, for a public repository, that the spec becomes public, shown by the text tests.
-- [ ] The rules commit only the spec file, leaving other changes in the working tree alone, shown by a run in a scratch repository with an unrelated edit.
-- [ ] The rules say what happens when the push fails, shown by a run in a scratch repository with no remote.
-- [ ] The usage guide, changelog and version match, and the full test suite and `validate_marketplace.py` pass.
+- [x] The issue rules give a body with a summary and links only, and no longer ask for scope or criteria, shown by the text tests.
+- [x] The approval question in both skills names the push and, for a public repository, that the spec becomes public, shown by the text tests.
+- [x] The rules commit only the spec file, leaving other changes in the working tree alone, shown by a run in a scratch repository with an unrelated edit.
+- [x] The rules say what happens when the push fails, shown by a run in a scratch repository with no remote.
+- [x] The usage guide, changelog and version match, and the full test suite and `validate_marketplace.py` pass.
 
 **Verification:** Approve a small test brief with an issue in a private repository. The issue is a few sentences long, its link opens the brief on GitHub straight away, and the commit holds only that file. Then change the brief and see that the issue still reads correctly. Close the test issue and delete its branch.
+
+Ran: with a small test brief in the private Pressroom repository ([issue 3](https://github.com/shawn-sandy/pressroom/issues/3), now closed). The issue was one short paragraph and a link that opened the brief at once. The push held only the brief, and an unrelated edit to the README stayed behind. After the brief changed, the issue still read correctly. The walk also found that the count of unpushed commits was wrong in a clone that tracks no remote branches: it said 5 instead of 0. That is fixed and tested, and the count is now 0 in that clone. The test branch could not be deleted from the cloud session, so that is left to the developer.
 
 **Delivery:** One pull request to DevRelay with the test output and the test issue's text. Merging and updating the installed plugin each need a separate yes.
 

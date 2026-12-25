@@ -130,11 +130,11 @@ Say "that's enough" at any point and the recommended answers fill in the rest; t
 
 Each new brief or blueprint records a `priority:` and a `difficulty:` (Small, Medium or High) from the first draft, and its view shows both. Tell the agent to use different ones.
 
-The approval question offers the issue too: "Approve and create an issue", "Approve only" or "Request changes". It says so if the repository is public. If you only say "approved", the agent asks about the issue once. For records created from 2026-12-25 on, the check and the Claude Code hook warn when an approved one has no answer. The question suggests a priority with a short reason, for example "at Medium priority?"; name another, or say no priority.
+The approval question offers the issue too: "Approve and create an issue", "Approve only" or "Request changes". It says that a yes also pushes the brief or blueprint, and that both can be read by anyone if the repository is public. If you only say "approved", the agent asks about the issue once. For records created from 2026-12-25 on, the check and the Claude Code hook warn when an approved one has no answer. The question suggests a priority with a short reason, for example "at Medium priority?"; name another, or say no priority.
 
-- **Yes** creates one issue with the goal, scope or steps, acceptance criteria, a link to the markdown record and a link to its artifact page. Artifact pages stay private, so the issue tells readers to comment to ask you for access. The record and its view link back to the issue.
+- **Yes** pushes the approved brief or blueprint, and only that file, to the branch the work will be built on. Then it creates one issue with a summary of two to four sentences, a link to that file and a link to its artifact page. The scope and criteria stay in the file, so there is one full copy. If the file cannot be pushed, the issue shows its path and gets the link later. Artifact pages stay private, so the issue tells readers to comment to ask you for access. The record and its view link back to the issue.
 - **Priority** goes on the issue's Priority field if the repository has one, or on its existing priority label. The agent never creates either; without them the priority stays in the record and its view.
-- **No** is saved in the record as `issue: none`, so you are not asked again.
+- **No** is saved in the record as `issue: none`, so you are not asked again. Nothing is committed or pushed.
 - Without a way to create issues, you get the title and body ready to paste.
 
 While the work is built, the issue carries an in-progress label and each pull request names it. The pull request that finishes the work closes it on merge. Ticks are not copied to the issue; the markdown record stays the source of truth.

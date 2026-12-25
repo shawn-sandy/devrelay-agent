@@ -51,9 +51,26 @@ class IssueRuleTests(unittest.TestCase):
                      "No answer, or no one to ask:** create nothing", "whether it is public"):
             self.assertIn(rule, ask)
 
+    def test_the_issue_is_a_summary_and_not_a_copy(self):
+        body = re.search(r"```markdown\n(.*?)```", section("Create it"), re.S)[1]
+        self.assertIn("two to four plain sentences", body)
+        for copied in ("Scope", "Acceptance", "Steps", "- [ ]", "**Goal:**"):
+            self.assertNotIn(copied, body)
+        self.assertIn("never from the issue", section("While building"))
+
+    def test_the_question_names_the_push_and_who_can_read_it(self):
+        ask = section("When to ask")
+        self.assertIn("a yes also pushes the spec, and only that file", ask)
+        self.assertIn("anyone will be able to read the issue and the spec", ask)
+        self.assertIn("Commit and push nothing", ask)
+        for skill, name in (("implementation-brief", "brief"), ("implementation-blueprint", "blueprint")):
+            body = text(f"{skill}/SKILL.md")
+            self.assertIn(f"a yes also pushes the {name}, and only that file", body)
+            self.assertIn(f"the issue and the {name} can then be read by anyone", body)
+
     def test_issue_holds_both_links_and_the_access_note(self):
         create = section("Create it")
-        for rule in ("**Record:**", "**Page:**", "private unless shared", "comment here to ask <developer> for access",
+        for rule in ("**Brief:**", "**Blueprint:**", "**Page:**", "private unless shared", "comment here to ask <developer> for access",
                      "never shares the page", "blob/<commit>/<path>", "write the path as plain text",
                      "one copy-ready block", "Create one issue"):
             self.assertIn(rule, create)
@@ -84,6 +101,74 @@ class IssueRuleTests(unittest.TestCase):
                     self.assertEqual(after["meta"]["issue"], value)
                     self.assertEqual(module.check(before), module.check(after))
                     self.assertEqual(module.progress(before), module.progress(after))
+
+
+@unittest.skipUnless(shutil.which("git") and shutil.which("sh"), "git or sh is not installed")
+class PushTests(unittest.TestCase):
+    """Runs the commands issue.md gives, in a throwaway repository."""
+
+    SPEC = "docs/devrelay/2026-12-26-greet-brief.md"
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.remote, self.repo = Path(folder.name, "remote.git"), Path(folder.name, "work")
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.remote)], check=True)
+        subprocess.run(["git", "init", "-q", "-b", "main", str(self.repo)], check=True)
+        for key, value in (("user.name", "Test"), ("user.email", "test@example.com"), ("commit.gpgsign", "false")):
+            self.git("config", key, value)
+        for name in ("app.py", "notes.md"):
+            (self.repo / name).write_text("one\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "init")
+        self.git("remote", "add", "origin", str(self.remote))
+        self.git("push", "-q", "-u", "origin", "main")
+        (self.repo / self.SPEC).parent.mkdir(parents=True)
+        (self.repo / self.SPEC).write_text("# Implementation brief: Greet\n", encoding="utf-8")
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.repo, check=True, capture_output=True, text=True).stdout.strip()
+
+    def commands(self):
+        lines = re.search(r"```sh\n(git fetch.*?)```", section("Push the spec first"), re.S)[1].strip().splitlines()
+        fill = {"<branch>": "feat/greet", "<spec>": self.SPEC, "<title>": "Greet"}
+        return [re.sub(r"<\w+>", lambda found: fill[found[0]], line) for line in lines]
+
+    def sh(self, *lines):
+        return subprocess.run(["sh", "-ec", "\n".join(lines)], cwd=self.repo, capture_output=True, text=True)
+
+    def test_only_the_spec_goes_up_and_other_changes_stay(self):
+        (self.repo / "app.py").write_text("staged\n", encoding="utf-8")
+        self.git("add", "app.py")
+        (self.repo / "notes.md").write_text("not staged\n", encoding="utf-8")
+        result = self.sh(*self.commands())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git("diff", "--name-only", "origin/main", "origin/feat/greet"), self.SPEC)
+        self.assertEqual(self.git("rev-parse", "origin/feat/greet"), result.stdout.strip().splitlines()[-1])
+        self.assertEqual(self.git("diff", "--cached", "--name-only"), "app.py")
+        self.assertEqual(self.git("diff", "--name-only"), "notes.md")
+        self.assertEqual(self.git("ls-remote", "origin", "main").split()[0], self.git("rev-parse", "main"))
+
+    def test_unpushed_commits_are_counted_before_anything_happens(self):
+        count = self.commands()[:2]
+        self.assertEqual(self.sh(*count).stdout.strip(), "0")
+        self.git("commit", "-q", "--allow-empty", "-m", "mine, not pushed")
+        self.assertEqual(self.sh(*count).stdout.strip(), "1")
+
+    def test_a_clone_that_tracks_no_remote_branches_can_still_push(self):
+        self.git("config", "--unset-all", "remote.origin.fetch")
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        self.assertEqual(self.sh(*self.commands()[:2]).stdout.strip(), "0")
+        self.git("commit", "-q", "--allow-empty", "-m", "mine, not pushed")
+        self.assertEqual(self.sh(*self.commands()[:2]).stdout.strip(), "1")
+
+    def test_without_a_remote_nothing_is_committed(self):
+        self.git("remote", "remove", "origin")
+        before = self.git("rev-parse", "HEAD")
+        self.assertNotEqual(self.sh(*self.commands()).returncode, 0)
+        self.assertEqual((self.git("rev-parse", "HEAD"), self.git("branch", "--show-current")), (before, "main"))
+        for rule in ("It cannot be pushed", "with the path as plain text", "Never force a push"):
+            self.assertIn(rule, section("Push the spec first"))
 
 
 class IssueViewTests(unittest.TestCase):
