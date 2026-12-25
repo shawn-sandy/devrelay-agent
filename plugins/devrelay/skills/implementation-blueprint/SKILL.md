@@ -31,7 +31,7 @@ Large plans fail when "done" is vague, when steps can't be checked, when paralle
 - A draft over the size limits was offered as linked parts, once, and the developer decided.
 - The developer approved the blueprint (`status: approved`), and it was delivered the way the host's adapter describes.
 - The developer was asked once whether to create an issue, and none was created without a yes.
-- Nothing was built, committed, pushed or merged as part of planning.
+- Nothing was built or merged as part of planning, and nothing was committed or pushed except the approved spec itself, when the developer said yes to the issue.
 
 ## How to work
 
@@ -59,7 +59,7 @@ Use your judgment about the order and depth of everything below, except that que
 
 **Get approval.** Say what the gap check changed and assumed, then ask about the blueprint and its issue in one question: "Approve and create an issue in owner/name, at Medium priority", "Approve only" or "Request changes". Treat any clear yes, including a short spoken one, as approval, then set `status: approved` and save the record.
 
-**Offer an issue.** The approval question offers it, with a short reason for the priority, and says so if that repository is public. "Approve and create an issue" is a yes to both, and "Approve only" is a no to the issue. A plain "approved" is not a yes to the issue: once the approved record is saved, ask once, "Create an issue for this in owner/name, at Medium priority?", before any question about building or merging. If the developer said to approve and build, ask but start building without waiting. Skip it when the front matter has `issue:`. `references/issue.md` has what the issue holds, how to choose and set the priority, how each answer is recorded, and the label and pull request lines while building.
+**Offer an issue.** The approval question offers it, with a short reason for the priority. It says that a yes also pushes the blueprint, and only that file, to the branch the work will be built on, so the issue can link to it. If that repository is public, it says that the issue and the blueprint can then be read by anyone. "Approve and create an issue" is a yes to both, and "Approve only" is a no to the issue. A plain "approved" is not a yes to the issue: once the approved record is saved, ask once, "Create an issue for this in owner/name, at Medium priority?", before any question about building or merging. If the developer said to approve and build, ask but start building without waiting. Skip it when the front matter has `issue:`. The issue holds a short summary and a link, not a copy. `references/issue.md` has how to push the blueprint, what the issue holds, how to choose and set the priority, how each answer is recorded, and the label and pull request lines while building.
 
 **Deliver through the host's adapter.** Read the one adapter that matches where you are running: `references/adapters/claude.md`, `references/adapters/chatgpt.md`, or `references/adapters/other.md` for any other agent or a human. Each covers how the view is shown, where files go, how to ask questions, how to start a pull request reviewer, and the opt-in planning snippet.
 
@@ -94,7 +94,7 @@ Save the approved blueprint as one markdown file, using the same location rule a
 2. Otherwise save in `docs/devrelay/` at the repository root, creating it if needed.
 3. If the host cannot write files, give the markdown in the conversation and say where it belongs.
 
-Name it `YYYY-MM-DD-<slug>-blueprint.md` and never overwrite an existing record; later progress edits update the same file. The HTML view is regenerated on demand and does not need to be committed. Saving does not commit anything.
+Name it `YYYY-MM-DD-<slug>-blueprint.md` and never overwrite an existing record; later progress edits update the same file. The HTML view is regenerated on demand and does not need to be committed. Saving does not commit anything; only a yes to the issue does.
 
 ## Handing off to Build Team
 

@@ -14,6 +14,8 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Changed
 
+- **An issue for a brief or blueprint is a short summary with a link, not a copy.** It has two to four sentences, a link to the markdown file and a link to its page. The scope, steps and criteria stay in the file. Issues that already exist are not changed.
+- **A yes to the issue also pushes the approved brief or blueprint,** and only that file, to the branch the work will be built on, so the link works at once. The question says so, and says when a public repository makes both readable by anyone. "Approve only" still commits and pushes nothing.
 - A menu with nothing chosen says "Not set" instead of "None".
 - A form page made before this version is published again the next time it is opened, and declares `room` as well as `db`.
 

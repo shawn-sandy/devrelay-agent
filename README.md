@@ -71,7 +71,7 @@ Implementation Brief, Implementation Blueprint and Build Task each save a markdo
 1. The host's plans folder for the project, if one is configured (for example `plansDirectory` in Claude Code's `.claude/settings.json`).
 2. Otherwise `docs/devrelay/` at the repository root.
 
-Files are named `YYYY-MM-DD-<task-slug>-brief.md`, `YYYY-MM-DD-<slug>-blueprint.md` or `YYYY-MM-DD-<task-slug>-task.md`. A blueprint record is also its progress record: ticked steps and criteria in the markdown drive its status and progress bar. Records are written but never committed by the skill. Tell the skill not to keep one if you don't want it.
+Files are named `YYYY-MM-DD-<task-slug>-brief.md`, `YYYY-MM-DD-<slug>-blueprint.md` or `YYYY-MM-DD-<task-slug>-task.md`. A blueprint record is also its progress record: ticked steps and criteria in the markdown drive its status and progress bar. Records are written but not committed, except that saying yes to an issue pushes the approved brief or blueprint so the issue can link to it. Tell the skill not to keep one if you don't want it.
 
 ## Validation status
 
