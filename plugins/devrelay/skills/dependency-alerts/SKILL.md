@@ -75,7 +75,7 @@ Look at the picture of **every** `must` page in `results-before/shots`; join the
 Make a new worktree for each group, from the same commit as `before`. Follow `references/fixing.md` for the smallest upgrade that clears the group. Then:
 
 ```sh
-python3 scripts/alerts.py cleared <work>/plan.json <group> <work>/before/package-lock.json <work>/<group>/package-lock.json
+python3 scripts/alerts.py cleared <work>/plan.json <group> <work>/before <work>/<group>
 node scripts/prove.mjs run --config <settings> --root <work>/<group> --out <work>/results-<group>
 node scripts/prove.mjs compare <work>/results-before <work>/results-<group> --out <work>/compare-<group>
 ```

@@ -115,6 +115,12 @@ class PlanTests(unittest.TestCase):
         self.assertEqual({g["status"] for g in plan["groups"]}, {"no-fix", "not-covered", "already-clear"})
         self.assertEqual(sorted(n for g in plan["groups"] for n in g["alerts"]), [1, 2, 3, 4])
 
+    def test_an_alert_without_a_fix_can_share_a_group_with_one_that_has_it(self):
+        rows = [alert(1, "ws", "< 9.0.0", None), alert(2, "ws", "< 8.2.0", "8.2.0")]
+        for order in (rows, rows[::-1]):
+            groups = make(order, lock(ws="8.1.0"), [pull(9, "dependabot/npm/ws", lock(), "dependabot[bot]")])["groups"]
+            self.assertEqual([(g["alerts"], g["upgrades"][0]["to"]) for g in groups], [([1, 2], "8.2.0")])
+
     def test_unsafe_names_do_not_reach_the_branch(self):
         group = make([alert(1, "@a/b;rm -rf", "< 2.1.0", "2.1.0")], json.dumps({"packages": {"node_modules/@a/b;rm -rf": {"version": "2.0.0"}}}))["groups"][0]
         self.assertRegex(group["branch"], r"\Afix/alerts-[A-Za-z0-9._-]+\Z")
@@ -124,14 +130,29 @@ class ClearedTests(unittest.TestCase):
     def test_what_is_cleared_what_remains_and_what_else_moved(self):
         before = lock(tar=["7.5.1", "7.5.1"], other="1.0.0")
         plan = make([alert(1, "tar", "< 7.5.2", "7.5.2")], before)
-        half = alerts.cleared(plan, "tar", before, lock(tar=["7.5.2", "7.5.1"], other="2.0.0"))
+        half = alerts.cleared(plan, "tar", {"package-lock.json": before}, {"package-lock.json": lock(tar=["7.5.2", "7.5.1"], other="2.0.0")})
         self.assertEqual((half["cleared"], half["remaining"], half["unexpectedMajor"]), ([], [1], ["other"]))
-        self.assertEqual(alerts.cleared(plan, "tar", before, lock(tar="7.5.2", other="1.0.0"))["cleared"], [1])
+        self.assertEqual(alerts.cleared(plan, "tar", {"package-lock.json": before}, {"package-lock.json": lock(tar="7.5.2", other="1.0.0")})["cleared"], [1])
 
     def test_a_fix_that_brings_in_another_alert_is_seen(self):
         before = lock(tar="7.5.1", old="2.0.0")
         plan = make([alert(1, "tar", "< 7.5.2", "7.5.2"), alert(2, "old", "< 1.5.0", "1.5.0")], before)
-        self.assertEqual(alerts.cleared(plan, "tar", before, lock(tar="7.5.2", old="1.0.0"))["nowAffected"], [2])
+        self.assertEqual(alerts.cleared(plan, "tar", {"package-lock.json": before}, {"package-lock.json": lock(tar="7.5.2", old="1.0.0")})["nowAffected"], [2])
+
+
+    def test_the_lockfile_of_the_alert_is_the_one_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for side, version in (("before", "7.5.1"), ("same", "7.5.1"), ("fixed", "7.5.2")):
+                (root / side / "site").mkdir(parents=True)
+                (root / side / "package-lock.json").write_text(lock(other="1.0.0"))
+                (root / side / "site/package-lock.json").write_text(lock(tar=version))
+            source = {"repository": "o/r", "defaultBranch": "main", "public": False, "pulls": [],
+                      "alerts": [alert(1, "tar", "< 7.5.2", "7.5.2", manifest="site/package-lock.json")]}
+            (root / "plan.json").write_text(json.dumps(alerts.plan(source, {"site/package-lock.json": lock(tar="7.5.1")})))
+            for side, code in (("same", 1), ("fixed", 0)):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(alerts.main(["cleared", str(root / "plan.json"), "tar", str(root / "before"), str(root / side)]), code)
 
 
 class ReportTests(unittest.TestCase):
@@ -229,6 +250,15 @@ class ProveTests(unittest.TestCase):
         self.assertEqual(found[1], ["breaks: new failures: new", "already-failing: old"])
         self.assertTrue(found[2][0].startswith("breaks: "))
         self.assertTrue(found[3][0].startswith("look: "))
+
+    def test_a_run_that_fails_without_naming_what_failed_needs_a_look(self):
+        found = self.js("""
+          const c = (failures) => [{ name: 'tests', command: 't', ok: false, code: 1, seconds: 1, failures, log: 't.log' }]
+          const ok = { name: 'build', command: 'b', ok: true, code: 0, seconds: 1, failures: [], log: 'b.log' }
+          const [a, b] = [c(['old']), c([])].map((x) => ({ commands: [...x, ok], pages: [], pagesProblem: '', root: '' }))
+          const f = p.compareCommands(a.commands, b.commands)
+          console.log(JSON.stringify([p.verdict(a, b, f), f.map((x) => x.kind)]))""")
+        self.assertEqual(found, ["look", ["look"]])
 
     def test_failures_are_named_without_times(self):
         log = "\\u001b[31m FAIL \\u001b[0m tests/a.test.ts > adds\\n × adds 3ms\\n✖ rounds (1.2ms)\\nnot ok 3 - parses\\nsrc/a.ts(3,1): error TS2304: x\\n ✓ fine\\n"

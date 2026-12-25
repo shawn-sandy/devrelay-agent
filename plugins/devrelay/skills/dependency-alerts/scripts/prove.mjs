@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url'
  * @typedef {{ name: string, command: string, ok: boolean, code: number | null, seconds: number, failures: string[], log: string }} CommandResult
  * @typedef {{ status: number, errorScreen: string, url: string, title: string, headings: string[], controls: string[], lines: string[], consoleErrors: string[], crashes: string[], failedRequests: string[], brokenImages: string[], tooWide: boolean, opened: string[], stuck: string[], steps: string[] }} Look
  * @typedef {{ path: string, size: string, must: boolean, problem: string, shot: string, shotAgain: string, looks: Look[] }} PageResult
- * @typedef {{ commands: CommandResult[], pages: PageResult[], pagesProblem: string }} Run
+ * @typedef {{ commands: CommandResult[], pages: PageResult[], pagesProblem: string, root: string }} Run
  * @typedef {{ kind: 'breaks' | 'look' | 'already-failing' | 'not-checked' | 'better', where: string, what: string, must?: boolean }} Finding
  * @typedef {import('playwright').Browser} Browser
  * @typedef {import('playwright').BrowserContext} BrowserContext
@@ -31,6 +31,8 @@ const SIZES = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 }
 const TALLEST = 6000
+// Everything that is not on this computer goes to a proxy that does not exist. A redirect cannot get around that, as it can with a page's own request filter.
+const DEAD_END = { server: 'http://127.0.0.1:9', bypass: 'localhost,127.0.0.1,[::1],0.0.0.0' }
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0'])
 // Only these reach the app from this computer, so a real key in the shell cannot.
 const PASS_ON = ['PATH', 'HOME', 'USER', 'SHELL', 'LANG', 'LC_ALL', 'TMPDIR', 'TEMP', 'TMP', 'SystemRoot', 'ComSpec', 'APPDATA', 'LOCALAPPDATA', 'PATHEXT', 'USERPROFILE', 'PLAYWRIGHT_BROWSERS_PATH']
@@ -148,12 +150,12 @@ function runCommand(name, command, root, settings, out) {
 
 // --- pages ------------------------------------------------------------------
 
-/** Playwright from this computer first, so an upgrade of the app's own copy cannot change the camera. @param {string} root */
-async function openBrowser(root) {
+/** Playwright from this computer first, so an upgrade of the app's own copy cannot change the camera. @param {string[]} roots */
+async function openBrowser(...roots) {
   const global = spawnSync('npm', ['root', '-g'], { encoding: 'utf8', shell: process.platform === 'win32' }).stdout?.trim()
   /** @type {string[]} */
   const problems = []
-  for (const base of [process.env.DEVRELAY_PLAYWRIGHT, global && join(global, 'x'), join(root, 'x')]) {
+  for (const base of [process.env.DEVRELAY_PLAYWRIGHT, global && join(global, 'x'), ...roots.map((root) => join(root, 'x'))]) {
     if (!base) continue
     for (const name of ['playwright', 'playwright-core', '@playwright/test']) {
       /** @type {typeof import('playwright') | undefined} */
@@ -163,7 +165,7 @@ async function openBrowser(root) {
         library = loaded.default ?? loaded
       } catch { continue }
       for (const channel of [undefined, 'chrome', 'msedge']) {
-        try { return await /** @type {typeof import('playwright')} */ (library).chromium.launch({ channel }) } catch (error) { problems.push(text(error).split('\n')[0] ?? '') }
+        try { return await /** @type {typeof import('playwright')} */ (library).chromium.launch({ channel, proxy: DEAD_END }) } catch (error) { problems.push(text(error).split('\n')[0] ?? '') }
       }
     }
   }
@@ -305,7 +307,7 @@ async function runPages(settings, root, out) {
   try {
     await begin()
     // A development server builds a page on its first visit and may reload it, so visit once before recording.
-    for (const page of settings.pages) await fetch(settings.url + page.path, { signal: AbortSignal.timeout(60_000) }).then((r) => r.arrayBuffer()).catch(() => {})
+    for (const page of settings.pages) await fetch(settings.url + page.path, { redirect: 'manual', signal: AbortSignal.timeout(60_000) }).then((r) => r.arrayBuffer()).catch(() => {})
     const warm = await newContext(browser, 'computer')
     for (const page of settings.pages) { await stillUp(); const tab = await warm.newPage(); await tab.goto(settings.url + page.path, { waitUntil: 'load' }).catch(() => {}); await tab.waitForTimeout(500); await tab.close() }
     await warm.close()
@@ -360,7 +362,7 @@ export function compareCommands(before, after) {
     const fresh = minus(now.failures, old.failures)
     if (old.ok) found.push({ kind: 'breaks', where: old.name, what: `passed before, fails now: ${fresh.slice(0, 10).join('; ') || `exit code ${now.code}, see ${now.log}`}` })
     else if (fresh.length) found.push({ kind: 'breaks', where: old.name, what: `new failures: ${fresh.slice(0, 10).join('; ')}` })
-    if (!old.ok && old.failures.length) {
+    if (!old.ok && old.failures.length && now.failures.length) {
       const both = old.failures.filter((f) => now.failures.includes(f))
       if (both.length) found.push({ kind: 'already-failing', where: old.name, what: both.slice(0, 20).join('; ') })
     } else if (!old.ok) found.push({ kind: 'look', where: old.name, what: `failed before and after, and the failing parts could not be told apart. Compare the two copies of ${now.log}.` })
@@ -447,7 +449,7 @@ async function comparePictures(before, after, old, now, out) {
   const pairs = old.pages.filter((p) => p.looks.length === 2 && now.pages.some((q) => q.shot === p.shot && q.looks.length === 2))
   if (!pairs.length) return result
   mkdirSync(join(out, 'pairs'), { recursive: true })
-  const browser = await openBrowser(process.cwd())
+  const browser = await openBrowser(old.root, now.root)
   try {
     const tab = await browser.newPage()
     for (const pair of pairs) {
@@ -521,7 +523,7 @@ async function main(args) {
     if (!Object.keys(settings.commands).length && !settings.pages.length) stop('the settings name no commands and no pages')
     mkdirSync(out, { recursive: true })
     /** @type {Run} */
-    const run = { commands: [], pages: [], pagesProblem: '' }
+    const run = { commands: [], pages: [], pagesProblem: '', root }
     for (const [name, command] of Object.entries(settings.commands)) {
       const result = await runCommand(name, command, root, settings, out)
       console.log(`${name}: ${result.ok ? 'passes' : `fails (${result.failures.length} named)`} in ${result.seconds}s`)

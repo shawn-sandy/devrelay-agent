@@ -52,4 +52,4 @@ A text that depends on the time of day, such as a greeting, can still differ whe
 | something that opened when pressed no longer does, or a step fails | more of the picture changed than between two visits |
 | the page became wider than the screen | |
 
-The browser can reach this computer only. A server started by the app can still reach the internet, which is why `env` must hold sample values.
+The browser can reach this computer only, also when a page redirects elsewhere. A server started by the app can still reach the internet, which is why `env` must hold sample values.

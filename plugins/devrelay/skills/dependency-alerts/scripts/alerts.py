@@ -273,7 +273,7 @@ def describe(status, alerts, packages, reason, pull=None):
     for alert in alerts:
         for version in hits(alert, packages.get(lock_path(alert["manifest"]), {})) or [None]:
             key = (lock_path(alert["manifest"]), alert["package"], version)
-            if alert["patched"] and (key not in steps or parse(alert["patched"]) > parse(steps[key])):
+            if alert["patched"] and (not steps.get(key) or parse(alert["patched"]) > parse(steps[key])):
                 steps[key] = alert["patched"]
             else:
                 steps.setdefault(key, alert["patched"])
@@ -310,12 +310,21 @@ def slug(group):
 # --- after the fix --------------------------------------------------------
 
 def cleared(plan_data, group_id, before, after):
-    """Compare the lockfile before and after: which alerts of the group are gone, and what else moved."""
+    """Check a fix in two checkouts, against every lockfile the group names. `before` and `after` map a lockfile to its text."""
     group = find_group(plan_data, group_id)
+    total = {}
+    for lock in dict.fromkeys(step["lockfile"] for step in group["upgrades"]):
+        for key, value in cleared_in(plan_data, group, lock, before[lock], after[lock]).items():
+            total[key] = total.get(key, []) + value
+    return {"group": group_id, **total}
+
+
+def cleared_in(plan_data, group, lock, before, after):
+    """Compare one lockfile before and after: which alerts of the group are gone, and what else moved."""
     old, new = installed(before), installed(after)
     alerts = {a["number"]: a for a in plan_data["alerts"]}
-    lock = group["upgrades"][0]["lockfile"]
-    done = [n for n in group["alerts"] if not hits(alerts[n], new)]
+    mine = [n for n in group["alerts"] if lock_path(alerts[n]["manifest"]) == lock]
+    done = [n for n in mine if not hits(alerts[n], new)]
     here = [a for a in plan_data["alerts"] if a["ecosystem"] == "npm" and lock_path(a["manifest"]) == lock]
     moved = []
     for name in sorted(set(old) | set(new)):
@@ -324,7 +333,7 @@ def cleared(plan_data, group_id, before, after):
             gone, came = [v for v in a if v not in b], [v for v in b if v not in a]
             moved.append({"package": name, "from": gone, "to": came,
                           "major": bool(gone and came) and any(all(breaking(g, c) for g in gone) for c in came)})
-    return {"group": group_id, "cleared": done, "remaining": [n for n in group["alerts"] if n not in done],
+    return {"cleared": done, "remaining": [n for n in mine if n not in done],
             "alsoCleared": [a["number"] for a in here if a["number"] not in group["alerts"] and hits(a, old) and not hits(a, new)],
             "nowAffected": [a["number"] for a in here if not hits(a, old) and hits(a, new)], "changed": moved,
             "unexpectedMajor": [m["package"] for m in moved if m["major"] and m["package"] not in group["packages"]]}
@@ -395,8 +404,8 @@ def main(argv=None):
     p = commands.add_parser("cleared", help="check a fix against its group; exit code 1 if an alert remains")
     p.add_argument("plan")
     p.add_argument("group")
-    p.add_argument("before", help="the lockfile on the default branch")
-    p.add_argument("after", help="the lockfile with the fix")
+    p.add_argument("before", help="the checkout of the default branch")
+    p.add_argument("after", help="the checkout with the fix")
     p = commands.add_parser("report", help="account for every alert; prints markdown")
     p.add_argument("plan")
     p.add_argument("outcomes", help='JSON: {"group id": {"result": "...", "url": "...", "reason": "...", "recommendation": "..."}}')
@@ -416,7 +425,9 @@ def main(argv=None):
                     locks[path] = file.read_text(encoding="utf-8")
             print(json.dumps(plan(source, locks, args.branch_prefix), indent=2))
         elif args.command == "cleared":
-            result = cleared(json.loads(read(args.plan)), args.group, read(args.before), read(args.after))
+            data = json.loads(read(args.plan))
+            locks = {step["lockfile"] for step in find_group(data, args.group)["upgrades"]}
+            result = cleared(data, args.group, *({lock: read(Path(root) / lock) for lock in locks} for root in (args.before, args.after)))
             print(json.dumps(result, indent=2))
             return 1 if result["remaining"] or result["nowAffected"] else 0
         else:

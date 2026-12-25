@@ -1,6 +1,6 @@
 # The smallest upgrade that clears a group
 
-`upgrades` in the plan lists each affected copy: the version now, the lowest version that clears its alerts, and where it is installed. Work in the group's own worktree, after `npm ci --ignore-scripts`.
+`upgrades` in the plan lists each affected copy: the version now, the lowest version that clears its alerts, and where it is installed. Work in the group's own worktree, in the folder that holds the `lockfile`, after `npm ci --ignore-scripts`.
 
 **Use the npm that wrote the lockfile.** An older one drops fields it does not know, such as `libc`, or crashes. If `git diff` shows lines removed that have nothing to do with the package, undo it and repeat with a newer npm, without installing it: `npx npm@11 update <package> --ignore-scripts`. The change to the lockfile should be a few lines per package.
 
