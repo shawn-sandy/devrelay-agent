@@ -4,6 +4,8 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-25
+
 ### Added
 
 - **Save to my folder.** The setup form's button hands the save to the Claude conversation open beside the page. Claude still shows each old and new value and writes only after a yes. When no such conversation can take it, the button reads Save and the page says what to type, as before.
