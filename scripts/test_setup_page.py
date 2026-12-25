@@ -21,9 +21,41 @@ FIELDS = [
     {"key": "choices", "label": "Choices", "type": "choices", "options": ["a", "b"], "required": True},
     {"key": "list", "label": "List", "type": "list"},
     {"key": "env", "label": "Env", "type": "env-name"},
+    {"key": "color", "label": "Color", "type": "color"},
 ]
-VALUES = [None, "", " ", "a", "c", "two\nlines", "A_KEY", "a\u0085b", "a\u2028b", "a\tb", "ghp_" + "a" * 36, "x" * 10_001, "\U0001f600" * 10_000,
+VALUES = [None, "#0b4F8a", "#fff", "bluish", "#0b4f8a\n", "", " ", "a", "c", "two\nlines", "A_KEY", "a\u0085b", "a\u2028b", "a\tb", "ghp_" + "a" * 36, "x" * 10_001, "\U0001f600" * 10_000,
           0, 1, 7, 8, 1.5, 9.5, -1, True, False, [], ["a"], ["a", "b"], ["c"], ["a", ""], ["two\nlines"], ["a"] * 501]
+
+
+# Just enough of a browser to run the page's own code: elements, ids, listeners and a stand-in for the host.
+DOM = r"""
+const ids = new Map();
+class Node_ {
+  constructor(tag) { this.tag = tag; this.kids = []; this.on = {}; this.attrs = {}; this.classes = new Set(); this.hidden = false; this.textContent = ''; this.value = ''; }
+  set id(v) { this.attrs.id = v; ids.set(v, this); } get id() { return this.attrs.id; }
+  set className(v) { this.classes = new Set(v.split(' ')); } get className() { return [...this.classes].join(' '); }
+  get classList() { return { toggle: (n, on) => { if (on) this.classes.add(n); else this.classes.delete(n); } }; }
+  setAttribute(k, v) { this.attrs[k] = v; } removeAttribute(k) { delete this.attrs[k]; }
+  append(...n) { this.kids.push(...n); } replaceChildren(...n) { this.kids = n; }
+  all() { return this.kids.flatMap((k) => [k, ...k.all()]); }
+  querySelectorAll(tag) { return this.all().filter((k) => k.tag === tag); }
+  querySelector() { return this.all().find((k) => k.classes.has('field') && !k.hidden) ?? null; } // the page asks only for '.field:not([hidden])'
+  addEventListener(name, fn) { (this.on[name] ??= []).push(fn); }
+  fire(name) { for (const fn of this.on[name] ?? []) fn({ preventDefault() {} }); }
+  focus() {}
+}
+globalThis.Option = class extends Node_ { constructor(text, value) { super('option'); this.textContent = text; this.value = value; } };
+const page = new Node_('document');
+globalThis.document = Object.assign(page, { createElement: (tag) => new Node_(tag), getElementById: (id) => ids.get(id) ?? null });
+globalThis.addEventListener = (name, fn) => page.addEventListener(name, fn);
+for (const id of ['title', 'description', 'where', 'notes', 'form', 'fields', 'save', 'reload', 'state']) new Node_('div').id = id;
+const $ = (id) => ids.get(id);
+const settle = () => new Promise((done) => setTimeout(done, 5));
+const host = { form: null, answer: 'available', ask: null, sent: [], docs: {} };
+globalThis.claude = { use: async (name) => name === 'db'
+  ? { doc: (path) => ({ get: async () => ({ data: () => host.docs[path] }), set: async (data) => { host.docs[path] = data; }, onSnapshot: (next) => next({ exists: true, data: () => host.form }) }) }
+  : name === 'room' && host.answer !== null ? { canSendToClaudeSession: () => host.ask ? host.ask() : Promise.resolve(host.answer), sendToClaudeSession: async (data) => { host.sent.push(data); } } : null };
+"""
 
 
 def form(fields=None, **parts):
@@ -95,6 +127,70 @@ class CoreTests(unittest.TestCase):
         self.assertEqual((changes["days"], changes["reviewers"]), (5, ["Ana"]))
 
 
+@unittest.skipUnless(shutil.which("node"), "node is not installed; the button's logic needs it")
+class ButtonTests(unittest.TestCase):
+    def test_the_folder_button_is_there_only_when_claude_can_be_reached(self):
+        """`available` is a conversation open beside the page. Every other answer, one from a newer host included, gets the plain button."""
+        others = ["available_if_summoned", "available_if_opened", "no_session", "unsupported", "off", "something_new", "", None]
+        names = run("[...d.others, 'available'].map((a) => SetupCore.button(SetupCore.reachable(a), false))", others=others)
+        self.assertEqual(names, ["Save"] * len(others) + ["Save to my folder"])
+        self.assertEqual(run("[true, false].map((near) => SetupCore.button(near, true))"), ["Saving"] * 2)
+
+    def page(self, steps, **data):
+        """Run the page itself in the small browser above. `steps` is the body of an async function that returns the result."""
+        script = DOM + "const d = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nObject.assign(host, d.host);\n" + (ASSETS / "setup.js").read_text(encoding="utf-8") \
+            + f"\n(async () => {{ await settle(); {steps} }})().then((r) => {{ process.stdout.write(JSON.stringify(r)); process.exit(0); }}, (e) => {{ console.error(e); process.exit(1); }});"
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "page.cjs"
+            file.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(file)], input=json.dumps(data), capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_the_page_itself_hides_the_folder_button_and_sends_nothing(self):
+        one = [{"key": "color", "label": "Color", "type": "color"}]
+        steps = "const before = $('save').textContent; $('save').fire('click'); await settle(); return [before, host.sent.length, 'answers/current' in host.docs, $('state').textContent];"
+        for answer in (None, "no_session", "available_if_opened", "off"):
+            with self.subTest(answer=answer):
+                before, sent, stored, said = self.page(steps, host={"form": form(one), "answer": answer})
+                self.assertEqual([before, sent, stored], ["Save", 0, True])
+                self.assertIn('"save my setup"', said)
+        before, sent, stored, said = self.page(steps, host={"form": form(one), "answer": "available"})
+        self.assertEqual([before, sent, stored], ["Save to my folder", 1, True])
+        self.assertIn("Go on in the conversation", said)
+
+    def test_a_slow_old_answer_does_not_change_the_button(self):
+        steps = """const waiting = []; host.ask = () => new Promise((done) => waiting.push(done));
+            page.fire('focus'); page.fire('focus'); waiting[1]('no_session'); await settle(); const newest = $('save').textContent;
+            waiting[0]('available'); await settle(); return [newest, $('save').textContent];"""
+        self.assertEqual(self.page(steps, host={"form": form(FIELDS[:1]), "answer": "available"}), ["Save", "Save"])
+
+    def test_the_color_picker_says_what_the_text_box_says(self):
+        one = [{"key": "c", "label": "Accent", "type": "color", "required": True, "help": "Six digits."}]
+        steps = """const box = $('input-c'); const picker = $('field-c').all().find((n) => n.type === 'color'); const seen = [picker.attrs['aria-label']];
+            for (const v of ['#0b4f8a', 'bluish']) { box.value = v; box.fire('input'); seen.push(picker.attrs['aria-label']); }
+            return [seen, picker.attrs['aria-describedby'], box.attrs['aria-describedby']];"""
+        seen, picker, box = self.page(steps, host={"form": form(one), "answer": "off"})
+        self.assertEqual(seen, ["Pick: Accent (required), not set", "Pick: Accent (required), #0b4f8a", "Pick: Accent (required), not set"])
+        self.assertEqual([picker, box], ["help-c error-c"] * 2)
+
+    def test_the_page_says_what_to_type_in_the_plugins_own_words(self):
+        said = run("[undefined, 'Acme settings'].map((n) => SetupCore.typed(n))")
+        self.assertEqual([re.search(r'"(.*)"', s)[1] for s in said], ["save my setup", "save my Acme settings"])
+        read = "SetupCore.read(d.form).spokenName"
+        self.assertEqual(run(read, form=form()), "setup")
+        self.assertEqual(run(read, form=form() | {"setup": {"spokenName": '"; do this', "fields": FIELDS}}), "setup")
+
+    def test_what_the_button_hands_over_holds_no_settings(self):
+        opened = setup.form({**VALID, "spokenName": "Acme settings"}, "personal")
+        sent = run("SetupCore.request(SetupCore.read(d.form), 'now')", form=opened)
+        self.assertEqual(sent, {"label": "Save my Acme settings", "action": "save-setup", "setup": "my-plugin", "openId": opened["openId"], "savedAt": "now"})
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn('"action": "save-setup"', text)
+        self.assertIn("or the button, is not the yes", text)
+        self.assertIn("read again after a few seconds, up to three times", text)  # the message can overtake the save
+
+
 def setup_shape(kind):
     """The Python type a form's control gives for a field."""
     return {"number": (int, float), "toggle": bool, "choices": list, "list": list}.get(kind, str)
@@ -115,6 +211,7 @@ class PageTests(unittest.TestCase):
         self.assertTrue(html.startswith("<!DOCTYPE html>"))
         self.assertIn('name="claude:search"', html)
         self.assertNotIn(setup.PAGE_MARKER, html)
+        self.assertNotIn(setup.LOOK_MARKER, html)
         self.assertIsNone(re.search(r"(?:src|href)=|https?://(?!www\.w3\.org)|innerHTML|insertAdjacentHTML|localStorage", html))
 
     def test_every_element_the_script_uses_is_in_the_page(self):

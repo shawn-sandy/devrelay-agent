@@ -5,7 +5,8 @@ Standard library only (Python 3.9+). It copies the manage-setup skill, which mus
 
   python3 bundle.py TARGET --setup FILE               # what would be written, as JSON; nothing is changed
   python3 bundle.py TARGET --setup FILE --write       # write it
-  python3 bundle.py TARGET --write                    # update the copy to this DevRelay version, and keep its setup.json
+  python3 bundle.py TARGET --setup FILE --look FOLDER --write      # and give the form the plugin's own look
+  python3 bundle.py TARGET --write                    # update the copy to this DevRelay version, and keep its setup.json and look
 
 TARGET is a plugin's folder, a skill's folder, or a folder of skills. In a plugin the copy is called `setup`; beside a lone
 skill it is `<skill>-setup`. `--name` picks another name. A setup for a mod also gets a typed reader, `setup-settings.ts`,
@@ -76,23 +77,30 @@ def locate(target, name=None):
     raise BundleError(f"{target} is not a plugin or a skill. Give the plugin's folder or the skill's folder.")
 
 
-def skill_text(source, name, owner, title):
-    """manage-setup's instructions under the copy's own name. Only the front matter and the heading change."""
+def skill_text(source, name, owner, title, spoken=None, compatibility=None):
+    """manage-setup's instructions under the copy's own name. Only the front matter, the heading and the words people say change."""
     description = (f'Open, change, save or show the settings of {owner}. Use for "open setup", "open {owner} setup", "update setup", '
                    f'"change a {owner} setting", "save my setup" or "show my setup".')
+    if spoken:  # the plugin has another skill that answers to "setup"
+        description = (f'Open, change, save or show the settings of {owner}. Use for "open {spoken}", "update {spoken}", "change my {spoken}", '
+                       f'"save my {spoken}" or "show my {spoken}".')
+        source = re.sub(r'(?<=")((?:open|update|[Ss]ave my|show my)) setup\b', lambda found: f"{found[1]} {spoken}", source)
+    # Single-quoted, because some plugins' own checks ask for that.
+    extra = "compatibility: '" + compatibility.replace("'", "''") + "'\n" if compatibility else ""
     text, count = re.subn(r"\A---\n.*?\n---\n\n# [^\n]*\n",
-                          lambda _: f"---\nname: {name}\ndescription: {json.dumps(description, ensure_ascii=False)}\n---\n\n# {title}\n", source, flags=re.S)
+                          lambda _: f"---\nname: {name}\ndescription: {json.dumps(description, ensure_ascii=False)}\n{extra}---\n\n# {title}\n", source, flags=re.S)
     if count != 1:
         raise BundleError("manage-setup's SKILL.md does not start as expected.")
     return text
 
 
-def openai_text(name, title, owner):
+def openai_text(name, title, owner, spoken=None):
     quote = json.dumps
+    opens = f"the {spoken}" if spoken else "the setup"
     return ("interface:\n"
             f"  display_name: {quote(title, ensure_ascii=False)}\n"
             f"  short_description: {quote(f'Change {owner} settings in a form or by asking', ensure_ascii=False)}\n"
-            f"  default_prompt: {quote(f'Use ${name} to open the setup so I can change the settings.', ensure_ascii=False)}\n"
+            f"  default_prompt: {quote(f'Use ${name} to open {opens} so I can change the settings.', ensure_ascii=False)}\n"
             "  icon_small: assets/icon.svg\n  icon_large: assets/icon.svg\n"
             "policy:\n  allow_implicit_invocation: true\n")
 
@@ -157,13 +165,14 @@ GUARDS = {
     'isText': "const isText = (required: boolean) => (value: unknown): value is string =>\n  typeof value === 'string' && [...value].length <= 10000 && !CONTROL.test(value) && !SECRET.test(value) && (!required || value.trim() !== '')",
     'isLine': "const isLine = (required: boolean) => (value: unknown): value is string => isText(required)(value) && (value.trim() === '' || !value.includes('\\n'))",
     'isEnvName': "const isEnvName = (required: boolean) => (value: unknown): value is string => isText(required)(value) && (value.trim() === '' || /^[A-Z_][A-Z0-9_]*$/.test(value))",
+    'isColor': "const isColor = (required: boolean) => (value: unknown): value is string => isText(required)(value) && (value.trim() === '' || /^#[0-9a-fA-F]{6}$/.test(value))",
     'isList': 'const isList = (required: boolean) => (value: unknown): value is string[] =>\n  Array.isArray(value) && value.length <= 500 && (!required || value.length > 0) && value.every(isLine(true))',
     'isToggle': "const isToggle = (value: unknown): value is boolean => typeof value === 'boolean'",
     'isNumber': "const isNumber = (min: number, max: number) => (value: unknown): value is number => typeof value === 'number' && value >= min && value <= max",
     'isOneOf': 'const isOneOf = <T extends string>(options: readonly T[]) => (value: unknown): value is T => options.some(option => option === value)',
     'isSomeOf': 'const isSomeOf = <T extends string>(options: readonly T[], required: boolean) => (value: unknown): value is T[] =>\n  Array.isArray(value) && (!required || value.length > 0) && value.every(isOneOf(options))',
 }
-NEEDS = {"isText": ("CONTROL", "SECRET"), "isLine": ("isText",), "isEnvName": ("isText",), "isList": ("isLine",), "isSomeOf": ("isOneOf",)}
+NEEDS = {"isText": ("CONTROL", "SECRET"), "isLine": ("isText",), "isEnvName": ("isText",), "isColor": ("isText",), "isList": ("isLine",), "isSomeOf": ("isOneOf",)}
 
 
 def reader_text(setup, script):
@@ -196,7 +205,7 @@ def reader_text(setup, script):
         elif kind == "list":
             shown, fits = "string[]", f"isList({required})"
         else:
-            shown, fits = "string", f"{ {'long-text': 'isText', 'env-name': 'isEnvName'}.get(kind, 'isLine') }({required})"
+            shown, fits = "string", f"{ {'long-text': 'isText', 'env-name': 'isEnvName', 'color': 'isColor'}.get(kind, 'isLine') }({required})"
         when = field.get("showWhen")
         types.append(f"  /** {field['label'].replace('*/', '* /')} */\n  {js(key)}{'?' if when else ''}: {shown}")
         value = f"pick<{shown}>({js(key)}, {fits}, {fallback})"
@@ -227,7 +236,22 @@ def reader_text(setup, script):
 
 # ---- Making the copy
 
-def bundle(target, setup_file=None, name=None, reader=None, write=False):
+def look_files(folder, script):
+    """The files a look uses, as {path in the copy: bytes}, and the names of the others, which stay behind."""
+    folder = Path(folder)
+    if not (folder / "look.css").is_file():
+        raise BundleError(f"There is no look.css in {folder}.")
+    every = sorted(folder.rglob("*"))
+    links = [p.relative_to(folder).as_posix() for p in every if p.is_symlink()]
+    if links:  # a link could put a private file from elsewhere into a shared plugin
+        raise BundleError(f"The look may not hold links: {', '.join(links)}. Put the real files there.")
+    used = set()
+    script.look(folder, used)
+    rest = [p.relative_to(folder).as_posix() for p in every if p.is_file() and not p.name.startswith(".")]
+    return {"look/" + n: (folder / n).read_bytes() for n in sorted(used)}, [n for n in rest if n not in used]
+
+
+def bundle(target, setup_file=None, name=None, reader=None, write=False, look=None):
     script = load_script()
     if name is not None and not NAME_RE.fullmatch(name):
         raise BundleError("The name must be lowercase letters, digits and hyphens.")
@@ -257,13 +281,22 @@ def bundle(target, setup_file=None, name=None, reader=None, write=False):
     except script.SetupError as error:
         raise BundleError(str(error)) from error
 
+    try:
+        # A look is refused here, not when someone opens their form.
+        style, left = look_files(look, script) if look else ({}, [])
+        if not look:
+            script.look(folder / "look")
+    except script.SetupError as error:
+        raise BundleError(str(error)) from error
+    spoken = setup.get("spokenName")
     files = {n: (SOURCE / n).read_bytes() for n in FILES if n != "SKILL.md"}
-    files["SKILL.md"] = skill_text((SOURCE / "SKILL.md").read_text(encoding="utf-8"), folder.name, owner, setup["title"]).encode("utf-8")
-    files["agents/openai.yaml"] = openai_text(folder.name, setup["title"], owner).encode("utf-8")
+    files["SKILL.md"] = skill_text((SOURCE / "SKILL.md").read_text(encoding="utf-8"), folder.name, owner, setup["title"], spoken, setup.get("compatibility")).encode("utf-8")
+    files["agents/openai.yaml"] = openai_text(folder.name, setup["title"], owner, spoken).encode("utf-8")
     mark = {"skill": "devrelay:manage-setup", "version": version(), "source": "https://github.com/shawn-sandy/devrelay-agent",
-            "note": "Copied by create-setup. Change setup.json, not the other files; create-setup replaces them on an update.",
+            "note": "Copied by create-setup. Change setup.json and the look folder, not the other files; create-setup replaces them on an update.",
             "files": {n: digest(data) for n, data in sorted(files.items())}}
     files["setup.json"] = raw.read_bytes()
+    files.update(style)
     out = {folder / n: data for n, data in files.items()}
     if setup["usedBy"] == "mod":
         if not reader and old and isinstance(old.get("reader"), str):
@@ -282,6 +315,8 @@ def bundle(target, setup_file=None, name=None, reader=None, write=False):
     out[folder / MARK] = (json.dumps(mark, indent=2) + "\n").encode("utf-8")
     result = {"name": folder.name, "belongsTo": owner, "folder": str(folder), "version": mark["version"],
               "was": old.get("version") if old else None, "files": sorted(str(p) for p in out), "written": write}
+    if left:
+        result["notCopied"] = left  # files in the look folder that look.css does not use
     if write:
         folder.parent.mkdir(parents=True, exist_ok=True)
         # Build it beside its place and swap it in, so a stop half way never leaves a broken skill.
@@ -291,6 +326,8 @@ def bundle(target, setup_file=None, name=None, reader=None, write=False):
             fresh = temp / "new"
             if folder.exists():
                 shutil.copytree(folder, fresh)  # keeps files the developer added
+                if look:
+                    shutil.rmtree(fresh / "look", ignore_errors=True)  # the new look replaces the whole old one
             for path, data in out.items():
                 if path not in outside:
                     place = fresh / path.relative_to(folder)
@@ -322,10 +359,11 @@ def main(argv=None):
     parser.add_argument("--setup", type=Path)
     parser.add_argument("--name")
     parser.add_argument("--reader", type=Path)
+    parser.add_argument("--look", type=Path, help="a folder with look.css and its fonts")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args(argv)
     try:
-        print(json.dumps(bundle(args.target, args.setup, args.name, args.reader, args.write), indent=2))
+        print(json.dumps(bundle(args.target, args.setup, args.name, args.reader, args.write, args.look), indent=2))
     except BundleError as error:
         print(error, file=sys.stderr)
         return 1
