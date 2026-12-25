@@ -4,12 +4,13 @@ Version 0.21.0 — adds Control Room, WCAG Guide, an optional spec review after 
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
-DevRelay contains eleven independent, portable agent skills:
+DevRelay contains twelve independent, portable agent skills:
 
 - **Implementation Brief**: the short spec. Write an approval-gated development brief for a small or medium change, saved as a markdown record once approved, with an optional issue and an HTML view showing its status and progress.
 - **Implementation Blueprint**: the full spec. Plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
 - **Live Verification**: verify real runtime behavior and persisted outcomes.
 - **Repository Security**: read-only GitHub security audit, scoped change preview, explicit approval, and independent verification.
+- **Dependency Alerts**: work through a repository's Dependabot alerts. Each fix is tested in the running app, before and after. One that works becomes a pull request; one that breaks something becomes a recommendation. It never merges, and covers npm only so far.
 - **Build Team**: split a large build (a full dashboard, page, or front-end or back-end feature) into parts built from one shared spec, in parallel or one at a time, following the repo's own conventions. It starts from a prototype, an approved blueprint, a design or a web page.
 - **Build Task**: build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record of it.
 - **Plan Hub**: list your plans, briefs, blueprints, design docs and recaps with their status on one private claude.ai page, refreshed from your artifacts and your saved records on GitHub.
@@ -31,7 +32,7 @@ The project is called **DevRelay agent skills**.
 
 ## Plugin and slash commands
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing eleven independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing twelve independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -39,6 +40,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing eleven 
 | [Implementation Blueprint](plugins/devrelay/skills/implementation-blueprint/SKILL.md) | `/devrelay:implementation-blueprint` | Write the full spec: plan a large or multi-part build as a checked markdown blueprint with lanes for Build Team and a status and progress view. For small or medium jobs, use Implementation Brief. |
 | [Live Verification](plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
+| [Dependency Alerts](plugins/devrelay/skills/dependency-alerts/SKILL.md) | `/devrelay:dependency-alerts` | Fix Dependabot alerts, compare the running app before and after, and open a pull request for each fix that works. |
 | [Build Team](plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Starts from a prototype, an approved blueprint, a design or a web page. For small jobs, use Build Task. |
 | [Build Task](plugins/devrelay/skills/build-task/SKILL.md) | `/devrelay:build-task` | Build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record. |
 | [Plan Hub](plugins/devrelay/skills/plan-hub/SKILL.md) | `/devrelay:plan-hub` | List your plans, briefs, blueprints, design docs and recaps with their status on one private page. In Claude Code, `/devrelay-hub` shows it in a pane with a Refresh button. |
@@ -54,6 +56,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing eleven 
 /devrelay:implementation-blueprint Plan the settings-page rebuild as a blueprint; ask me before drafting.
 /devrelay:live-verification Verify the dialog fix in an isolated browser; report evidence, do not merge.
 /devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
+/devrelay:dependency-alerts Fix this repository's Dependabot alerts and show me what is safe to merge.
 /devrelay:build-team Build out the full dashboard from docs/prototypes/dashboard.html; ask before building.
 /devrelay:build-task Add an empty state to the projects list; show me the spec before building.
 /devrelay:create-setup Give the skill in skills/notes a setup; show me the settings before writing anything.
@@ -106,6 +109,12 @@ Expected: evidence from the exact candidate, with automated checks separated fro
 > Use Repository Security to audit the current GitHub repository. Verify its identity, review branch protection, dependency alerts, scanning and workflow permissions, and show proposed changes only. Do not modify settings.
 
 Expected: a read-only audit with verified findings, unknowns, risks and recommendations. Explicit approval is required before changes.
+
+### Dependency Alerts — when GitHub reports a vulnerable package
+
+> Fix my Dependabot alerts in owner/repo. Show me what is safe to merge and what breaks.
+
+Expected: up to three pull requests, each with the alerts it clears, what was checked and before and after pictures. Then a report with every other alert and the reason it is still open.
 
 ### Create Setup — before sharing a skill
 

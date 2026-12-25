@@ -1,6 +1,6 @@
 {
   "name": "devrelay",
-  "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, WCAG guidance and reviews, setup forms for the skills you share, and a control room for work across repositories.",
+  "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, tested fixes for Dependabot alerts, WCAG guidance and reviews, setup forms for the skills you share, and a control room for work across repositories.",
   "owner": {
     "name": "Shawn Sandy"
   },
@@ -8,7 +8,7 @@
     {
       "name": "devrelay",
       "source": "./plugins/devrelay",
-      "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, WCAG guidance and reviews, setup forms for the skills you share, and a control room for work across repositories.",
+      "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, tested fixes for Dependabot alerts, WCAG guidance and reviews, setup forms for the skills you share, and a control room for work across repositories.",
       "category": "development",
       "tags": [
         "development",

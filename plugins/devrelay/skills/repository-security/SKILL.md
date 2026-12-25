@@ -1,6 +1,6 @@
 ---
 name: repository-security
-description: Audit, plan, apply explicitly approved, and verify GitHub repository security controls. Use for repository hardening, branch protection, rulesets, dependency alerts, secret scanning, CodeQL, GitHub Actions permissions, or pre-release security reviews. Default to read-only; distinguish repository settings from source-code vulnerability audits.
+description: Audit, plan, apply explicitly approved, and verify GitHub repository security controls. Use for repository hardening, branch protection, rulesets, dependency alerts, secret scanning, CodeQL, GitHub Actions permissions, or pre-release security reviews. Default to read-only; distinguish repository settings from source-code vulnerability audits. To fix Dependabot alerts, use dependency-alerts.
 allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/audit.py" *)
 ---
 

@@ -6,7 +6,16 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
+- **Dependency Alerts, a new skill.** It works through a repository's Dependabot alerts, tests each fix in the running app before and after, and opens a pull request for a fix that works. A fix that breaks something becomes a recommendation instead. It uses Dependabot's own pull request where there is one, opens at most three in a run, never opens the same one twice and never merges. It covers npm. A repository can list its commands and pages in `.devrelay/dependency-alerts.json`.
 - **A sample app, `examples/artifact-notes/`.** A notes app built as a Claude artifact that saves to the artifact database, with steps and a prompt for having Claude read the notes back.
+
+### Limits
+
+- Dependency Alerts has been run on two sample apps with a stand-in for GitHub and once on a real, private app. It has not been run on a schedule, in ChatGPT or on Windows.
+
+### Changed
+
+- Repository Security's description sends requests to fix Dependabot alerts to Dependency Alerts. Its audit is unchanged.
 
 ## [0.21.0] — 2026-12-25
 

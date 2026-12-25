@@ -1,13 +1,14 @@
 ---
-status: approved
+status: built
 created: 2026-12-25
 updated: 2026-12-25
 repo: shawn-sandy/devrelay-agent
+branch: feat/dependency-alerts-skill
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/90
 priority: High
 difficulty: High
 artifact: https://claude.ai/artifact/99idNYnvz7cgxMZrv8fegy
-published: eca64d9ee56a
+published: 40a18c65a8f9
 ---
 
 # Implementation brief: Fix Dependabot alerts and prove nothing broke
@@ -43,8 +44,8 @@ published: eca64d9ee56a
 
 Before starting:
 
-- [ ] Make sure Dependabot alerts are turned on in every repository the skill should cover. It has nothing to read where they are off.
-- [ ] Name the pages that must never break in each front-end app, such as sign-in.
+- [x] Make sure Dependabot alerts are turned on in every repository the skill should cover. It has nothing to read where they are off.
+- [x] Name the pages that must never break in each front-end app, such as sign-in.
 
 After merge:
 
@@ -52,14 +53,16 @@ After merge:
 
 **Acceptance criteria:**
 
-- [ ] The marketplace check and all repository tests pass with the new skill.
-- [ ] On a sample app with one safe alert, it opens one pull request that clears the alert and lists what was checked.
-- [ ] On a sample app where the upgrade breaks a page but the tests still pass, it opens no pull request and names the broken page with a recommendation.
-- [ ] A test that failed before the fix is reported as already failing.
-- [ ] Run twice in a row, it opens no duplicate pull request.
-- [ ] A real run on one of Shawn's front-end apps ends with every alert either in a pull request or in the report with a reason.
+- [x] The marketplace check and all repository tests pass with the new skill.
+- [x] On a sample app with one safe alert, it opens one pull request that clears the alert and lists what was checked.
+- [x] On a sample app where the upgrade breaks a page but the tests still pass, it opens no pull request and names the broken page with a recommendation.
+- [x] A test that failed before the fix is reported as already failing.
+- [x] Run twice in a row, it opens no duplicate pull request.
+- [x] A real run on one of Shawn's front-end apps ends with every alert either in a pull request or in the report with a reason.
 
 **Verification:** Ask it to fix the alerts in one of Shawn's front-end apps. Read its report, open one of its pull requests, start the app from that branch and click through the pages it says it checked. Then run it again and confirm nothing is duplicated.
+
+Ran: the skill on one of Shawn's private front-end apps, with invented data and a development sign-in. It opened three pull requests and every open alert was in a pull request or in the report with a reason. A pull request Dependabot had opened broke two tests, so it was reported with a recommendation. From a fresh copy of one fix branch, the app started and the key pages opened, forms and searches worked, and no script crashed. The live queues on some pages need a real sign-in and were listed as not checked. A second read of the alerts found all three pull requests and planned no duplicate.
 
 **Delivery:** One pull request with test results and a summary of the real run, with private repository details left out. Setting up the schedule, merging and releasing each need your OK.
 
