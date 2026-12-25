@@ -50,7 +50,7 @@ The format is `../manage-setup/references/data.md`. Read it before writing.
 1. Write the approved table as `setup.json` in a temporary folder. Use the plugin's or skill's own name as `id`. If the plugin already has a skill that answers to "setup", add a `spokenName`, and if its other skills have a `compatibility` line, add one.
 2. Run `python3 ../manage-setup/scripts/setup.py check <setup.json>` from this skill's folder and fix every error.
 3. Run `python3 scripts/bundle.py <plugin or skill folder> --setup <setup.json>`. It changes nothing and lists what it would write. If a setup skill is already there that was not made here, it stops. Show the developer, and offer another name with `--name`. Never delete theirs. For the plugin's own look, make a folder with `look.css` and its fonts, as `data.md` describes, and add `--look <folder>`. Copy values from the design system, and check that text and controls keep enough contrast in light and dark.
-4. Run it again with `--write`. An update later keeps the look without `--look`.
+4. Run it again with `--write`. An update later keeps the look without `--look`. `notCopied` lists files in the look folder that `look.css` does not use: tell the developer.
 5. **Connect it.** Settings nobody reads are useless.
    - **A skill:** show the developer this short section for its `SKILL.md`, with the real names, and add it after a yes. Also change the places that ask for, or fix, a value that is now a setting.
 

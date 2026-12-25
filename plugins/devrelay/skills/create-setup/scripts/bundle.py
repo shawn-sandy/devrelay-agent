@@ -236,8 +236,8 @@ def reader_text(setup, script):
 
 # ---- Making the copy
 
-def look_files(folder):
-    """The files of a look, as {path in the copy: bytes}: look.css and the fonts beside it."""
+def look_files(folder, script):
+    """The files a look uses, as {path in the copy: bytes}, and the names of the others, which stay behind."""
     folder = Path(folder)
     if not (folder / "look.css").is_file():
         raise BundleError(f"There is no look.css in {folder}.")
@@ -245,8 +245,10 @@ def look_files(folder):
     links = [p.relative_to(folder).as_posix() for p in every if p.is_symlink()]
     if links:  # a link could put a private file from elsewhere into a shared plugin
         raise BundleError(f"The look may not hold links: {', '.join(links)}. Put the real files there.")
-    found = [p for p in every if p.is_file() and not p.name.startswith(".")]
-    return {"look/" + p.relative_to(folder).as_posix(): p.read_bytes() for p in found}
+    used = set()
+    script.look(folder, used)
+    rest = [p.relative_to(folder).as_posix() for p in every if p.is_file() and not p.name.startswith(".")]
+    return {"look/" + n: (folder / n).read_bytes() for n in sorted(used)}, [n for n in rest if n not in used]
 
 
 def bundle(target, setup_file=None, name=None, reader=None, write=False, look=None):
@@ -280,7 +282,10 @@ def bundle(target, setup_file=None, name=None, reader=None, write=False, look=No
         raise BundleError(str(error)) from error
 
     try:
-        script.look(Path(look) if look else folder / "look")  # refused here, not when someone opens their form
+        # A look is refused here, not when someone opens their form.
+        style, left = look_files(look, script) if look else ({}, [])
+        if not look:
+            script.look(folder / "look")
     except script.SetupError as error:
         raise BundleError(str(error)) from error
     spoken = setup.get("spokenName")
@@ -291,8 +296,7 @@ def bundle(target, setup_file=None, name=None, reader=None, write=False, look=No
             "note": "Copied by create-setup. Change setup.json and the look folder, not the other files; create-setup replaces them on an update.",
             "files": {n: digest(data) for n, data in sorted(files.items())}}
     files["setup.json"] = raw.read_bytes()
-    if look:
-        files.update(look_files(look))
+    files.update(style)
     out = {folder / n: data for n, data in files.items()}
     if setup["usedBy"] == "mod":
         if not reader and old and isinstance(old.get("reader"), str):
@@ -311,6 +315,8 @@ def bundle(target, setup_file=None, name=None, reader=None, write=False, look=No
     out[folder / MARK] = (json.dumps(mark, indent=2) + "\n").encode("utf-8")
     result = {"name": folder.name, "belongsTo": owner, "folder": str(folder), "version": mark["version"],
               "was": old.get("version") if old else None, "files": sorted(str(p) for p in out), "written": write}
+    if left:
+        result["notCopied"] = left  # files in the look folder that look.css does not use
     if write:
         folder.parent.mkdir(parents=True, exist_ok=True)
         # Build it beside its place and swap it in, so a stop half way never leaves a broken skill.

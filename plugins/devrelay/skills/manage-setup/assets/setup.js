@@ -182,6 +182,8 @@ if (typeof document !== 'undefined') (() => {
   let room = null;
   /** True only while that conversation can take what the button sends. */
   let near = false;
+  /** Counts the questions, so a slow old answer never replaces a newer one. */
+  let asked = 0;
 
   /** @param {string} message @param {'note'|'ok'|'err'} [tone] */
   const say = (message, tone = 'note') => {
@@ -194,9 +196,10 @@ if (typeof document !== 'undefined') (() => {
 
   /** Asks again whether Claude can be reached: it changes when the conversation beside the page opens or closes. */
   async function reach() {
+    const turn = ++asked;
     let now = false;
     try { now = room ? SetupCore.reachable(await room.canSendToClaudeSession()) : false; } catch { /* An older host: the page says what to type. */ }
-    if (now === near) return;
+    if (turn !== asked || now === near) return;
     near = now;
     refresh();
   }
@@ -301,11 +304,13 @@ if (typeof document !== 'undefined') (() => {
     // The text box holds the value, because a color picker cannot be empty.
     const picker = document.createElement('input');
     picker.type = 'color';
-    picker.setAttribute('aria-label', `Pick: ${f.label}`);
+    picker.setAttribute('aria-describedby', about);
     const match = () => {
       const set = /^#[0-9a-fA-F]{6}$/.test(input.value.trim());
       if (set) picker.value = input.value.trim();
-      picker.classList.toggle('unset', !set); // it would show black
+      // Unset, the picker itself would show and announce black.
+      picker.classList.toggle('unset', !set);
+      picker.setAttribute('aria-label', `Pick: ${name}, ${set ? picker.value : 'not set'}`);
     };
     match();
     input.addEventListener('input', match);

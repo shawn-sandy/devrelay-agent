@@ -169,6 +169,16 @@ class CopyTests(BundleCase):
         bundle.bundle(self.plugin, look=look, write=True)
         self.assertEqual(list(self.tree(folder / "look")), ["look.css"])
 
+    def test_only_the_files_a_look_uses_are_copied(self):
+        look = self.root / "look"
+        (look / "fonts").mkdir(parents=True)
+        (look / "look.css").write_text("@font-face { src: url(fonts/a.woff2) }", encoding="utf-8")
+        for name in ("fonts/a.woff2", "fonts/unused.woff2", "notes.txt", ".hidden"):
+            (look / name).write_bytes(b"x")
+        done = bundle.bundle(self.plugin, self.file, look=look, write=True)
+        self.assertEqual(sorted(self.tree(self.plugin / "skills/setup/look")), ["fonts/a.woff2", "look.css"])
+        self.assertEqual(done["notCopied"], ["fonts/unused.woff2", "notes.txt"])
+
     def test_a_look_with_a_link_is_refused(self):
         look = self.root / "look"
         look.mkdir()

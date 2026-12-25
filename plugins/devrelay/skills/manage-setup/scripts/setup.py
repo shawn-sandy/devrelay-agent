@@ -656,10 +656,10 @@ def write(setup, opened, answers, confirm, project=None):
     return {"written": [str(path) for path, _, _ in writes], "changes": changes}
 
 
-def look(folder):
+def look(folder, names=None):
     """The plugin's own styles, look/look.css beside setup.json, with its font files put inside. Empty when there are none.
 
-    The page may load nothing from outside, so a style that would is refused."""
+    The page may load nothing from outside, so a style that would is refused. `names`, a set, collects the files it uses."""
     file = folder / "look.css"
     if not file.exists():
         return ""
@@ -672,6 +672,8 @@ def look(folder):
         used += path.stat().st_size
         if used > MAX_LOOK:
             raise SetupError(f"The look is larger than {MAX_LOOK // 1_000_000} MB with its fonts.")
+        if names is not None:
+            names.add(path.relative_to(folder).as_posix())
         return path.read_bytes()
 
     def font(match):
