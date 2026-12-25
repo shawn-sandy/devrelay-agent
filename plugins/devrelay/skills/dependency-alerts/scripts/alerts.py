@@ -132,8 +132,10 @@ def collect(repository, prefix):
         for path in locks:
             try:
                 pull["locks"][path] = gh(f"{base}/contents/{quote(path)}?ref={row['head']['sha']}", raw=True)
-            except RuntimeError:
-                pass  # The pull request has no such file, so it clears nothing there.
+            except RuntimeError as error:
+                # Without the file the pull request clears nothing there. Any other error must stop the run, or its fix is made twice.
+                if "answered 404 " not in str(error):
+                    raise
         pulls.append(pull)
     closed = []
     for page in range(1, MAX_PAGES + 1):

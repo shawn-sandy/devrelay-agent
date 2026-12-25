@@ -185,6 +185,24 @@ class GitHubTests(unittest.TestCase):
                 self.assertNotIn("SECRET", str(error.exception))
                 self.assertEqual(run.call_args.args[0][2:4], ["--method", "GET"])
 
+    def test_an_unreadable_pull_request_stops_the_run_and_a_missing_lockfile_does_not(self):
+        row = {"number": 9, "html_url": "u", "title": "t", "state": "open", "user": {"login": "dependabot[bot]"},
+               "head": {"ref": "dependabot/x", "sha": "abc", "repo": {"full_name": "o/r"}}}
+        raw = {"number": 1, "html_url": "u", "dependency": {"manifest_path": "package-lock.json"},
+               "security_advisory": {"ghsa_id": "G", "summary": "s"},
+               "security_vulnerability": {"package": {"ecosystem": "npm", "name": "ws"}, "severity": "high", "vulnerable_version_range": "< 2"}}
+
+        def run(code):
+            def gh(path, raw=False):
+                if "/contents/" in path:
+                    raise RuntimeError(f"GitHub answered {code} for {path}")
+                return [] if "pulls" in path else {"full_name": "o/r", "default_branch": "main"}
+            with patch.object(alerts, "gh", gh), patch.object(alerts, "gh_all", lambda path: [raw] if "alerts" in path else [row]):
+                return alerts.collect("o/r", "fix/alerts-")
+        self.assertEqual(run(404)["pulls"][0]["locks"], {})
+        with self.assertRaisesRegex(RuntimeError, "500"):
+            run(500)
+
     def test_a_refusal_is_an_error_and_not_zero_alerts(self):
         with patch.object(alerts, "gh", side_effect=RuntimeError("GitHub answered 403 for repos/o/r")), \
                 contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()) as out:
