@@ -11,7 +11,6 @@
 const BriefCore = (() => {
   // The size rule: a brief past any of these is flagged and a blueprint is offered. Keep in step with scripts/brief.py.
   const MAX_LINES = 200, MAX_SCOPE_ITEMS = 5, MAX_CRITERIA = 6;
-  const VERIFICATION_FROM = '2026-12-26'; // briefs made earlier were never asked for the section
   const ITEM_RE = /^(?:[-*+]|\d+[.)])\s+\S/;
   const STATUSES = ['draft', 'approved', 'in-progress', 'built', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
@@ -86,8 +85,7 @@ const BriefCore = (() => {
     if (!both && !(brief.sections['goal'] || '').trim()) issues.push({ level: 'error', code: 'goal', message: "missing Goal (a '**Goal:**' paragraph)" });
     if (!both && !(brief.sections['scope'] || '').trim()) issues.push({ level: 'error', code: 'scope', message: "missing Scope (a '**Scope:**' list)" });
     if (!brief.criteria.length) issues.push({ level: 'error', code: 'criteria', message: "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)" });
-    const made = brief.meta.created || '';
-    if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(made) && made >= VERIFICATION_FROM && !(brief.sections['verification'] || '').trim()) {
+    if (BlueprintCore.needsVerification(brief) && !(brief.sections['verification'] || '').trim()) {
       issues.push({ level: 'error', code: 'verification', message: "missing Verification (a '**Verification:**' walk of the finished result, start to finish)" });
     }
     BlueprintCore.checkHandoff(brief, (level, code, message) => { issues.push({ level, code, message }); });

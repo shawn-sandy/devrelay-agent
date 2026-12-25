@@ -34,7 +34,7 @@ If a check turns out to need a person, move that part to Before merging under De
 
 ## Run the finished result once
 
-Before a record becomes `built`, run what you built once from start to finish, the way its user would, and not only its parts. This is the walk in the record's Verification section. Note briefly what you ran and what you saw there, in a `Ran:` line after a blank line:
+Before a record becomes `built`, run what you built once from start to finish, the way its user would, and not only its parts. This is the walk in the record's Verification section. Note briefly what you ran and what you saw there, in a `Ran:` line after a blank line. This is a brief; in a blueprint the section starts with the heading `## Verification` instead:
 
 ```markdown
 **Verification:** Sign up in the running app with a test address. One welcome mail arrives, and its link opens the account.

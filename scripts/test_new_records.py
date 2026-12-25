@@ -92,9 +92,18 @@ class VerificationTests(unittest.TestCase):
 
     def test_a_run_under_verification_counts(self):
         done = as_status(made(BRIEF_DONE, "2026-12-26", LINK), "done")
-        for walk, missing in ((WALK, True), (WALK + "\n\nRan: the app; focus returned.", False)):
-            with self.subTest(walk=walk):
-                self.assertEqual("run-missing" in [code for _, code, _ in brief.check(brief.parse(walked(done, walk)))], missing)
+        noted = WALK + "\n\nRan: the app; focus returned."
+        for name, (text, missing) in {
+            "nowhere": (walked(done), True),
+            "under Verification": (walked(done, noted), False),
+            "only under a check": (walked(ran(done)), True),
+            "only under a check, older brief": (walked(ran(made(done, "2026-12-25"))), False),
+        }.items():
+            with self.subTest(case=name):
+                self.assertEqual("run-missing" in [code for _, code, _ in brief.check(brief.parse(text))], missing)
+                if shutil.which("node"):
+                    page = handoff.BrowserTests.run_core(self, "brief", "BriefCore", {name: text})[name]["issues"]
+                    self.assertEqual(page, [list(issue) for issue in brief.check(brief.parse(text))])
 
 
 class CheckTests(unittest.TestCase):
@@ -151,6 +160,7 @@ class HookTests(FlowCase):
         note = self.save(done, done.replace("- [x] `npm", "- [ ] `npm"))
         self.assertIn("`Ran:`", note)
         self.assertNotIn("set its `status:", note)
+        self.assertNotIn("set its `status:", self.save(ran(done), done.replace("- [x] `npm", "- [ ] `npm")))
         self.assertIn("set its `status: done`", self.save(done.replace(WALK, WALK + "\n\nRan: the app; focus returned."), done))
 
     def test_a_status_the_session_set_itself_is_checked_too(self):

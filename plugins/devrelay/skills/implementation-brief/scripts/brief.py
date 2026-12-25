@@ -33,8 +33,6 @@ _spec.loader.exec_module(blueprint)
 MAX_LINES = 200
 MAX_SCOPE_ITEMS = 5
 MAX_CRITERIA = 6
-# Briefs made before this date were never asked for a Verification section. Change it here and in assets/brief.js.
-VERIFICATION_FROM = "2026-12-26"
 
 STATUSES = blueprint.STATUSES
 TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
@@ -107,11 +105,6 @@ def _status(spec):
     return spec["meta"].get("status", "draft").lower()
 
 
-def _needs_verification(spec):
-    made = spec["meta"].get("created", "")
-    return bool(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", made)) and made >= VERIFICATION_FROM
-
-
 def check(spec):
     """Return a list of (level, code, message). Level is 'error' or 'warning'."""
     issues = []
@@ -127,7 +120,7 @@ def check(spec):
         issues.append(("error", "scope", "missing Scope (a '**Scope:**' list)"))
     if not spec["criteria"]:
         issues.append(("error", "criteria", "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)"))
-    if _needs_verification(spec) and not spec["sections"].get("verification", "").strip():
+    if blueprint.needs_verification(spec) and not spec["sections"].get("verification", "").strip():
         issues.append(("error", "verification", "missing Verification (a '**Verification:**' walk of the finished result, start to finish)"))
     blueprint.check_handoff(spec, lambda *issue: issues.append(issue))
     blueprint.check_status(spec, status, lambda *issue: issues.append(issue))
