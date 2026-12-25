@@ -7,7 +7,7 @@
 <meta name="blueprint-path" content="__BLUEPRINT_PATH__">
 <meta name="blueprint-repo" content="__BLUEPRINT_REPO__">
 <title>Implementation brief</title>
-<meta name="claude:search" content="An implementation brief: a short development request shown from its markdown, with a goal, scope, constraints, developer tasks, acceptance criteria as checkboxes, delivery, and a status chip with a progress bar.">
+<meta name="claude:search" content="An implementation brief: a short development request shown from its markdown, with a goal, scope, constraints, developer tasks, acceptance criteria as checkboxes, a verification walk, delivery, and a status chip with a progress bar.">
 <style>
 :root {
   color-scheme: light dark;
@@ -147,7 +147,7 @@ try { const t = localStorage.getItem('devrelay-theme'); if (t === 'dark' || t ==
 const BlueprintCore = (() => {
   const STATUSES = ['draft', 'approved', 'in-progress', 'built', 'done'];
   const RAN_RE = /^[ \t]*(?:[-*+][ \t]+)?[*_]*Ran[*_]*:[*_]*[ \t]+\S/m;
-  const NEW_RULES_FROM = '2026-12-25'; // keep in step with scripts/blueprint.py
+  const NEW_RULES_FROM = '2026-12-25', VERIFICATION_FROM = '2026-12-26'; // keep in step with scripts/blueprint.py
   const AFTER_RELEASE_RE = /^[*_]*After release:[*_]*\s*/i;
   /** @type {Record<string, string>} */
   const LEGACY_STATUS = { todo: 'draft', in_progress: 'in-progress', completed: 'done' };
@@ -374,6 +374,10 @@ const BlueprintCore = (() => {
     return !hasOpenBox(boxes) && [...spec.criteria, ...spec.handoff].every((i) => i.done) ? 'done' : 'built';
   }
 
+  /** Whether this is a brief (it has no steps) made since briefs have a Verification section.
+   * @param {{meta: Record<string, string>, steps?: Step[]}} spec */
+  const needsVerification = (spec) => !spec.steps && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(spec.meta.created || '') && spec.meta.created >= VERIFICATION_FROM;
+
   /** The rules on status that briefs and blueprints share.
    * @param {{meta: Record<string, string>, sections: Record<string, string>, criteria: Check[], handoff: Task[], steps?: Step[]}} spec @param {string} status
    * @param {(level: 'error'|'warning', code: string, message: string) => void} add */
@@ -391,7 +395,7 @@ const BlueprintCore = (() => {
     const made = spec.meta.created || '';
     if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(made) || made < NEW_RULES_FROM) return;
     if ((status === 'approved' || status === 'in-progress') && !spec.meta.issue) add('warning', 'issue-missing', 'no `issue:` key; ask once whether to create an issue, then record its link or none');
-    const proof = (spec.sections['acceptance criteria'] || '') + '\n' + (spec.sections['verification'] || '');
+    const proof = (needsVerification(spec) ? '' : (spec.sections['acceptance criteria'] || '') + '\n') + (spec.sections['verification'] || ''); // an older brief may note it under its last check
     if ((status === 'built' || status === 'done') && !RAN_RE.test(proof.replace(FENCED_RE, ''))) add('warning', 'run-missing', `status is ${status} but no \`Ran:\` line says what was run from start to finish and what it showed`);
   }
 
@@ -761,7 +765,7 @@ const BlueprintCore = (() => {
     return name && name.toLowerCase() !== 'none' ? name : null;
   }
 
-  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, checkStatus, buildChecks, releaseChecks, releaseProgress, progressLabel, handoffProgress, handoffGroups, handoffPrompt, CHECKS_PROMPT, pagePrompt };
+  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, checkStatus, needsVerification, buildChecks, releaseChecks, releaseProgress, progressLabel, handoffProgress, handoffGroups, handoffPrompt, CHECKS_PROMPT, pagePrompt };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BlueprintCore;
@@ -784,7 +788,7 @@ const BriefCore = (() => {
   const ITEM_RE = /^(?:[-*+]|\d+[.)])\s+\S/;
   const STATUSES = ['draft', 'approved', 'in-progress', 'built', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
-  const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
+  const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Verification|Delivery|Approval):\*\*[ \t]*(.*)$/i;
   const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
 
   /** Top-level list items in a section: the shallowest indent wins, so nested points and fenced examples are not counted. @param {string} scope */
@@ -855,6 +859,9 @@ const BriefCore = (() => {
     if (!both && !(brief.sections['goal'] || '').trim()) issues.push({ level: 'error', code: 'goal', message: "missing Goal (a '**Goal:**' paragraph)" });
     if (!both && !(brief.sections['scope'] || '').trim()) issues.push({ level: 'error', code: 'scope', message: "missing Scope (a '**Scope:**' list)" });
     if (!brief.criteria.length) issues.push({ level: 'error', code: 'criteria', message: "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)" });
+    if (BlueprintCore.needsVerification(brief) && !(brief.sections['verification'] || '').trim()) {
+      issues.push({ level: 'error', code: 'verification', message: "missing Verification (a '**Verification:**' walk of the finished result, start to finish)" });
+    }
     BlueprintCore.checkHandoff(brief, (level, code, message) => { issues.push({ level, code, message }); });
     BlueprintCore.checkStatus(brief, status, (level, code, message) => { issues.push({ level, code, message }); });
     if (status === 'draft' && brief.criteria.some((c) => c.done)) issues.push({ level: 'warning', code: 'draft-ticked', message: 'status is draft but some criteria are ticked; set in-progress' });
@@ -919,6 +926,7 @@ const BriefCore = (() => {
     if (statusOf(brief) === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Implement within scope and test against the acceptance criteria. Set `status: in-progress` when you start, and tick a criterion (`- [x]`) in the markdown only after it passes.');
     lines.push(BlueprintCore.CHECKS_PROMPT);
+    if ((brief.sections['verification'] || '').trim()) lines.push('Then do the walk under Verification once, and add a `Ran:` line there saying what you ran and what you saw.');
     lines.push(...BlueprintCore.pagePrompt(brief.meta.artifact, "the implementation-brief skill's references/delivery.md"));
     lines.push(...BlueprintCore.handoffPrompt(brief.handoff));
     lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
@@ -931,9 +939,9 @@ const BriefCore = (() => {
 if (typeof module !== 'undefined') module.exports = BriefCore;
 
 if (typeof document !== 'undefined') (() => {
-  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'acceptance criteria', 'developer handoff', 'delivery', 'approval'];
+  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'acceptance criteria', 'verification', 'developer handoff', 'delivery', 'approval'];
   /** @type {Record<string, string>} */
-  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'developer handoff': 'Yours', 'acceptance criteria': 'Build checks', delivery: 'Delivery', approval: 'Approval' };
+  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'developer handoff': 'Yours', 'acceptance criteria': 'Build checks', verification: 'Verification', delivery: 'Delivery', approval: 'Approval' };
   const { esc, inline } = BriefCore;
   /** @param {string} id */
   const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));

@@ -1,6 +1,6 @@
 # DevRelay agent skills
 
-Version 0.19.0 — adds Control Room, WCAG Guide, an optional spec review after a pull request opens (in Claude, ChatGPT, Codex and other agents), Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do. The agent runs its own acceptance checks, and a brief or blueprint is built, and can merge, when they pass; it is done when the checks after the release and your own tasks are ticked too. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
+Version 0.21.0 — adds Control Room, WCAG Guide, an optional spec review after a pull request opens (in Claude, ChatGPT, Codex and other agents), Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do and say how the finished result will be proven. The agent runs its own acceptance checks, and a brief or blueprint is built, and can merge, when they pass; it is done when the checks after the release and your own tasks are ticked too. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
@@ -71,7 +71,7 @@ Implementation Brief, Implementation Blueprint and Build Task each save a markdo
 1. The host's plans folder for the project, if one is configured (for example `plansDirectory` in Claude Code's `.claude/settings.json`).
 2. Otherwise `docs/devrelay/` at the repository root.
 
-Files are named `YYYY-MM-DD-<task-slug>-brief.md`, `YYYY-MM-DD-<slug>-blueprint.md` or `YYYY-MM-DD-<task-slug>-task.md`. A blueprint record is also its progress record: ticked steps and criteria in the markdown drive its status and progress bar. Records are written but never committed by the skill. Tell the skill not to keep one if you don't want it.
+Files are named `YYYY-MM-DD-<task-slug>-brief.md`, `YYYY-MM-DD-<slug>-blueprint.md` or `YYYY-MM-DD-<task-slug>-task.md`. A blueprint record is also its progress record: ticked steps and criteria in the markdown drive its status and progress bar. Records are written but not committed, except that saying yes to an issue pushes the approved brief or blueprint so the issue can link to it. Tell the skill not to keep one if you don't want it.
 
 ## Validation status
 
@@ -85,7 +85,7 @@ Once the skills are available in your agent, ask in plain language. Select the i
 
 > Use Implementation Brief to scope a keyboard accessibility fix for the React dialog. Preserve its public API, require focus restoration and Escape-key tests, and wait for my approval.
 
-Expected: a concise brief with goal, scope, constraints, acceptance criteria, delivery, and an approval request. No implementation starts yet.
+Expected: a concise brief with goal, scope, constraints, acceptance criteria, verification, delivery, and an approval request. No implementation starts yet.
 
 ### Implementation Blueprint — before a large build
 

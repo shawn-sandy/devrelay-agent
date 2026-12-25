@@ -3,17 +3,17 @@
 // SetupCore must not touch the DOM: DevRelay's tests run it in Node and compare it with setup.py.
 // Every value from the database is data: it is checked here and shown with textContent only.
 
-/** @typedef {'text'|'long-text'|'number'|'toggle'|'choice'|'choices'|'list'|'env-name'} Kind */
+/** @typedef {'text'|'long-text'|'number'|'toggle'|'choice'|'choices'|'list'|'env-name'|'color'} Kind */
 /** @typedef {string|number|boolean|string[]|null} Value */
 /** @typedef {{key: string, label: string, type: Kind, help: string, group: string, required: boolean, options: string[],
  *   min: number|null, max: number|null, showWhen: {key: string, is: Value}|null}} Field */
 /** @typedef {Record<string, Value>} Values */
 /** @typedef {{openId: string, title: string, description: string, where: string, files: string[], fields: Field[],
- *   values: Values, notes: string[], written: string}} Form */
+ *   values: Values, notes: string[], written: string, id: string, spokenName: string}} Form */
 
 const SetupCore = (() => {
   /** @type {readonly string[]} */
-  const KINDS = ['text', 'long-text', 'number', 'toggle', 'choice', 'choices', 'list', 'env-name'];
+  const KINDS = ['text', 'long-text', 'number', 'toggle', 'choice', 'choices', 'list', 'env-name', 'color'];
   const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]/;
   const SECRET = /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-[A-Za-z0-9_-]{16,}|xox[abprs]-[\w-]{10,}|AKIA[A-Z0-9]{16}|AIza[\w-]{30,})|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
 
@@ -60,6 +60,7 @@ const SetupCore = (() => {
       openId: text(doc.openId), title: text(doc.setup.title) || 'Setup', description: text(doc.setup.description),
       where: doc.scope === 'project' ? `the project "${text(doc.projectName)}"` : 'your personal settings', files: texts(doc.files),
       fields, values: Object.fromEntries(fields.map((f) => [f.key, shaped(f.type, saved[f.key])])), notes: texts(doc.notes), written: text(doc.written),
+      id: text(doc.setup.id), spokenName: /^[A-Za-z0-9][A-Za-z0-9 -]{0,38}[A-Za-z0-9]$/.test(text(doc.setup.spokenName)) ? text(doc.setup.spokenName) : 'setup',
     };
   }
 
@@ -94,6 +95,7 @@ const SetupCore = (() => {
     if (list.some((v) => SECRET.test(v))) return 'This looks like a secret key. Never put one here.';
     if ((type === 'choice' || type === 'choices') && list.some((v) => !field.options.includes(v))) return 'Choose from the list.';
     if (type === 'env-name' && !/^[A-Z_][A-Z0-9_]*$/.test(list[0] ?? '')) return 'Enter the name of an environment variable, such as MAIL_API_KEY.';
+    if (type === 'color' && !/^#[0-9a-fA-F]{6}$/.test(list[0] ?? '')) return 'Enter a color as # and six digits, such as #0b4f8a.';
     if (type !== 'long-text' && list.some((v) => v.includes('\n'))) return 'Use one line.';
     return '';
   }
@@ -129,7 +131,17 @@ const SetupCore = (() => {
     return { openId: form.openId, savedAt, values: Object.fromEntries(form.fields.map((f) => [f.key, shown.has(f.key) ? (values[f.key] ?? null) : shaped(f.type, values[f.key])])) };
   };
 
-  return { read, blank, shaped, problem, problems, visible, parse, answers, isObject };
+  /** What the button hands to Claude. It holds no settings: Claude reads those from the database. @param {Form} form @param {string} savedAt */
+  const request = (form, savedAt) => ({ label: `Save my ${form.spokenName}`.slice(0, 120), action: 'save-setup', setup: form.id, openId: form.openId, savedAt });
+
+  /** Whether the button may promise the folder. Only a conversation open beside the page can take the request and ask for the yes. @param {unknown} answer */
+  const reachable = (answer) => answer === 'available';
+  /** @param {boolean} near @param {boolean} busy */
+  const button = (near, busy) => (busy ? 'Saving' : near ? 'Save to my folder' : 'Save');
+  /** @param {string} [spokenName] */
+  const typed = (spokenName = 'setup') => `Saved here. Now tell Claude "save my ${spokenName}" to write the file.`;
+
+  return { read, blank, shaped, problem, problems, visible, parse, answers, request, reachable, button, typed, isObject };
 })();
 
 if (typeof document !== 'undefined') (() => {
@@ -166,6 +178,12 @@ if (typeof document !== 'undefined') (() => {
   let tried = false;
   /** @type {any} */
   let db = null;
+  /** The way to the Claude conversation open beside this page. @type {any} */
+  let room = null;
+  /** True only while that conversation can take what the button sends. */
+  let near = false;
+  /** Counts the questions, so a slow old answer never replaces a newer one. */
+  let asked = 0;
 
   /** @param {string} message @param {'note'|'ok'|'err'} [tone] */
   const say = (message, tone = 'note') => {
@@ -174,7 +192,17 @@ if (typeof document !== 'undefined') (() => {
   };
   /** @param {any} e */
   const why = (e) => String(e?.message ?? e ?? 'unknown problem').slice(0, 200);
-  const SAVED = 'Saved here. Now tell Claude "save my setup" to write the file.';
+  const saved = () => SetupCore.typed(form?.spokenName);
+
+  /** Asks again whether Claude can be reached: it changes when the conversation beside the page opens or closes. */
+  async function reach() {
+    const turn = ++asked;
+    let now = false;
+    try { now = room ? SetupCore.reachable(await room.canSendToClaudeSession()) : false; } catch { /* An older host: the page says what to type. */ }
+    if (turn !== asked || now === near) return;
+    near = now;
+    refresh();
+  }
 
   /** Shows and hides fields, and puts each problem beside its field. Problems wait for the first Save. */
   function refresh() {
@@ -193,7 +221,7 @@ if (typeof document !== 'undefined') (() => {
     }
     for (const group of box.querySelectorAll('section')) group.hidden = !group.querySelector('.field:not([hidden])');
     save.setAttribute('aria-disabled', String(busy));
-    save.textContent = busy ? 'Saving' : 'Save';
+    save.textContent = SetupCore.button(near, busy);
   }
 
   /** @param {string} key @param {Value} value */
@@ -252,7 +280,7 @@ if (typeof document !== 'undefined') (() => {
     let input;
     if (f.type === 'choice') {
       const select = document.createElement('select');
-      select.append(new Option(f.required ? 'Choose one' : 'None', ''), ...f.options.map((o) => new Option(o, o)));
+      select.append(new Option(f.required ? 'Choose one' : 'Not set', ''), ...f.options.map((o) => new Option(o, o)));
       input = select;
     } else if (f.type === 'long-text' || f.type === 'list') {
       const area = document.createElement('textarea');
@@ -272,7 +300,22 @@ if (typeof document !== 'undefined') (() => {
     if (f.required) input.setAttribute('aria-required', 'true');
     input.setAttribute('aria-describedby', about);
     input.addEventListener(f.type === 'choice' ? 'change' : 'input', () => change(f.key, SetupCore.parse(f.type, input.value)));
-    return el('div', { id: `field-${f.key}`, className: 'field' }, [label, input, ...notes]);
+    if (f.type !== 'color') return el('div', { id: `field-${f.key}`, className: 'field' }, [label, input, ...notes]);
+    // The text box holds the value, because a color picker cannot be empty.
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.setAttribute('aria-describedby', about);
+    const match = () => {
+      const set = /^#[0-9a-fA-F]{6}$/.test(input.value.trim());
+      if (set) picker.value = input.value.trim();
+      // Unset, the picker itself would show and announce black.
+      picker.classList.toggle('unset', !set);
+      picker.setAttribute('aria-label', `Pick: ${name}, ${set ? picker.value : 'not set'}`);
+    };
+    match();
+    input.addEventListener('input', match);
+    picker.addEventListener('input', () => { input.value = picker.value; match(); change(f.key, picker.value); });
+    return el('div', { id: `field-${f.key}`, className: 'field' }, [label, el('div', { className: 'color' }, [input, picker]), ...notes]);
   }
 
   /** Draws a form from the start. Only for a new openId, so nothing a person is typing is replaced. @param {Form} next @param {Values} [draft] */
@@ -310,7 +353,7 @@ if (typeof document !== 'undefined') (() => {
     $('form').hidden = false;
     save.hidden = false;
     if (dirty) say('You have changes that are not saved.');
-    else if (back) say(SAVED, 'ok');
+    else if (back) say(saved(), 'ok');
     else if (next.written) say('Claude wrote these settings to the file.', 'ok');
     else say('Change what you need, then press Save.');
     refresh();
@@ -339,7 +382,9 @@ if (typeof document !== 'undefined') (() => {
 
   $('reload').addEventListener('click', () => { if (newer && !busy) { draw(newer); $('title').focus(); } });
 
-  $('form').addEventListener('submit', async (event) => {
+  // The click, not the submit it causes: the host proves the person's press from it. Enter in a field clicks this button too.
+  $('form').addEventListener('submit', (event) => event.preventDefault());
+  save.addEventListener('click', async (event) => {
     event.preventDefault();
     if (!form || busy || newer) return;
     tried = true;
@@ -356,10 +401,16 @@ if (typeof document !== 'undefined') (() => {
     say('Saving.');
     refresh();
     const sent = SetupCore.answers(form, values, new Date().toISOString());
+    // Both calls start in the click itself: the host proves the click from that. Claude compares savedAt, so it never uses older answers.
+    const stored = db.doc('answers/current').set(sent);
+    /** @type {Promise<boolean>} */
+    const told = near ? Promise.resolve(room.sendToClaudeSession(SetupCore.request(form, sent.savedAt), { deliver: 'send', attachPresence: false })).then(() => true, () => false) : Promise.resolve(false);
     try {
-      await db.doc('answers/current').set(sent);
+      await stored;
       kept = sent;
-      if (!dirty && !newer) say(SAVED, 'ok');
+      const passed = await Promise.race([told, new Promise((done) => { setTimeout(() => done(false), 8000); })]);
+      if (!dirty && !newer) say(passed ? 'Saved here. Go on in the conversation: Claude shows the changes and writes the file after your yes.' : saved(), 'ok');
+      if (!passed) void reach();
     } catch (e) {
       dirty = true;
       say(`Not saved: ${why(e)}. Your changes are still here. Try again.`, 'err');
@@ -370,6 +421,8 @@ if (typeof document !== 'undefined') (() => {
 
   /** @param {any} before */
   async function start(before) {
+    // Not awaited: the form must not wait for it.
+    if (host) Promise.resolve(host.use('room')).then((/** @type {any} */ found) => { room = found; return reach(); }).catch(() => {});
     try { db = host ? await host.use('db') : null; } catch { db = null; }
     if (!db) { say('Your settings cannot be reached here. Open this page signed in to Claude.', 'err'); return; }
     const timer = setTimeout(() => { if (!form) say('Your settings are taking a while. Still trying.', 'err'); }, 10000);
@@ -398,6 +451,9 @@ if (typeof document !== 'undefined') (() => {
       } else arrived(data);
     }, stop);
   }
+
+  addEventListener('focus', () => { void reach(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void reach(); });
 
   // A new version of the page reloads it: keep what was typed.
   const hot = host?.hot;

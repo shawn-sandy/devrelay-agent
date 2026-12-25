@@ -8,6 +8,42 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 - **A sample app, `examples/artifact-notes/`.** A notes app built as a Claude artifact that saves to the artifact database, with steps and a prompt for having Claude read the notes back.
 
+## [0.21.0] — 2026-12-25
+
+### Added
+
+- **Save to my folder.** The setup form's button hands the save to the Claude conversation open beside the page. Claude still shows each old and new value and writes only after a yes. When no such conversation can take it, the button reads Save and the page says what to type, as before.
+- **A plugin's own look on the form.** Create Setup takes a folder with `look.css` and fonts (`--look`), puts the fonts inside the page and refuses a style that loads anything from outside. An update keeps the look.
+- **`spokenName` in `setup.json`,** for a plugin that already has a skill people open with "setup": they say "open Acme settings" and "save my Acme settings" instead.
+- **`compatibility` in `setup.json`,** which adds that line to the setup skill, for plugins whose own checks require it.
+- **A `color` field,** checked as `#` and six digits, with a color picker beside the text box.
+
+### Changed
+
+- **An issue for a brief or blueprint is a short summary with a link, not a copy.** It has two to four sentences, a link to the markdown file and a link to its page. The scope, steps and criteria stay in the file. Issues that already exist are not changed.
+- **A yes to the issue also pushes the approved brief or blueprint,** and only that file, to the branch the work will be built on, so the link works at once. The question says so, and says when a public repository makes both readable by anyone. "Approve only" still commits and pushes nothing.
+- A menu with nothing chosen says "Not set" instead of "None".
+- A form page made before this version is published again the next time it is opened, and declares `room` as well as `db`.
+
+### Limits
+
+- The button has been tested in a browser with a stand-in for the Claude app, not yet in the real one.
+
+## [0.20.0] — 2026-12-25
+
+### Added
+
+- **Briefs have a Verification section, like blueprints.** It comes after the acceptance criteria and walks the finished result from start to finish, the way its user would. The `Ran:` line goes there. The page shows it, and the build prompt tells the builder to do it. When a brief becomes a blueprint, it carries over word for word.
+- The check and the page report an error when a brief created on or after 2026-12-26 has no Verification. Older briefs get no new error or warning.
+
+### Changed
+
+- A brief's last acceptance check no longer has to be the start-to-finish run, so every check proves one thing.
+
+### Fixed
+
+- A brief that already had a Verification section lost it on its page. It is now shown.
+
 ## [0.19.0] — 2026-12-24
 
 ### Added

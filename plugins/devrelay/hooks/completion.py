@@ -135,7 +135,8 @@ def record(text):
             "tasks": [task for task in spec["handoff"] if not task["done"]],
             "open": [one for one in still_open + hidden if not blueprint.is_after_release(one)],
             "later": [one for one in still_open + hidden if blueprint.is_after_release(one)], "missing": not spec["criteria"], "branch": spec["meta"].get("branch", ""),
-            "no_issue": blueprint.issue_missing(spec, module.progress(spec)["status"]), "not_run": blueprint.run_missing(spec),
+            "no_issue": blueprint.issue_missing(spec, module.progress(spec)["status"]), "not_run": blueprint.run_missing(spec) and NOT_RUN.format(
+                where="Verification" if blueprint.needs_verification(spec) or "steps" in spec else "Verification or the last build check"),
             "pages": {spec["meta"].get("artifact", ""), *NAMED_PAGE.findall("\n".join(view))} - {""}}
 
 
@@ -192,8 +193,8 @@ def set_front(found, status, branch=""):
 
 NO_ISSUE = ("no `issue:` key. If the developer has not been asked in this session, ask once whether to create an issue, then record its link or "
             "`none`, as the skill's issue.md says.")
-NOT_RUN = (" No `Ran:` line says that the finished result was run from start to finish: run it now and add one, or untick the check "
-           "and give it a `Blocked:` line.")
+NOT_RUN = (" No `Ran:` line under {where} says that the finished result was run from start to finish: run it now and add one there, or untick "
+           "the check and give it a `Blocked:` line.")
 
 
 def still_open(found):
@@ -212,7 +213,7 @@ def after_edit(path, project, before):
     issue = f"{path.name}: {NO_ISSUE}" if found["no_issue"] and not (old and old["status"] in ACTIVE) else ""
     note = set_reached(found, old)
     if not note and found["not_run"] and found["status"] in TICKED and not (old and old["status"] in TICKED):
-        note = f"{path.name} is `{found['status']}`.{NOT_RUN}"
+        note = f"{path.name} is `{found['status']}`.{found['not_run']}"
     return "\n".join(filter(None, (note, issue)))
 
 
@@ -225,7 +226,7 @@ def set_reached(found, old):
     if old and not proven and not old["open"] and still_open(old) <= still_open(found):  # nothing was ticked by this edit, so a record someone reopened stays open
         return ""
     if found["not_run"]:
-        return f"Every step and build check in {path.name} is ticked, but its status stays `{found['status']}` until the run is noted.{NOT_RUN}"
+        return f"Every step and build check in {path.name} is ticked, but its status stays `{found['status']}` until the run is noted.{found['not_run']}"
     if not set_front(found, status):
         return ""
     rest = [f"{len(found[key])} {words}" for key, words in (("later", "checks after the release"), ("tasks", "developer tasks")) if found[key]]
@@ -280,7 +281,7 @@ def after_push(cwd, project, created):
         if found["tasks"]:
             note += ["  - Waiting on the developer:", *task_lines(found["tasks"], "    ")]
         if reached(found):
-            todo.append(f"- {path.name}: every step and build check is ticked.{NOT_RUN if found['not_run'] else f' Set `status: {reached(found)}`.'}")
+            todo.append(f"- {path.name}: every step and build check is ticked.{found['not_run'] or f' Set `status: {reached(found)}`.'}")
         elif found["open"]:
             todo.append(f"- {path.name}: tick an open box only if you have evidence that its check passed. Leave the rest open.")
         if due(found):
@@ -537,7 +538,7 @@ def after_commit(work):
         elif code and found["status"] == "done" and found["later"]:
             lines.append(f"- {found['name']}: it says `done` with {len(found['later'])} open `After release:` checks. Set `status: built` until they are ticked.")
         elif code and reached(found):
-            lines.append(f"- {found['name']}: every step and build check is ticked.{NOT_RUN if found['not_run'] else f' Set `status: {reached(found)}`.'}")
+            lines.append(f"- {found['name']}: every step and build check is ticked.{found['not_run'] or f' Set `status: {reached(found)}`.'}")
     if told:
         lines += ["", "Tick a box only if this work completes it and you have evidence that its check passed. Leave the rest open. "
                   "Tick a developer task only when the developer confirms it. Then keep the record's view in step as its skill says, and commit the ticks."]

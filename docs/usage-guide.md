@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.19.0 provides eleven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup, WCAG Guide and Control Room. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.21.0 provides eleven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup, WCAG Guide and Control Room. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -58,7 +58,7 @@ Use this before coding when a concise agreement on scope is enough.
 
 > Write an implementation brief to align first-time guest counts across the dashboard and export. Preserve existing reporting windows and require cross-year regression tests. Do not implement yet.
 
-**Expected result:** a short goal, scope, constraints, acceptance criteria, delivery, and an explicit approval question. The first draft is shown, then [checked for gaps](#gap-check) before you are asked to approve it. A brief is the short spec; for the full one, with numbered steps, use Implementation Blueprint. It is also shown as an HTML page with its status (draft, approved, in-progress, built, done) and a progress bar from its ticked build checks; in Claude that page is one artifact that is updated after each revision and status change, and elsewhere the HTML file is handed over beside the markdown. The markdown is the only source of truth. Once approved, the final brief is saved as a markdown record (see [Records](../README.md#records)) with an [issue](#issues-for-approved-work) if you chose one. After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
+**Expected result:** a short goal, scope, constraints, acceptance criteria, verification, delivery, and an explicit approval question. The first draft is shown, then [checked for gaps](#gap-check) before you are asked to approve it. A brief is the short spec; for the full one, with numbered steps, use Implementation Blueprint. It is also shown as an HTML page with its status (draft, approved, in-progress, built, done) and a progress bar from its ticked build checks; in Claude that page is one artifact that is updated after each revision and status change, and elsewhere the HTML file is handed over beside the markdown. The markdown is the only source of truth. Once approved, the final brief is saved as a markdown record (see [Records](../README.md#records)) with an [issue](#issues-for-approved-work) if you chose one. After approving, separately ask the agent to implement the agreed scope; merging, releasing, or production deployment requires separate authorization.
 
 ## Live Verification
 
@@ -114,7 +114,7 @@ Expected: one round of questions, then a markdown blueprint. Every step carries 
 
 **Tracking progress.** The markdown is the only source of truth. As work lands, steps and criteria are ticked in the `.md` file and the view is regenerated. Status moves from draft to approved, in progress, built and done. **Built** means every step and build check is ticked: coding is finished and the work can merge. **Done** means everything is ticked, including checks after the release and your own tasks. The page shows three lists, Build checks, After release and Yours, and one progress bar for the build with the rest counted beside it, for example "Built, 2 after release, 2 waiting on you".
 
-**Checks and merging.** This is the same for briefs. Each check covers one thing and says how it will be proven. Before a document is built, the agent runs the finished result once from start to finish and notes what it ran and saw in a `Ran:` line. The agent runs every build check itself before it opens a pull request. One it cannot finish stays open with a `Blocked:` line saying what it tried and what stopped it. One that works only on the installed version starts with `After release:`; the agent runs it once you say the update is installed. Before a merge you see every open build check with its reason and every open Before merging task, and it merges only if you then say to merge anyway. Checks after the release and your After merge tasks are listed for information. What you accepted is noted in the record with the date. The check stays open, and the document stays in progress until it passes.
+**Checks and merging.** This is the same for briefs. Each check covers one thing and says how it will be proven. Before a document is built, the agent does the walk in its Verification section once, from start to finish, and notes what it ran and saw there in a `Ran:` line. Every blueprint has that section, and so does every brief created from 2026-12-26 on; without it, the check fails. The agent runs every build check itself before it opens a pull request. One it cannot finish stays open with a `Blocked:` line saying what it tried and what stopped it. One that works only on the installed version starts with `After release:`; the agent runs it once you say the update is installed. Before a merge you see every open build check with its reason and every open Before merging task, and it merges only if you then say to merge anyway. Checks after the release and your After merge tasks are listed for information. What you accepted is noted in the record with the date. The check stays open, and the document stays in progress until it passes.
 
 **Work only you can do.** A brief or blueprint can have a Developer handoff with up to three checklists: Before starting (accounts, keys, access), Before merging (checks on a real device) and After merge (release steps, sign-off). The agent asks for the first list before it builds, works around anything that is not ready, and ticks a task only when you say it is done, for example "the key is set up". Open tasks do not hold back `built`, only `done`. After merge tasks do not cause a warning when you merge. The section is left out when there is nothing for you to do.
 
@@ -130,11 +130,11 @@ Say "that's enough" at any point and the recommended answers fill in the rest; t
 
 Each new brief or blueprint records a `priority:` and a `difficulty:` (Small, Medium or High) from the first draft, and its view shows both. Tell the agent to use different ones.
 
-The approval question offers the issue too: "Approve and create an issue", "Approve only" or "Request changes". It says so if the repository is public. If you only say "approved", the agent asks about the issue once. For records created from 2026-12-25 on, the check and the Claude Code hook warn when an approved one has no answer. The question suggests a priority with a short reason, for example "at Medium priority?"; name another, or say no priority.
+The approval question offers the issue too: "Approve and create an issue", "Approve only" or "Request changes". It says that a yes also pushes the brief or blueprint, and that both can be read by anyone if the repository is public. If you only say "approved", the agent asks about the issue once. For records created from 2026-12-25 on, the check and the Claude Code hook warn when an approved one has no answer. The question suggests a priority with a short reason, for example "at Medium priority?"; name another, or say no priority.
 
-- **Yes** creates one issue with the goal, scope or steps, acceptance criteria, a link to the markdown record and a link to its artifact page. Artifact pages stay private, so the issue tells readers to comment to ask you for access. The record and its view link back to the issue.
+- **Yes** pushes the approved brief or blueprint, and only that file, to the branch the work will be built on. Then it creates one issue with a summary of two to four sentences, a link to that file and a link to its artifact page. The scope and criteria stay in the file, so there is one full copy. If the file cannot be pushed, the issue shows its path and gets the link later. Artifact pages stay private, so the issue tells readers to comment to ask you for access. The record and its view link back to the issue.
 - **Priority** goes on the issue's Priority field if the repository has one, or on its existing priority label. The agent never creates either; without them the priority stays in the record and its view.
-- **No** is saved in the record as `issue: none`, so you are not asked again.
+- **No** is saved in the record as `issue: none`, so you are not asked again. Nothing is committed or pushed.
 - Without a way to create issues, you get the title and body ready to paste.
 
 While the work is built, the issue carries an in-progress label and each pull request names it. The pull request that finishes the work closes it on merge. Ticks are not copied to the issue; the markdown record stays the source of truth.
@@ -233,14 +233,18 @@ The person using it says:
 
 | Say | What happens |
 | --- | --- |
-| "Open setup" | A private page opens with the form filled in. They change it, press Save, then say "save my setup" |
+| "Open setup" | A private page opens with the form filled in. They change it and press **Save to my folder**, which asks the conversation beside the page to save. With no conversation beside it, the button reads **Save** and they then say "save my setup" |
 | "Save my setup" | The agent checks the answers, shows what will change and where, and writes the file after a yes |
 | "Update setup, make the tone playful" | One setting changes, with no form. The change is still shown first |
 | "Show my setup" | The settings in force, and whether each is the default, their own or the project's |
 
-A page cannot write files, which is why saving has two steps. Personal settings go in `~/.agent-setups/<name>/` and project settings in `.agent-setups/<name>/` in the project. Where there are no artifacts, the same settings are asked for in the conversation. Passwords and keys are never collected: a setting can hold the name of an environment variable instead. The format is in [data.md](../plugins/devrelay/skills/manage-setup/references/data.md).
+A page cannot write files, so the agent always shows the changes and writes them after a yes, also after the button. Personal settings go in `~/.agent-setups/<name>/` and project settings in `.agent-setups/<name>/` in the project. Where there are no artifacts, the same settings are asked for in the conversation. Passwords and keys are never collected: a setting can hold the name of an environment variable instead. The format is in [data.md](../plugins/devrelay/skills/manage-setup/references/data.md).
 
-To give people a newer copy after DevRelay changes, ask to update the setup in your plugin. Your `setup.json` is kept.
+To give people a newer copy after DevRelay changes, ask to update the setup in your plugin. Your `setup.json` and look are kept.
+
+**Your plugin's own look.** The form can use your design system: put a `look.css` and its fonts in a folder and ask Create Setup to use it. The fonts go inside the page, and a style that loads anything from outside is refused.
+
+**If your plugin already has a "setup" skill,** give the settings another name, such as "Acme settings". People then say "open Acme settings" and "save my Acme settings".
 
 **DevRelay's own setup** has two settings, both for the Plan Hub: repositories it always reads, and how many days it looks back for new documents (30 unless you change it). Say "open DevRelay setup". They count from the next refresh on your computer, in chat or in the `/devrelay-hub` pane, and a scheduled refresh follows after that. Without a setup the hub works as before.
 
