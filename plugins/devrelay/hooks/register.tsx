@@ -7,7 +7,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 const PANE = 'devrelay-hub'
 const TABS = { plan: 'Plans', brief: 'Briefs', blueprint: 'Blueprints', design: 'Design docs', recap: 'Recaps', board: 'Board' } as const
-const COLUMNS = { draft: 'Draft', approved: 'Approved', 'in-progress': 'In progress', done: 'Done', unknown: 'Unknown' } as const
+const COLUMNS = { draft: 'Draft', approved: 'Approved', 'in-progress': 'In progress', built: 'Built', done: 'Done', unknown: 'Unknown' } as const
 
 type Tab = keyof typeof TABS
 type Kind = Exclude<Tab, 'board'>
@@ -107,7 +107,7 @@ export function visible(items: Item[], shown: Tab, search: string): Item[] {
 
 export function actionsFor(item: Item): Action[] {
   if (!item.url || item.status === 'done') return []
-  if (!isWork(item) || item.status === 'unknown') return ['Refine']
+  if (!isWork(item) || item.status === 'built' || item.status === 'unknown') return ['Refine']
   return [item.status === 'draft' ? 'Approve' : 'Build', 'Refine']
 }
 

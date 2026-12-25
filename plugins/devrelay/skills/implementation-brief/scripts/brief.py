@@ -34,7 +34,7 @@ MAX_LINES = 200
 MAX_SCOPE_ITEMS = 5
 MAX_CRITERIA = 6
 
-STATUSES = ("draft", "approved", "in-progress", "done")
+STATUSES = blueprint.STATUSES
 TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
 ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+\S")
 LABEL_RE = re.compile(r"^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$", re.I)
@@ -120,30 +120,25 @@ def check(spec):
         issues.append(("error", "scope", "missing Scope (a '**Scope:**' list)"))
     if not spec["criteria"]:
         issues.append(("error", "criteria", "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)"))
-    open_criteria = [c for c in spec["criteria"] if not c["done"]]
-    if status == "done" and open_criteria:
-        issues.append(("error", "done-open", f"status is done but {len(open_criteria)} acceptance criteria are not ticked"))
-    blueprint.check_handoff(spec, status, lambda *issue: issues.append(issue))
+    blueprint.check_handoff(spec, lambda *issue: issues.append(issue))
+    blueprint.check_status(spec, status, lambda *issue: issues.append(issue))
     if status == "draft" and any(c["done"] for c in spec["criteria"]):
         issues.append(("warning", "draft-ticked", "status is draft but some criteria are ticked; set in-progress"))
-    if status in ("approved", "in-progress") and spec["criteria"] and not open_criteria \
-            and all(task["done"] for task in spec["handoff"]) \
-            and not blueprint.open_boxes(spec["sections"].get("acceptance criteria", "")):
-        issues.append(("warning", "ticked-not-done", f"every acceptance criterion is ticked but status is {status}; set done"))
     over = [f"{n} {what} (limit {cap})" for n, what, cap in (
         (spec["lines"], "lines", MAX_LINES), (spec["scope_items"], "scope items", MAX_SCOPE_ITEMS),
-        (len(spec["criteria"]), "acceptance criteria", MAX_CRITERIA)) if n > cap]
+        (len(blueprint.build_checks(spec["criteria"])), "build checks", MAX_CRITERIA)) if n > cap]
     if over:
         issues.append(("warning", "oversized", f"brief is too big for one screen: {', '.join(over)}; offer an implementation blueprint instead"))
     return issues
 
 
 def progress(spec):
-    done = sum(c["done"] for c in spec["criteria"])
-    total = len(spec["criteria"])
+    checks = blueprint.build_checks(spec["criteria"])
+    done, total = sum(c["done"] for c in checks), len(checks)
     return {"status": _status(spec), "criteria": {"done": done, "total": total},
             "percent": (200 * done + total) // (2 * total) if total else 0,
-            "complete": bool(total) and done == total and all(task["done"] for task in spec["handoff"]),
+            "complete": bool(total) and done == total,
+            **blueprint.release_progress(spec),
             **blueprint.handoff_progress(spec)}
 
 

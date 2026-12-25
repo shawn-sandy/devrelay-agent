@@ -4,6 +4,29 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-24
+
+### Added
+
+- **A `built` status, between `in-progress` and `done`.** Built means every build check, and every step of a blueprint, is ticked: coding is finished and it can merge. Done means everything is ticked, including `After release:` checks and developer tasks. In Claude Code the hook sets both. The plan hub has a Built column. A hub page published before this version shows built records under Unknown until its page is published again.
+- **Three lists on the page:** Build checks, After release and Yours, with one progress bar for the build and the rest counted beside it ("Built, 2 after release, 2 waiting on you").
+- **The agent runs its own acceptance checks.** Before a pull request opens, it runs every open build check. One it cannot finish stays open with a `Blocked:` line that says what it tried and what stopped it. A check that works only on the installed version starts with `After release:`. Both skills and both build skills follow one new shared file, `references/checks.md`.
+- **Unfinished work is accepted knowingly.** Before a merge, the developer sees every open build check with its reason and every open Before merging task, and only a yes given after that list counts. The record notes what was accepted and when; the check stays open.
+- **The issue is part of the approval question:** "Approve and create an issue", "Approve only" or "Request changes". The check and the hook warn when an approved record has no `issue:` key.
+- **The finished result is run once before `built`.** The agent runs it from start to finish and notes what it ran and saw in a `Ran:` line under the check, or in a blueprint's Verification section. The check and the hook warn when there is none, and the hook does not set `built` or `done` without it. Both warnings apply only to records created from 2026-12-25 on.
+- After a merge in the session, the hook names the `After release:` checks that are waiting.
+
+### Changed
+
+- An open developer task or `After release:` check no longer keeps a finished build `in-progress`; it is `built`. A record that waited on one now gets a warning to set `built`, and an older `done` record with open developer tasks gets a warning, not an error.
+- Each check covers one thing. The brief's limit of 6 counts build checks only.
+- Before a pull request, the hook names only the open checks that do not say why. Before a merge, it lists every open one with its reason, however many there are, and what comes after the merge for information.
+- A check only a person can make is a Before merging task. A step no longer stays open for it.
+
+### Limits
+
+- The hook cannot judge a reason, only that there is one. It cannot tell which record a merge was for, so the reminder names the waiting checks of every started record in the folder.
+
 ## [0.18.0] — 2026-12-24
 
 ### Added

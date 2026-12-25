@@ -40,7 +40,7 @@ class RuleTests(unittest.TestCase):
     def test_the_offer_comes_after_the_gap_check_and_before_approval(self):
         body = text("SKILL.md")
         order = [body.index(mark) for mark in ("Follow `references/gap-check.md`", "Follow `references/splitting.md`",
-                                               '"Approve this blueprint, or request changes?"')]
+                                               'ask about the blueprint and its issue in one question')]
         self.assertEqual(order, sorted(order))
         self.assertIn("make one offer before asking for approval", section("Offer the split"))
         self.assertIn("say nothing more about size", section("Offer the split"))
@@ -61,7 +61,7 @@ class RuleTests(unittest.TestCase):
 
     def test_a_later_part_is_checked_before_it_is_built(self):
         build = section("Build the parts")
-        for rule in ("its own branch, pull request and issue", "`done` and merged", "Compare it with what they delivered", "ask for approval again"):
+        for rule in ("its own branch, pull request and issue", "`built` or `done`, and merged", "Compare it with what they delivered", "ask for approval again"):
             self.assertIn(rule, build)
         # Build Task and Build Team are sent to "Prove a step" in sync.md, so the rule has to come before it.
         before_proving = text("references/sync.md").split("## Prove a step before ticking it", 1)[0]

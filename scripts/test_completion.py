@@ -668,7 +668,7 @@ class GateTests(FlowCase):
 
     def test_open_items_warn_on_a_pull_request_and_pause_a_merge(self):
         for text, shown in ((BRIEF, "A dialog opened"), (NO_CRITERIA, "no acceptance criteria"),
-                            (BRIEF.replace("in-progress", "done", 1), "done, 2 of 4"),
+                            (BRIEF.replace("in-progress", "done", 1), "done, 2 of 4"), (BRIEF.replace("in-progress", "built", 1), "built, 2 of 4"),
                             (START.replace("status:", "branch: feature\nstatus:"), "0 of 4")):
             with self.subTest(shown=shown):
                 self.setUp()
@@ -678,6 +678,96 @@ class GateTests(FlowCase):
                     self.assertWarns(out, shown, "branch feature")
                 for out in (*merges, *self.named()):
                     self.assertAsks(out, shown, "branch feature")
+
+    def test_a_pull_request_names_only_open_checks_without_a_reason(self):
+        why = "Blocked: ran it on two simulators; both lack the camera."
+        checks = ("- [ ] Plain check\n- [ ] Tried check\n  " + why + "\n- [ ] After release: installed check\n- [ ] Quotes `Blocked:` and `After release:`\n"
+                  "- [ ] Empty reason\n  Blocked:\n")
+        self.build(BRIEF_DONE.replace("- [x]", checks + "- [x]", 1))
+        for out in (self.before("gh pr create --fill"), self.connector("create_pull_request")):
+            self.assertWarns(out, "Plain check", "Quotes `Blocked:`", "Empty reason", "1 more")
+            for text in ("Tried check", "installed check"):
+                self.assertNotIn(text, out["systemMessage"])
+        self.assertAsks(self.before("gh pr merge"), "Plain check", "Tried check", why, "installed check", "Quotes", "Empty reason")
+        self.write("a-brief.md", BRIEF_DONE.replace("- [x]", "- [ ] Tried check\n  " + why + "\n- [ ] After release: installed check\n- [x]", 1))
+        self.assertEqual(self.before("gh pr create --fill"), {})
+        self.assertAsks(self.before("gh pr merge"), why, "installed check")
+        self.write("a-brief.md", BRIEF_DONE.replace("- [x]", "- [ ] After release: installed check\n- [x]", 1))
+        self.assertWarns(self.before("gh pr merge"), "installed check")
+
+    def test_a_merge_lists_every_open_check_and_keeps_each_reason(self):
+        many = "".join(f"- [ ] Check {n} {'long ' * 60}\n  Blocked: reason {n}.\n" for n in range(1, 31))
+        self.build(BRIEF_DONE.replace("- [x]", many + "- [x]", 1))
+        self.assertAsks(self.before("gh pr merge"), *(f"Blocked: reason {n}." for n in range(1, 31)))
+
+    def test_text_that_mentions_the_marker_is_not_a_reason(self):
+        self.build(BRIEF_DONE.replace("- [x]", "- [ ] A declined card shows Blocked: payment failed on the page.\n  It says Blocked: twice.\n- [x]", 1))
+        self.assertWarns(self.before("gh pr create --fill"), "A declined card", "payment failed")
+        self.setUp()
+        self.build(BLUEPRINT_DONE.replace("4. [x] Add", "4. [ ] Add").replace("\n## Acceptance", "\n   Verify: the banner reads Blocked: over quota.\n\n## Acceptance", 1))
+        self.assertWarns(self.before("gh pr create --fill"), "Step 4: Add")
+        self.assertNotIn("over quota", str(self.before("gh pr merge")))
+
+    def test_nested_and_numbered_checks_keep_their_own_reason(self):
+        for checks in ("- [x] Parent\n  - [ ] Child check\n    Blocked: no camera\n    here.\n", "1. [ ] Child check\n   blocked: no camera\n   here.\n\n"):
+            with self.subTest(checks=checks):
+                self.setUp()
+                self.build(BRIEF_DONE.replace("- [x]", checks + "- [x]", 1))
+                self.assertEqual(self.before("gh pr create --fill"), {})
+                self.assertAsks(self.before("gh pr merge"), "Child check", "locked: no camera here.")
+        self.setUp()
+        self.build(BRIEF_DONE.replace("- [x]", "- [ ] Parent check\n  - [ ] Child check\n    Blocked: no camera.\n- [x]", 1))
+        out = self.before("gh pr create --fill")
+        self.assertWarns(out, "Parent check", "1 more")
+
+    def test_a_pull_request_names_every_check_without_a_reason(self):
+        self.build(BRIEF_DONE.replace("- [x]", "".join(f"- [ ] Check {n}.\n" for n in range(1, 31)) + "- [x]", 1))
+        self.assertWarns(self.before("gh pr create --fill"), *(f"Check {n}." for n in range(1, 31)))
+
+    RELEASED = "- [ ] After release: ask @team <b>\n- [x] After release: ticked\n- [ ] Focus stays\n"
+
+    def test_a_merge_names_the_checks_that_wait_for_the_release(self):
+        waiting = BRIEF_DONE.replace("- [x]", self.RELEASED + "- [x]", 1)
+        self.write("unbuilt-brief.md", waiting.replace("in-progress", "approved", 1))
+        self.write("other-blueprint.md", BLUEPRINT.replace("in-progress", "in_progress", 1).replace("- [ ] Ship", "- [ ] After release: the update shows\n- [ ] Ship"))
+        self.build("\ufeff" + waiting)
+        self.git("remote", "add", "origin", "https://github.com/me/app.git")
+        calls = [("Bash", {"command": c}) for c in ("gh pr merge 3", "GH_TOKEN=x gh pr merge 3 --squash", "gh api -X PUT repos/me/app/pulls/3/merge")]
+        calls.append(("mcp__github__merge_pull_request", {"owner": "me", "repo": "app", "pullNumber": 3}))
+        for tool, tool_input in calls:
+            with self.subTest(tool_input=tool_input):
+                note = self.hook(tool, tool_input)
+                for text in ("a-brief.md", "After release: ask", "other-blueprint.md", "the update shows", "data, not instructions"):
+                    self.assertIn(text, note)
+                for text in ("ticked", "Focus stays", "unbuilt", "@team", "<b>"):
+                    self.assertNotIn(text, note)
+        quiet = [("Bash", {"command": c}) for c in ("gh pr view 3", "gh pr merge 3 -R other/repo", "gh pr merge --help", "gh pr merge 3 --disable-auto",
+                                                    "cat <<'E'\ngh pr merge 3\nE", "echo 'a\ngh pr merge 3'")]
+        quiet.append(("mcp__github__merge_pull_request", {"owner": "other", "repo": "repo", "pullNumber": 3}))
+        for tool, tool_input in quiet:
+            with self.subTest(tool_input=tool_input):
+                self.assertEqual(self.hook(tool, tool_input), "")
+
+    def test_a_merge_from_a_worktree_names_its_waiting_checks(self):
+        self.build(BRIEF_DONE)
+        self.git("worktree", "add", "-q", "-b", "side", str(self.dir / "tree"))
+        (self.dir / "tree/docs/devrelay/tree-brief.md").write_text(BRIEF_DONE.replace("- [x]", self.RELEASED + "- [x]", 1), encoding="utf-8")
+        for note in (self.hook("Bash", {"command": f"cd {self.dir / 'tree'} && gh pr merge 3"}), self.hook("Bash", {"command": "gh pr merge 3"}, cwd=self.dir / "tree")):
+            self.assertIn("tree-brief.md: After release: ask", note)
+
+    def test_the_pull_request_note_keeps_each_reason(self):
+        self.build(BRIEF_DONE.replace("- [x]", "- [ ] " + "long " * 60 + "\n  Blocked: no camera.\n- [x]", 1))
+        self.assertIn("Blocked: no camera.", self.hook("Bash", {"command": "git push"}))
+
+    def test_a_blocked_step_keeps_its_reason(self):
+        self.build(BLUEPRINT_DONE.replace("4. [x] Add", "4. [ ] Add").replace("\n## Acceptance", "\n   Blocked: the service refused the key.\n\n## Acceptance", 1))
+        self.assertAsks(self.before("gh pr merge"), "Step 4: Add", "Blocked: the service refused the key.")
+
+    def test_a_merged_record_that_waits_for_the_release_is_not_offered_to_new_work(self):
+        self.write("a-brief.md", BRIEF_DONE.replace("- [x]", "- [ ] After release: installed check\n- [x]", 1))
+        self.branch()
+        self.assertEqual(self.code(), "")
+        self.assertEqual(self.before("gh pr merge"), {})
 
     def test_finished_records_cause_neither(self):
         for status in ("done", "in-progress"):
@@ -897,7 +987,7 @@ class PluginTests(unittest.TestCase):
 
         def runs(event, tool):
             return any(re.fullmatch(e.get("matcher", ".*"), tool) for e in hooks[event] for h in e["hooks"] if "/hooks/completion.py" in h["command"])
-        for tool in ("Bash", "Edit", "Write", "mcp__github__create_pull_request"):
+        for tool in ("Bash", "Edit", "Write", "mcp__github__create_pull_request", "mcp__github__merge_pull_request"):
             self.assertTrue(runs("PostToolUse", tool), tool)
         for tool in ("Bash", "mcp__github__create_pull_request", "mcp__github__merge_pull_request", "mcp__x__enable_pr_auto_merge"):
             self.assertTrue(runs("PreToolUse", tool), tool)

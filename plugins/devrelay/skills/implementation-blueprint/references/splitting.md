@@ -63,5 +63,5 @@ Each part has its own branch, pull request and issue, and its own status. Finish
 
 Before building a later part:
 
-1. Check that the parts it waits for are `done` and merged. If not, say so and stop.
+1. Check that the parts it waits for are `built` or `done`, and merged. If not, say so and stop. One exception: a merged part whose open build checks were accepted at the merge. Name every check still open in those parts, also the `After release:` ones, and go on only if this part does not depend on them.
 2. Compare it with what they delivered: names, files, and anything learned while building. If only details moved, correct them and say what changed. If the scope, the approach or a criterion has to change, ask for approval again.

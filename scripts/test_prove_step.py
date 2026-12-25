@@ -36,7 +36,7 @@ class ProveStepTest(unittest.TestCase):
             1: ("`verify:`", "developer"),
             2: ("`verify:`", "build", "type check", "tests", "baseline", "expected failure"),
             3: ("tick the step", "same commit", "once", "pushing or merging"),
-            4: ("failed", "unticked"),
+            4: ("failed", "unticked", "`blocked:`"),
             5: ("unticked", "ask", "confirm", "if you may commit"),
         }
         for number, words in required.items():
@@ -44,18 +44,19 @@ class ProveStepTest(unittest.TestCase):
                 with self.subTest(item=number, word=word):
                     self.assertIn(word, self.item(number))
 
-    def test_done_needs_every_step_as_well_as_every_criterion(self):
-        # A step waiting for the developer must hold the blueprint open even when the criteria are all ticked.
+    def test_built_needs_every_step_as_well_as_every_build_check(self):
+        # An open step must hold the blueprint open even when the criteria are all ticked.
         for path in (SYNC, BUILDERS[0], BUILDERS[2], SKILLS / "implementation-blueprint" / "SKILL.md"):
             with self.subTest(path=path.name):
-                self.assertRegex(path.read_text(encoding="utf-8"), r"`(?:status: )?done`[^.]*every step and (?:acceptance )?criterion")
+                self.assertRegex(path.read_text(encoding="utf-8"), r"`(?:status: )?built`[^.]*every step and build check")
 
     def test_other_ways_to_build_follow_the_rule(self):
         lanes = (SKILLS / "implementation-blueprint" / "references" / "lanes.md").read_text(encoding="utf-8")
         self.assertIn("Prove a step before ticking it", lanes)
         view = (SKILLS / "implementation-blueprint" / "assets" / "blueprint.html").read_text(encoding="utf-8")
         prompt = view[view.index("function buildPrompt("):view.index("return { parse, check, progress")]
-        self.assertRegex(prompt, r"only I can confirm[^']*unticked")
+        self.assertRegex(prompt, r"only after its Verify passes")
+        self.assertIn("CHECKS_PROMPT", prompt)
 
     def test_a_lane_keeps_the_evidence_of_an_expected_failure(self):
         # Once a lane is integrated its RED step passes, so only the worker's saved output can prove it.

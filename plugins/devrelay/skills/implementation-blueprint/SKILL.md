@@ -23,7 +23,7 @@ Large plans fail when "done" is vague, when steps can't be checked, when paralle
 
 - The spec is saved as markdown (see Record) and passes the check before handoff.
 - Every step has an action, a `Why:` naming the criterion it moves, and a `Verify:` someone else can re-run.
-- Every acceptance criterion is a result a user or caller can observe, and `## Verification` walks the whole change end to end.
+- Every acceptance criterion is a result a user or caller can observe, with a settled way for the agent to run it (see `references/checks.md`), and `## Verification` walks the whole change end to end. That walk is run once before the blueprint is `built`.
 - If there are lanes, no two own the same files and each lane's last `Verify:` proves that lane on its own.
 - Work only the developer can do is under `## Developer Handoff`, each task with its `Why you:` and `Confirm:`.
 - Open questions were asked before drafting, or, with no one to ask, listed under `## Open Questions` with the default assumed.
@@ -57,9 +57,9 @@ Use your judgment about the order and depth of everything below, except that que
 
 **Offer a split when it is long.** Run the check on the updated draft. If it warns about size, first regroup a lane that mixes unrelated work. If the blueprint still has more than 10 steps without lanes, or more than 4 lanes besides `lead`, offer once to split it into linked parts. The developer decides, and a no is final. Follow `references/splitting.md`.
 
-**Get approval.** Say what the gap check changed and assumed, then ask "Approve this blueprint, or request changes?" Treat any clear yes, including a short spoken one, as approval, then set `status: approved` and save the record.
+**Get approval.** Say what the gap check changed and assumed, then ask about the blueprint and its issue in one question: "Approve and create an issue in owner/name, at Medium priority", "Approve only" or "Request changes". Treat any clear yes, including a short spoken one, as approval, then set `status: approved` and save the record.
 
-**Offer an issue.** Once the approved record is saved, ask one question that also suggests a priority with a short reason: "Create an issue for this in owner/name, at Medium priority?", and say so if that repository is public. Approval is not a yes to the issue; if the developer said to approve and build, ask but start building without waiting. Skip it when the front matter has `issue:`. `references/issue.md` has what the issue holds, how to choose and set the priority, how each answer is recorded, and the label and pull request lines while building.
+**Offer an issue.** The approval question offers it, with a short reason for the priority, and says so if that repository is public. "Approve and create an issue" is a yes to both, and "Approve only" is a no to the issue. A plain "approved" is not a yes to the issue: once the approved record is saved, ask once, "Create an issue for this in owner/name, at Medium priority?", before any question about building or merging. If the developer said to approve and build, ask but start building without waiting. Skip it when the front matter has `issue:`. `references/issue.md` has what the issue holds, how to choose and set the priority, how each answer is recorded, and the label and pull request lines while building.
 
 **Deliver through the host's adapter.** Read the one adapter that matches where you are running: `references/adapters/claude.md`, `references/adapters/chatgpt.md`, or `references/adapters/other.md` for any other agent or a human. Each covers how the view is shown, where files go, how to ask questions, how to start a pull request reviewer, and the opt-in planning snippet.
 
@@ -67,11 +67,11 @@ Use your judgment about the order and depth of everything below, except that que
 
 The markdown spec is the only source of truth. The HTML view is generated from it and never edited by hand.
 
-- `status:` in the front matter moves `draft` → `approved` → `in-progress` → `done`. Older words (`completed`, `todo`) are read but warned about; write these four.
+- `status:` in the front matter moves `draft` → `approved` → `in-progress` → `built` → `done`. Older words (`completed`, `todo`) are read but warned about; write these five.
 - Set `created:` when the record is first written and never change it. Set `updated:` to today's date on the same day, and again with every later change to the record. Recording `published:` alone is not a change: leave `updated:` as it is, or the page shows as out of date.
 - When building starts, set `status: in-progress` and `branch: <branch>` before the first step lands. Writing a blueprint never adds `branch:`; see `references/sync.md` for what the hook does with it.
-- As work lands, tick steps (`1. [x] …`) and criteria (`- [x] …`) in the markdown. The view computes the progress bar from those ticks.
-- A blueprint is `done` only when every step and acceptance criterion is ticked and no developer task is open; the check fails on an open criterion or developer task and warns on an open step. Then set `status: done`; the check warns while everything is ticked and it is not. In Claude Code the plugin's hook sets it (see `references/sync.md`).
+- As work lands, tick steps (`1. [x] …`) and criteria (`- [x] …`) in the markdown. The view computes the progress bar from the steps and build checks; checks that start with `After release:` and developer tasks are counted beside it.
+- A blueprint is `built` when every step and build check is ticked: coding is finished and it can merge. It is `done` when nothing is open, including `After release:` checks and developer tasks. The check fails on a status the build has not earned, and warns when one is due. In Claude Code the plugin's hook sets both (see `references/sync.md`).
 - After editing the spec, regenerate the view (`python3 scripts/blueprint.py render <spec>`, or embed the spec in `assets/blueprint.html` as the adapter describes). A spec with `artifact: <slug>` also has its published copy updated, including once more when the work merges; see `references/sync.md`.
 
 Whoever builds from the blueprint (Build Team, Build Task or a person) owns the ticking; the blueprint never ticks a box without the evidence its `Verify:` names.
@@ -84,7 +84,7 @@ Whoever builds from the blueprint (Build Team, Build Task or a person) owns the 
 - Before building, ask for the open Before starting tasks. If one is not ready, build the steps it does not block, stop at the ones it does, and say what is waiting.
 - Tick a task only when the developer confirms it, as "Prove a step before ticking it" in `references/sync.md` says.
 - A task found while building goes on the right checklist, and the developer hears about it at once. It needs no new approval unless it changes the scope.
-- Open After merge tasks never hold back a pull request or a merge. Once merged, the blueprint stays `in-progress` until they are confirmed.
+- Open tasks do not hold back `built`, only `done`. Open Before merging tasks are shown to the developer before a merge; open After merge tasks never hold back a pull request or a merge.
 
 ## Record
 
@@ -99,6 +99,10 @@ Name it `YYYY-MM-DD-<slug>-blueprint.md` and never overwrite an existing record;
 ## Handing off to Build Team
 
 An approved blueprint can go to Build Team, front end or back end, with or without a prototype: each lane is one part, its `owns:` list is the part's files, and `after:` is the merge order. Build Team still records conventions and asks its readiness questions. Without Build Team, build lane by lane in `after:` order (see `references/lanes.md`). The view's Build prompt section gives a paste-ready prompt, assembled from the spec, that points any coding agent at the file and says how to build it.
+
+## Before a pull request and before a merge
+
+Before a pull request opens, whoever builds the blueprint runs every open check that can run before the release. One that cannot be finished stays open with a `Blocked:` line. Before a merge, the developer sees every open check, step and Before merging task, and decides. Follow `references/checks.md`.
 
 ## After a pull request opens
 

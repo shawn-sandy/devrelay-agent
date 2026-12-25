@@ -716,12 +716,12 @@ class BuildPromptTests(unittest.TestCase):
             if prompt is not None:
                 with self.subTest(case=name):
                     body = prompt.split("Settle these open questions")[0]
-                    self.assertLessEqual(len(body.split()), 120)
+                    self.assertLessEqual(len(body.split()), 140)
 
     def test_a_later_part_checks_the_earlier_ones_first(self):
         out = self.prompts({str(n): [sized(3, "approved", f"\npart: {n} of 2", PARTS), "p.md"] for n in (1, 2)})
         self.assertNotIn("of 2", out["1"])
-        self.assertRegex(out["2"], r"Part 2 of 2: first confirm .*\bdone\b.*\bmerged\b")
+        self.assertRegex(out["2"], r"Part 2 of 2: first confirm .*\bbuilt\b.*\bmerged\b")
 
     def test_every_open_question_is_kept(self):
         numbered = "\n## Open Questions\n\n1. Which tenant gets the migration?\n   Default: staging only.\n2) Keep the old API?\n"

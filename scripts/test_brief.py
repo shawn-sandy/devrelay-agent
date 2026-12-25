@@ -135,7 +135,7 @@ class CheckTests(unittest.TestCase):
                 self.assertEqual(bool(found), flagged)
 
     def test_size_warning_gives_the_reason_and_the_blueprint_offer(self):
-        reasons = {"lines-over-limit": "201 lines", "scope-over-limit": "6 scope items", "criteria-over-limit": "7 acceptance criteria"}
+        reasons = {"lines-over-limit": "201 lines", "scope-over-limit": "6 scope items", "criteria-over-limit": "7 build checks"}
         for name, reason in reasons.items():
             with self.subTest(case=name):
                 (message,) = [m for _, c, m in brief.check(brief.parse(SIZE_CASES[name][0])) if c == "oversized"]

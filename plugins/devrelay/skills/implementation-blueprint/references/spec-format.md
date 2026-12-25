@@ -6,7 +6,7 @@ The spec is one markdown file: optional front matter, a title line, then `## ` s
 
 ```yaml
 ---
-status: draft        # draft | approved | in-progress | done (default draft)
+status: draft        # draft | approved | in-progress | built | done (default draft)
 type: feature        # feature | fix | refactor | docs | chore (optional)
 created: 2026-12-19  # YYYY-MM-DD, set once
 updated: 2026-12-19  # YYYY-MM-DD, set on every change
@@ -40,7 +40,7 @@ One `key: value` per line; a `#` comment after a value is ignored. `branch: <nam
 
 **`## Acceptance Criteria`.** A checklist of results a user or caller observes, each true or false: "`npm test` exits 0 with the new suite included", never "tests are improved". Each criterion would fail if the objective did not hold. Criteria state results, not the route; record the chosen route in `## Decisions`. Collapse bookkeeping (versions, changelog, README rows) into one ship-gate criterion that names the repository's own commands. Tick with `- [x]`.
 
-**`## Verification`.** The end-to-end walk that proves the objective as a user or caller would experience it, with at least one check someone else can re-run. Every step verifying is not enough if the objective was never exercised.
+**`## Verification`.** The end-to-end walk that proves the objective as a user or caller would experience it, with at least one check someone else can re-run. Every step verifying is not enough if the objective was never exercised. Before the blueprint is `built`, run it once and note what you ran and saw in a `Ran:` line here (see `checks.md`).
 
 ## Optional sections
 
@@ -83,7 +83,11 @@ Other `##` sections are shown as written.
 - **Before starting** holds accounts, keys, access, paid plans and installs. **Before merging** holds checks only a person can make. **After merge** holds release steps and the final sign-off. Leave out a checklist with no tasks.
 - Name a key, never its value.
 
-Developer tasks are counted apart from steps and criteria, so they never change the progress bar.
+Developer tasks are counted apart from steps and criteria, so they never change the progress bar or hold back `built`. An open one holds back `done`.
+
+## Acceptance checks that stay open
+
+A criterion that works only on the installed version starts with `After release:`; the others are build checks. One the agent tried and could not finish gets an indented `Blocked:` line, and one the developer accepted at a merge gets an `Accepted:` line. `checks.md` has the rules and an example.
 
 ## Sizing
 
@@ -119,12 +123,14 @@ Errors, all of which block handoff:
 - Lane problems: see `lanes.md`, including a `lead` lane that does not run after every other lane.
 - A preview without exactly one html block containing a full document.
 - A developer task outside the three checklists, or without `Why you:`, `Confirm:` or (under Before starting) `Blocks:`.
-- `status: done` while any acceptance criterion or developer task is unticked.
+- `status: built` while a step or build check is unticked, or `status: done` while any acceptance criterion is, also one that starts with `After release:`.
 
 Warnings, worth fixing:
 
 - Step numbers that skip or restart.
-- `status: done` with unticked steps, or `status: draft` with ticked steps.
+- For a record created on or after 2026-12-25: `approved` or `in-progress` with no `issue:` key, or `built` or `done` with no `Ran:` line.
+- Everything the next status needs is ticked but the status is behind: set `built` or `done`.
+- `status: done` with unticked steps or open developer tasks, or `status: draft` with ticked steps.
 - A Developer Handoff section with no tasks.
 - A draft with more than 10 steps and no lanes, more than 4 lanes besides `lead`, or a lane with more than 6 steps. See `splitting.md`.
 - A `part:` that is not like `1 of 2`, or that has no `## Parts` section.
@@ -133,7 +139,7 @@ Warnings, worth fixing:
 
 ## From a brief
 
-Implementation-brief offers a blueprint when a draft is over 200 lines, has more than 5 scope items, or more than 6 acceptance criteria, and the developer accepts. Treat that brief as the answer to "ask once":
+Implementation-brief offers a blueprint when a draft is over 200 lines, has more than 5 scope items, or more than 6 build checks, and the developer accepts. Treat that brief as the answer to "ask once":
 
 - Its goal becomes the objective.
 - Every scope item and acceptance criterion carries over word for word. Add steps and criteria if the plan needs them; never remove or reword one away.

@@ -33,7 +33,7 @@ class GapCheckTests(unittest.TestCase):
     def test_both_skills_check_between_the_draft_and_approval(self):
         for skill, before, after in (
                 ("implementation-brief", "Show the first draft", "for explicit approval"),
-                ("implementation-blueprint", "the blueprint itself through the host's adapter", '"Approve this blueprint, or request changes?"')):
+                ("implementation-blueprint", "the blueprint itself through the host's adapter", 'ask about the blueprint and its issue in one question')):
             with self.subTest(skill=skill):
                 body = text(f"{skill}/SKILL.md")
                 path = re.search(r"Follow `([^`]*gap-check\.md)`", body)
