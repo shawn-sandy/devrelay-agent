@@ -4,6 +4,8 @@ created: 2026-12-25
 updated: 2026-12-25
 repo: shawn-sandy/devrelay-agent
 artifact: e5fc360a-2d48-4208-a4f4-c34e8bdde3cb
+published: 16038d15a1fe
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/87
 priority: Medium
 difficulty: Small
 ---
@@ -11,6 +13,8 @@ difficulty: Small
 # Implementation brief: Issues hold a summary and a link, not the whole spec
 
 **View:** [published page](https://claude.ai/artifact/VQB6a4j4wju2iaMBUM3bJz)
+
+**Issue:** [#87](https://github.com/shawn-sandy/devrelay-agent/issues/87)
 
 **Goal:** When a brief or blueprint gets a GitHub issue, almost the whole spec is copied into it. That makes a long issue that goes out of date as soon as the spec changes. The issue should hold a short summary and a link to the spec, so there is one full copy to read.
 
