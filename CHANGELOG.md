@@ -4,6 +4,23 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+### Added
+
+- **Save to my folder.** The setup form's button hands the save to the Claude conversation open beside the page. Claude still shows each old and new value and writes only after a yes. When no such conversation can take it, the button reads Save and the page says what to type, as before.
+- **A plugin's own look on the form.** Create Setup takes a folder with `look.css` and fonts (`--look`), puts the fonts inside the page and refuses a style that loads anything from outside. An update keeps the look.
+- **`spokenName` in `setup.json`,** for a plugin that already has a skill people open with "setup": they say "open Acme settings" and "save my Acme settings" instead.
+- **`compatibility` in `setup.json`,** which adds that line to the setup skill, for plugins whose own checks require it.
+- **A `color` field,** checked as `#` and six digits, with a color picker beside the text box.
+
+### Changed
+
+- A menu with nothing chosen says "Not set" instead of "None".
+- A form page made before this version is published again the next time it is opened, and declares `room` as well as `db`.
+
+### Limits
+
+- The button has been tested in a browser with a stand-in for the Claude app, not yet in the real one.
+
 ## [0.19.0] — 2026-12-24
 
 ### Added

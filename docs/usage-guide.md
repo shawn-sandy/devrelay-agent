@@ -233,14 +233,18 @@ The person using it says:
 
 | Say | What happens |
 | --- | --- |
-| "Open setup" | A private page opens with the form filled in. They change it, press Save, then say "save my setup" |
+| "Open setup" | A private page opens with the form filled in. They change it and press **Save to my folder**, which asks the conversation beside the page to save. With no conversation beside it, the button reads **Save** and they then say "save my setup" |
 | "Save my setup" | The agent checks the answers, shows what will change and where, and writes the file after a yes |
 | "Update setup, make the tone playful" | One setting changes, with no form. The change is still shown first |
 | "Show my setup" | The settings in force, and whether each is the default, their own or the project's |
 
-A page cannot write files, which is why saving has two steps. Personal settings go in `~/.agent-setups/<name>/` and project settings in `.agent-setups/<name>/` in the project. Where there are no artifacts, the same settings are asked for in the conversation. Passwords and keys are never collected: a setting can hold the name of an environment variable instead. The format is in [data.md](../plugins/devrelay/skills/manage-setup/references/data.md).
+A page cannot write files, so the agent always shows the changes and writes them after a yes, also after the button. Personal settings go in `~/.agent-setups/<name>/` and project settings in `.agent-setups/<name>/` in the project. Where there are no artifacts, the same settings are asked for in the conversation. Passwords and keys are never collected: a setting can hold the name of an environment variable instead. The format is in [data.md](../plugins/devrelay/skills/manage-setup/references/data.md).
 
-To give people a newer copy after DevRelay changes, ask to update the setup in your plugin. Your `setup.json` is kept.
+To give people a newer copy after DevRelay changes, ask to update the setup in your plugin. Your `setup.json` and look are kept.
+
+**Your plugin's own look.** The form can use your design system: put a `look.css` and its fonts in a folder and ask Create Setup to use it. The fonts go inside the page, and a style that loads anything from outside is refused.
+
+**If your plugin already has a "setup" skill,** give the settings another name, such as "Acme settings". People then say "open Acme settings" and "save my Acme settings".
 
 **DevRelay's own setup** has two settings, both for the Plan Hub: repositories it always reads, and how many days it looks back for new documents (30 unless you change it). Say "open DevRelay setup". They count from the next refresh on your computer, in chat or in the `/devrelay-hub` pane, and a scheduled refresh follows after that. Without a setup the hub works as before.
 

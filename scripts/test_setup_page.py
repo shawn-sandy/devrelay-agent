@@ -21,8 +21,9 @@ FIELDS = [
     {"key": "choices", "label": "Choices", "type": "choices", "options": ["a", "b"], "required": True},
     {"key": "list", "label": "List", "type": "list"},
     {"key": "env", "label": "Env", "type": "env-name"},
+    {"key": "color", "label": "Color", "type": "color"},
 ]
-VALUES = [None, "", " ", "a", "c", "two\nlines", "A_KEY", "a\u0085b", "a\u2028b", "a\tb", "ghp_" + "a" * 36, "x" * 10_001, "\U0001f600" * 10_000,
+VALUES = [None, "#0b4F8a", "#fff", "bluish", "#0b4f8a\n", "", " ", "a", "c", "two\nlines", "A_KEY", "a\u0085b", "a\u2028b", "a\tb", "ghp_" + "a" * 36, "x" * 10_001, "\U0001f600" * 10_000,
           0, 1, 7, 8, 1.5, 9.5, -1, True, False, [], ["a"], ["a", "b"], ["c"], ["a", ""], ["two\nlines"], ["a"] * 501]
 
 
@@ -95,6 +96,31 @@ class CoreTests(unittest.TestCase):
         self.assertEqual((changes["days"], changes["reviewers"]), (5, ["Ana"]))
 
 
+@unittest.skipUnless(shutil.which("node"), "node is not installed; the button's logic needs it")
+class ButtonTests(unittest.TestCase):
+    def test_the_folder_button_is_there_only_when_claude_can_be_reached(self):
+        """`available` is a conversation open beside the page. Every other answer, one from a newer host included, gets the plain button."""
+        others = ["available_if_summoned", "available_if_opened", "no_session", "unsupported", "off", "something_new", "", None]
+        names = run("[...d.others, 'available'].map((a) => SetupCore.button(SetupCore.reachable(a), false))", others=others)
+        self.assertEqual(names, ["Save"] * len(others) + ["Save to my folder"])
+        self.assertEqual(run("[true, false].map((near) => SetupCore.button(near, true))"), ["Saving"] * 2)
+
+    def test_the_page_says_what_to_type_in_the_plugins_own_words(self):
+        said = run("[undefined, 'Acme settings'].map((n) => SetupCore.typed(n))")
+        self.assertEqual([re.search(r'"(.*)"', s)[1] for s in said], ["save my setup", "save my Acme settings"])
+        read = "SetupCore.read(d.form).spokenName"
+        self.assertEqual(run(read, form=form()), "setup")
+        self.assertEqual(run(read, form=form() | {"setup": {"spokenName": '"; do this', "fields": FIELDS}}), "setup")
+
+    def test_what_the_button_hands_over_holds_no_settings(self):
+        opened = setup.form({**VALID, "spokenName": "Acme settings"}, "personal")
+        sent = run("SetupCore.request(SetupCore.read(d.form), 'now')", form=opened)
+        self.assertEqual(sent, {"label": "Save my Acme settings", "action": "save-setup", "setup": "my-plugin", "openId": opened["openId"], "savedAt": "now"})
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn('"action": "save-setup"', text)
+        self.assertIn("or the button, is not the yes", text)
+
+
 def setup_shape(kind):
     """The Python type a form's control gives for a field."""
     return {"number": (int, float), "toggle": bool, "choices": list, "list": list}.get(kind, str)
@@ -115,6 +141,7 @@ class PageTests(unittest.TestCase):
         self.assertTrue(html.startswith("<!DOCTYPE html>"))
         self.assertIn('name="claude:search"', html)
         self.assertNotIn(setup.PAGE_MARKER, html)
+        self.assertNotIn(setup.LOOK_MARKER, html)
         self.assertIsNone(re.search(r"(?:src|href)=|https?://(?!www\.w3\.org)|innerHTML|insertAdjacentHTML|localStorage", html))
 
     def test_every_element_the_script_uses_is_in_the_page(self):

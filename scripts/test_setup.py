@@ -91,6 +91,13 @@ class CheckTests(unittest.TestCase):
         self.refused(with_field(default="ghp_" + "a" * 36), "secret key")
         self.assertIn("secret", setup.value_problem(VALID["fields"][4], "AKIA" + "A" * 16))
 
+    def test_the_optional_words_are_checked(self):
+        self.assertEqual(setup.problems(changed(spokenName="Acme settings", compatibility="Needs it's own Python")), [])
+        for name in ("", "a", 'say "x"', "<b>", "x" * 41, "two\nlines", 3):
+            self.refused(changed(spokenName=name), "spokenName")
+        for line in ("", " ", "two\nlines", "x" * 501, 3):
+            self.refused(changed(compatibility=line), "compatibility")
+
     def test_a_repeated_name_in_the_file_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "setup.json"
@@ -388,14 +395,44 @@ class CommandTests(FileCase):
     def test_page_joins_two_files_into_one_document(self):
         assets = self.root / "assets"
         assets.mkdir()
-        (assets / "setup.html").write_text("<!DOCTYPE html><script>/*__SETUP_JS__*/</script>", encoding="utf-8")
+        (assets / "setup.html").write_text("<!DOCTYPE html><style>/*__SETUP_LOOK__*/</style><script>/*__SETUP_JS__*/</script>", encoding="utf-8")
         (assets / "setup.js").write_text("let a = '\\\\1';", encoding="utf-8")
         result = setup.page(self.root / "out.html", assets)
-        self.assertEqual((self.root / "out.html").read_text(encoding="utf-8"), "<!DOCTYPE html><script>let a = '\\\\1';</script>")
+        self.assertEqual((self.root / "out.html").read_text(encoding="utf-8"), "<!DOCTYPE html><style></style><script>let a = '\\\\1';</script>")
         self.assertEqual(len(result["hash"]), 12)
         (assets / "setup.js").write_text("'</SCRIPT>'", encoding="utf-8")
         with self.assertRaises(setup.SetupError):
             setup.page(self.root / "out.html", assets)
+
+    def test_a_look_is_put_in_the_page_with_its_fonts(self):
+        folder = self.root / "look"
+        (folder / "fonts").mkdir(parents=True)
+        self.assertEqual(setup.look(folder), "")
+        (folder / "fonts/a.woff2").write_bytes(b"font")
+        (folder / "look.css").write_text("/* url(x) */ @font-face { src: url('fonts/a.woff2') format('woff2'); }\n:root { --radius: 2px; }", encoding="utf-8")
+        css = setup.look(folder)
+        self.assertIn('url("data:font/woff2;base64,Zm9udA==") format', css)
+        self.assertIn("--radius: 2px", css)
+        (self.root / "assets").mkdir()
+        for name in ("setup.html", "setup.js"):
+            (self.root / "assets" / name).write_bytes((SKILL / "assets" / name).read_bytes())
+        plain = setup.page(self.root / "plain.html")["hash"]
+        styled = setup.page(self.root / "styled.html", self.root / "assets")
+        self.assertNotEqual(styled["hash"], plain)
+        html = (self.root / "styled.html").read_text(encoding="utf-8")
+        self.assertLess(html.index("--radius: 8px"), html.index("--radius: 2px"))
+
+    def test_a_look_that_reaches_outside_is_refused(self):
+        folder = self.root / "look"
+        folder.mkdir()
+        (self.root / "secret.woff2").write_bytes(b"x")
+        (folder / "link.woff2").symlink_to(self.root / "secret.woff2")
+        for css in ("@import 'a.css';", "a{background:url(https://x.test/a.woff2)}", "a{background:url(//x.test/a.woff2)}", "a{src:url(../secret.woff2)}",
+                    "a{src:url(link.woff2)}", "a{src:url(none.woff2)}", "a{background:url(a.png)}", "a{background:u\\72l(https://x.test)}", "</style><script>",
+                    "a{background:url('a.woff2' x)}", "a{background:image-set('https://x.test/a.png' 1x)}", "a{} /* open", "a{src:url()}"):
+            with self.subTest(css=css), self.assertRaises(setup.SetupError):
+                (folder / "look.css").write_text(css, encoding="utf-8")
+                setup.look(folder)
 
 
 if __name__ == "__main__":

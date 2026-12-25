@@ -15,6 +15,7 @@ SETUP is a setup.json file. FORM and ANSWERS are JSON files holding form/current
 code `diff` printed, so only changes the person has seen are written. Problems go to stderr with exit code 1.
 """
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -28,17 +29,23 @@ from pathlib import Path
 SCHEMA = 1
 FOLDER = ".agent-setups"
 PAGE_MARKER = "/*__SETUP_JS__*/"
-TYPES = ("text", "long-text", "number", "toggle", "choice", "choices", "list", "env-name")
+LOOK_MARKER = "/*__SETUP_LOOK__*/"
+TYPES = ("text", "long-text", "number", "toggle", "choice", "choices", "list", "env-name", "color")
 SUFFIXES = {"json": (".json",), "yaml": (".yaml", ".yml"), "markdown": (".md",)}
-SETUP_PARTS = {"schema", "id", "title", "description", "usedBy", "scopes", "outputs", "fields"}
+SETUP_PARTS = {"schema", "id", "title", "description", "spokenName", "compatibility", "usedBy", "scopes", "outputs", "fields"}
 OUTPUT_PARTS = {"path", "format", "fields", "at"}
 FIELD_PARTS = {"key", "label", "type", "help", "required", "default", "options", "min", "max", "showWhen", "group"}
 MAX_FIELDS, MAX_TEXT, MAX_ITEMS = 100, 10_000, 500
+MAX_LOOK = 3_000_000  # bytes of the look, fonts included
+FONTS = {".woff2": "font/woff2", ".woff": "font/woff"}
 
 ID_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 KEY_RE = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,63}")
 SEGMENT_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9 ._-]*")
 ENV_RE = re.compile(r"[A-Z_][A-Z0-9_]*")
+COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
+SPOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 -]{0,38}[A-Za-z0-9]")
+LOOK_URL_RE = re.compile(r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"'\s]*))\s*\)""", re.I)
 # C0 and C1 controls and the two Unicode line separators would break a YAML or markdown file. Tab and newline are fine.
 CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
 # Names JavaScript treats specially, which the page and a mod also read.
@@ -113,6 +120,8 @@ def value_problem(field, value):
         return "Choose from the list."
     if kind == "env-name" and not ENV_RE.fullmatch(value):
         return "Enter the name of an environment variable, such as MAIL_API_KEY."
+    if kind == "color" and not COLOR_RE.fullmatch(value):
+        return "Enter a color as # and six digits, such as #0b4f8a."
     if kind != "long-text" and any("\n" in t for t in texts):
         return "Use one line."
     return None
@@ -154,6 +163,11 @@ def problems(setup):
         found.append("`title` is missing.")
     if not isinstance(setup.get("description", ""), str):
         found.append("`description` must be text.")
+    if "spokenName" in setup and not (isinstance(setup["spokenName"], str) and SPOKEN_RE.fullmatch(setup["spokenName"])):
+        found.append("`spokenName` must be 2 to 40 letters, digits, spaces and hyphens.")
+    if "compatibility" in setup and not (isinstance(setup["compatibility"], str) and setup["compatibility"].strip()
+                                         and len(setup["compatibility"]) <= 500 and "\n" not in setup["compatibility"] and not CONTROL_RE.search(setup["compatibility"])):
+        found.append("`compatibility` must be one line of up to 500 characters.")
     if setup.get("usedBy") not in ("skill", "mod", "other"):
         found.append("`usedBy` must be skill, mod or other.")
     scopes = setup.get("scopes")
@@ -521,7 +535,7 @@ def form(setup, scope, project=None):
     values, sources, notes = in_force(setup, project, top=scope)
     files = [shown_path(place(setup, o, scope, project), scope, project) for o in setup["outputs"]]
     data = {"schema": SCHEMA, "openId": uuid.uuid4().hex, "openedAt": stamp(), "scope": scope, "files": files,
-            "setup": {k: setup[k] for k in ("id", "title", "description", "fields") if k in setup},
+            "setup": {k: setup[k] for k in ("id", "title", "description", "spokenName", "fields") if k in setup},
             "values": values, "from": sources, "notes": notes}
     if scope == "project":
         root = root_of(scope, project)
@@ -642,13 +656,47 @@ def write(setup, opened, answers, confirm, project=None):
     return {"written": [str(path) for path, _, _ in writes], "changes": changes}
 
 
+def look(folder):
+    """The plugin's own styles, look/look.css beside setup.json, with its font files put inside. Empty when there are none.
+
+    The page may load nothing from outside, so a style that would is refused."""
+    file = folder / "look.css"
+    if not file.exists():
+        return ""
+    used = 0
+
+    def read(path):
+        nonlocal used
+        if path.is_symlink() or not path.is_file() or folder.resolve() not in path.resolve().parents:
+            raise SetupError(f"The look uses a file that is not in its folder: {path.name}")
+        used += path.stat().st_size
+        if used > MAX_LOOK:
+            raise SetupError(f"The look is larger than {MAX_LOOK // 1_000_000} MB with its fonts.")
+        return path.read_bytes()
+
+    def font(match):
+        name = next((part for part in match.groups() if part), "")
+        kind = FONTS.get(Path(name).suffix.lower())
+        if not kind or not all(SEGMENT_RE.fullmatch(part) for part in name.split("/")):
+            raise SetupError(f"look.css may only load .woff2 and .woff files from its own folder, not {name[:80]!r}.")
+        return f'url("data:{kind};base64,{base64.b64encode(read(folder / name)).decode("ascii")}")'
+    try:
+        css = re.sub(r"/\*.*?\*/", "", read(file).decode("utf-8-sig"), flags=re.S)
+    except UnicodeDecodeError as error:
+        raise SetupError(f"look.css could not be read: {error}") from error
+    # A backslash can spell any of the refused words, and `<` can close the style element.
+    if re.search(r"@import|image-set|\bsrc\(|[\\<]|/\*", css, re.I) or len(re.findall(r"url\(", css, re.I)) != len(LOOK_URL_RE.findall(css)):
+        raise SetupError("look.css may not use @import, image-set, src(), a backslash or `<`, and each url() and comment must be complete.")
+    return LOOK_URL_RE.sub(font, css).strip()
+
+
 def page(out, assets=None):
-    """Write the form page: the shell in assets/setup.html with assets/setup.js put in at its marker."""
+    """Write the form page: the shell in assets/setup.html with assets/setup.js and the plugin's look put in at their markers."""
     assets = Path(assets or Path(__file__).resolve().parents[1] / "assets")
     shell, script = ((assets / name).read_text(encoding="utf-8") for name in ("setup.html", "setup.js"))
-    if shell.count(PAGE_MARKER) != 1 or "</script" in script.lower():
-        raise SetupError("setup.html needs one marker, and setup.js must not close a script element.")
-    html = shell.replace(PAGE_MARKER, script)
+    if shell.count(PAGE_MARKER) != 1 or shell.count(LOOK_MARKER) != 1 or "</script" in script.lower():
+        raise SetupError("setup.html needs one marker each for the script and the look, and setup.js must not close a script element.")
+    html = shell.replace(LOOK_MARKER, look(assets.parent / "look")).replace(PAGE_MARKER, script)
     Path(out).write_text(html, encoding="utf-8")
     return {"page": str(out), "hash": hashlib.sha256(html.encode("utf-8")).hexdigest()[:12]}
 

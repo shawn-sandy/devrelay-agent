@@ -141,6 +141,34 @@ class CopyTests(BundleCase):
         with self.assertRaisesRegex(bundle.BundleError, "edited by hand: SKILL.md"):
             bundle.bundle(self.plugin, write=True)
 
+    def test_a_plugin_with_its_own_setup_skill_gets_other_words(self):
+        self.put(spokenName="Greeter settings", compatibility="Needs Python; it's optional")
+        bundle.bundle(self.plugin, self.file, name="settings", write=True)
+        text = (self.plugin / "skills/settings/SKILL.md").read_text(encoding="utf-8")
+        front = re.match(r"---\n(.*?)\n---\n", text, re.S)[1]
+        self.assertIn("compatibility: 'Needs Python; it''s optional'", front)
+        self.assertEqual(yaml.safe_load(front)["compatibility"], "Needs Python; it's optional")
+        self.assertIn('"save my Greeter settings"', yaml.safe_load(front)["description"])
+        for words in ("open setup", "update setup", "save my setup", "show my setup"):
+            self.assertNotIn(f'"{words}', text.lower())
+
+    def test_a_look_travels_with_the_copy_and_survives_an_update(self):
+        look = self.root / "look"
+        look.mkdir()
+        (look / "look.css").write_text("@font-face { src: url(a.woff2) }", encoding="utf-8")
+        with self.assertRaisesRegex(bundle.BundleError, "not in its folder"):
+            bundle.bundle(self.plugin, self.file, look=look, write=True)
+        self.assertFalse((self.plugin / "skills/setup").exists())
+        (look / "a.woff2").write_bytes(b"font")
+        bundle.bundle(self.plugin, self.file, look=look, write=True)
+        folder = self.plugin / "skills/setup"
+        bundle.bundle(self.plugin, write=True)
+        self.assertEqual(self.tree(folder / "look"), self.tree(look))
+        (look / "a.woff2").unlink()
+        (look / "look.css").write_text(":root { --radius: 0 }", encoding="utf-8")
+        bundle.bundle(self.plugin, look=look, write=True)
+        self.assertEqual(list(self.tree(folder / "look")), ["look.css"])
+
     def test_a_setup_that_fails_its_check_is_refused(self):
         self.put(outputs=[{"path": "../x.json", "format": "json"}])
         with self.assertRaisesRegex(bundle.BundleError, "unsafe path"):
@@ -162,6 +190,7 @@ class ReaderTests(BundleCase):
         {"key": "on-air", "label": "On air", "type": "toggle", "default": True},
         {"key": "where", "label": "Where", "type": "choices", "options": ["x", "y"], "default": ["x"]},
         {"key": "mail", "label": "Mail", "type": "env-name"},
+        {"key": "accent", "label": "Accent", "type": "color"},
         {"key": "class", "label": "Class", "type": "text", "default": "it's `${a}`"},
         {"key": "note", "label": "Note", "type": "long-text", "showWhen": {"key": "on-air", "is": True}},
     ]
@@ -252,8 +281,8 @@ class ReaderTests(BundleCase):
             (None, None, 0),
             ({"tone": "playful", "reviewers": ["Ana"], "days": 5, "limit": 2, "where": []}, {"days": 7, "on-air": False}, 0),
             ({"mail": "not a name", "class": "a\nb", "tone": "playful", "reviewers": ["Ana", " "], "where": [], "note": "a\nb"}, {"mail": "ghp_" + "a" * 36, "place": ""}, 4),
-            ({"class": "a\u0085", "note": "x" * 10_001, "days": ""}, None, 3),
-            ({"days": 99, "tone": "loud", "where": ["z"]}, {"class": 3}, 4),
+            ({"class": "a\u0085", "note": "x" * 10_001, "days": "", "accent": "bluish"}, {"accent": "#0b4f8a"}, 3),
+            ({"days": 99, "tone": "loud", "where": ["z"]}, {"class": 3, "accent": "#0b4"}, 5),
         ]
         for personal, own, problems in cases:
             with self.subTest(personal=personal, project=own):
