@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artifact Notes</title>
+<meta name="claude:search" content="A small notes app. A person adds, edits, deletes and searches notes with a title, text, tag and date, and sets a default tag and sort order. Notes live in the artifact's database, and a section explains how Claude can read them, with a prompt to copy. White page with blue and red ink.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eef1f6);--soft:light-dark(#4c5566,#a9b3c4);--line:light-dark(#c9d1dd,#343d4c);--blue:light-dark(#0b4f8a,#8cc4f5);--band:light-dark(#0b4f8a,#0c3558);--red:light-dark(#b5101d,#ff9aa2);--on:light-dark(#fff,#0f1217)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.2}h3{font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.wrap{max-width:1160px;margin:auto;padding-inline:20px}
+label{display:block;font-weight:600;font-size:15px}
+input,textarea,select{display:block;width:100%;margin-top:4px;padding:10px 12px;min-height:44px;font:inherit;font-weight:400;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:4px}
+textarea{min-height:130px;resize:vertical}
+button{min-height:44px;padding:8px 18px;font:inherit;font-weight:600;line-height:1.2;color:var(--blue);background:transparent;border:1px solid var(--blue);border-radius:4px;cursor:pointer}
+button.main{background:var(--blue);color:var(--on)}button.danger{color:var(--red);border-color:var(--red)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.err{color:var(--red);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;padding-block:24px}
+header h1{font-size:36px;line-height:1.05;font-weight:600}
+header .row{justify-content:space-between}
+header a{color:#fff;display:inline-block;padding-block:10px}
+</style>
+<header><div class="wrap row"><div><h1>Artifact Notes</h1><p id="count" role="status">Loading your notes</p></div><nav class="row" aria-label="Sections"><a href="#settings-panel">Settings</a><a href="#claude">Use with Claude</a></nav></div></header>
+<style>
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;padding-block:32px 48px}
+form{display:grid;gap:16px;align-content:start}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap">
+  <form id="note-form" aria-labelledby="form-title">
+    <h2 id="form-title">Add a note</h2>
+    <label>Title<input id="title" maxlength="200" required autocomplete="off"></label>
+    <label>Note<textarea id="body" maxlength="20000"></textarea></label>
+    <div class="pair"><label>Tag<input id="tag" maxlength="40" autocomplete="off"></label><label>Date<input id="date" type="date" required></label></div>
+    <p class="err" id="form-error" role="alert"></p>
+    <div class="row"><button class="main" id="save">Save note</button><button type="button" id="cancel" hidden>Cancel edit</button></div>
+  </form>
+  <style>
+  #list{list-style:none;margin:16px 0 0;padding:0}
+  #list li{padding:18px 0;border-top:1px solid var(--line)}
+  #list .meta{color:var(--soft);font-size:15px}#list .tag{color:var(--blue);font-weight:600}
+  #list .text{white-space:pre-wrap;overflow-wrap:anywhere;margin-block:6px 12px}
+  #empty{margin-top:24px;padding:28px;border:2px dashed var(--line);display:grid;gap:8px}
+  </style>
+  <section aria-labelledby="list-title">
+    <h2 id="list-title">Saved notes</h2>
+    <label style="margin-top:12px">Search<input id="search" type="search" autocomplete="off"></label>
+    <p class="err" id="list-error" role="alert"></p>
+    <div id="empty" hidden><h3>No notes yet</h3><p>Give a note a title, then select Save note. It will appear here on every device you use.</p></div>
+    <p id="no-match" hidden style="margin-top:20px">No notes match your search.</p>
+    <ul id="list"></ul>
+  </section>
+</main>
+<style>
+#settings-panel{border-top:1px solid var(--line);padding-block:32px 40px}
+#settings-form{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));align-items:end;margin-top:16px}
+#settings-form p{grid-column:1/-1}
+</style>
+<section id="settings-panel" aria-labelledby="settings-title"><div class="wrap"><h2 id="settings-title">Settings</h2>
+  <form id="settings-form">
+    <label>Default tag for new notes<input id="default-tag" maxlength="40" autocomplete="off"></label>
+    <label>Sort notes by<select id="sort"><option value="newest">Newest date first</option><option value="oldest">Oldest date first</option><option value="title">Title, A to Z</option></select></label>
+    <div><button id="save-settings">Save settings</button></div>
+    <p id="settings-status" role="status"></p>
+  </form></div></section>
+<style>
+#claude{background:light-dark(#e6f0f9,#152435);padding-block:36px 48px}
+#claude .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;margin-top:16px}
+#claude ol{margin:0;padding-inline-start:22px}#claude li{margin-bottom:10px}
+#claude dl{margin:20px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px}#claude dt{font-weight:600}#claude dd{margin:0}
+code,pre{font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;margin:8px 0 12px;padding:16px;background:var(--bg);border:1px solid var(--line)}
+@media(max-width:760px){#claude .cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="claude" aria-labelledby="claude-title"><div class="wrap"><h2 id="claude-title">Use with Claude</h2>
+  <div class="cols"><div>
+    <ol><li>Save a note or two in this app.</li><li>Copy the test prompt.</li><li>Paste it into a new Claude chat on the account that owns this app.</li></ol>
+    <p>Claude reads the database through its artifact tools. To use the notes in a skill, put the app link and these paths in the skill's instructions.</p>
+    <dl><dt>Guide</dt><dd><code>meta/guide</code>, what each field means</dd><dt>Notes</dt><dd><code>notes</code>, one record per note: title, body, tag, date, createdAt, updatedAt</dd><dt>Settings</dt><dd><code>meta/settings</code>: defaultTag, sort</dd></dl>
+  </div><div>
+    <h3>Test prompt</h3><pre id="test-prompt" tabindex="0"></pre>
+    <div class="row"><button class="main" type="button" id="copy-prompt">Copy test prompt</button><button type="button" id="copy-link">Copy app link</button><span id="copy-status" role="status"></span></div>
+  </div></div></div></section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
