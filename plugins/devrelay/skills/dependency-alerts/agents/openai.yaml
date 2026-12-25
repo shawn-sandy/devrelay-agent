@@ -1,0 +1,9 @@
+interface:
+  display_name: Dependency Alerts
+  short_description: Fix Dependabot alerts and prove nothing broke
+  default_prompt: Use $dependency-alerts to fix this repository's Dependabot
+    alerts and show me what is safe to merge.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true

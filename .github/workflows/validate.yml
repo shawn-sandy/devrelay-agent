@@ -31,6 +31,11 @@ jobs:
       - run: claude plugin validate --strict plugins/devrelay
       - run: claude plugin test plugins/devrelay
       - run: npx --yes --package typescript@7.1.2 tsc --noEmit --allowJs --checkJs --strict --target es2022 --lib es2022,dom plugins/devrelay/skills/plan-hub/assets/hub.js
+      # The app check of Dependency Alerts, against the real types of Node and Playwright.
+      - run: |
+          mkdir "$RUNNER_TEMP/types" && cp plugins/devrelay/skills/dependency-alerts/scripts/prove.mjs "$RUNNER_TEMP/types/" && cd "$RUNNER_TEMP/types"
+          npm install --no-save --ignore-scripts typescript@5.9.3 playwright@1.57.0 @types/node@22.15.3
+          npx tsc --noEmit --allowJs --checkJs --strict --noUncheckedIndexedAccess --skipLibCheck --target es2022 --lib es2023,dom,dom.iterable --module nodenext --types node prove.mjs
 
   # Merging a new plugin.json version to main publishes it. Any other push finds its release and does nothing.
   release:

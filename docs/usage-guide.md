@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.21.0 provides eleven independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Plan Hub, Create Setup, Manage Setup, WCAG Guide and Control Room. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.21.0 provides twelve independent agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide and Control Room. Use them separately or together. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -13,7 +13,7 @@ Installation steps are in the README for [Claude Code](../README.md#install-in-c
 
 ## Plugin and command reference
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing eleven independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing twelve independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -21,6 +21,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing eleven 
 | [Implementation Blueprint](../plugins/devrelay/skills/implementation-blueprint/SKILL.md) | `/devrelay:implementation-blueprint` | Write the full spec: plan a large or multi-part build as a checked markdown blueprint with lanes for Build Team and a status and progress view. For small or medium jobs, use Implementation Brief. |
 | [Live Verification](../plugins/devrelay/skills/live-verification/SKILL.md) | `/devrelay:live-verification` | Test real runtime behavior, independently verify results, and report blockers. |
 | [Repository Security](../plugins/devrelay/skills/repository-security/SKILL.md) | `/devrelay:repository-security` | Audit GitHub security settings read-only, preview changes, and apply only explicitly approved changes. |
+| [Dependency Alerts](../plugins/devrelay/skills/dependency-alerts/SKILL.md) | `/devrelay:dependency-alerts` | Fix Dependabot alerts, compare the running app before and after, and open a pull request for each fix that works. |
 | [Build Team](../plugins/devrelay/skills/build-team/SKILL.md) | `/devrelay:build-team` | Split a large build into parts built from one shared spec, in parallel or one at a time, following the repo's conventions. Starts from a prototype, an approved blueprint, a design or a web page. For small jobs, use Build Task. |
 | [Build Task](../plugins/devrelay/skills/build-task/SKILL.md) | `/devrelay:build-task` | Build one small, one-off task in a single pass from a short approved spec, following the repo's conventions, and save a markdown record. |
 | [Plan Hub](../plugins/devrelay/skills/plan-hub/SKILL.md) | `/devrelay:plan-hub` | List your plans, briefs, blueprints, design docs and recaps with their status on one private page. In Claude Code, `/devrelay-hub` shows it in a pane with a Refresh button. |
@@ -36,6 +37,7 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing eleven 
 /devrelay:implementation-blueprint Plan the settings-page rebuild as a blueprint; ask me before drafting.
 /devrelay:live-verification Verify the dialog fix in an isolated browser; report evidence, do not merge.
 /devrelay:repository-security Audit this GitHub repository read-only; do not change settings.
+/devrelay:dependency-alerts Fix this repository's Dependabot alerts and show me what is safe to merge.
 /devrelay:build-team Build out the full dashboard from docs/prototypes/dashboard.html; ask before building.
 /devrelay:build-task Add an empty state to the projects list; show me the spec before building.
 /devrelay:create-setup Give the skill in skills/notes a setup; show me the settings before writing anything.
@@ -99,6 +101,28 @@ python3 scripts/audit.py OWNER/REPO
 ```
 
 Requires Python 3 and authenticated GitHub CLI. The script accepts an explicit repository argument and performs GET requests only. Repository detection is handled by the agent, not the script. The helper reports bounded alert samples and does not retrieve raw secret-scanning alerts. Unsupported, unavailable or denied checks are unknown, not a pass. The agent uses a connector or other authorized tools for additional checks where supported. The skill does not substitute for a source-code vulnerability audit.
+
+## Dependency Alerts
+
+Use this when GitHub reports vulnerable packages, or on a schedule. It covers npm and `package-lock.json`.
+
+**Example: one repository**
+
+> Fix the Dependabot alerts in owner/repo. The sign-in page and everything under /orders must never break.
+
+**Example: Dependabot's own pull request**
+
+> Is Dependabot's pull request 42 safe to merge? Test it in the running app first.
+
+**Expected result:** related packages are fixed together, and a major upgrade always alone. For each fix the agent builds, type-checks and tests the app and opens its pages at computer and phone size, before and after. A fix that works becomes a pull request, at most three in one run. A fix that breaks something gets no pull request: you get the evidence and one recommendation. Every alert is in the report with its result. What failed before the fix is listed as already failing. A second run finds the pull requests of the first and opens no duplicates.
+
+**What it never does:** merge, dismiss an alert, turn off a check, edit a test to make it pass, or use live data. A page it cannot open with sample data is listed as not checked.
+
+**Settings:** a repository can name its commands, pages and sample values in `.devrelay/dependency-alerts.json`; see [the format](../plugins/devrelay/skills/dependency-alerts/references/settings.md). Without it, the agent works them out and says what it chose.
+
+**On a schedule:** ask for it and name the repositories and the day. Nothing is scheduled until you say so.
+
+It needs git, Node 20 or newer, Python 3.9 or newer, and the GitHub CLI signed in with access to Dependabot alerts. Checking pages needs Playwright or another browser the agent can use.
 
 ## Implementation Blueprint
 
