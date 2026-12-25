@@ -160,8 +160,16 @@ class HookTests(FlowCase):
         note = self.save(done, done.replace("- [x] `npm", "- [ ] `npm"))
         self.assertIn("`Ran:`", note)
         self.assertNotIn("set its `status:", note)
-        self.assertNotIn("set its `status:", self.save(ran(done), done.replace("- [x] `npm", "- [ ] `npm")))
-        self.assertIn("set its `status: done`", self.save(done.replace(WALK, WALK + "\n\nRan: the app; focus returned."), done))
+        misplaced = self.save(ran(done), done.replace("- [x] `npm", "- [ ] `npm"))
+        self.assertNotIn("set its `status:", misplaced)
+        self.assertIn("No `Ran:` line under Verification says", misplaced)
+        noted = done.replace(WALK, WALK + "\n\nRan: the app; focus returned.")
+        self.assertIn("set its `status: done`", self.save(noted, done))
+        # With a check left for after the release, the same steps stop at `built`.
+        later = lambda text: text.replace(f"\n\n{WALK}", f"\n- [ ] After release: it works in the installed app.\n\n{WALK}")
+        self.assertNotEqual(later(done), done)
+        self.assertNotIn("set its `status:", self.save(later(done), later(done).replace("- [x] `npm", "- [ ] `npm")))
+        self.assertIn("set its `status: built`", self.save(later(noted), later(done)))
 
     def test_a_status_the_session_set_itself_is_checked_too(self):
         before, after = made(BRIEF_DONE.replace("- [x] `npm", "- [ ] `npm"), extra=LINK), as_status(made(BRIEF_DONE, extra=LINK), "done")
@@ -173,7 +181,7 @@ class HookTests(FlowCase):
         self.branch()
         self.write("a-brief.md", made(BRIEF_DONE, extra=LINK).replace("status:", "branch: feature\nstatus:", 1))
         told = self.code()
-        self.assertIn("`Ran:`", told)
+        self.assertIn("No `Ran:` line under Verification or the last build check says", told)
         self.assertNotIn("Set `status:", told)
 
 

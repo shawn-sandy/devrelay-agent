@@ -5,7 +5,7 @@ created: 2026-12-25
 updated: 2026-12-25
 repo: shawn-sandy/devrelay-agent
 artifact: 57503d26-54f5-45b9-a731-b5fb68220001
-published: e040e86f2327
+published: 843565f8c094
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/84
 priority: Medium
 difficulty: Small
@@ -21,7 +21,7 @@ difficulty: Small
 
 **Scope:**
 
-- **The section.** A brief gets `**Verification:**` after Acceptance criteria: one to three sentences that walk the finished result the way its user would, with at least one check someone else can repeat.
+- **The section.** A brief gets `**Verification:**` after Acceptance criteria: one to three sentences, or a few numbered steps, that walk the finished result the way its user would, with at least one check someone else can repeat.
 - **The run.** The `Ran:` line goes there, as in a blueprint. The last acceptance check no longer has to be the start-to-finish run, so every check proves one thing.
 - **The check.** A new brief with no Verification, or an empty one, is an error, as it is for a blueprint. Older briefs get no new error or warning.
 - **The page.** The brief's page shows Verification between the checks and Delivery, and its build prompt tells the builder to run it.
