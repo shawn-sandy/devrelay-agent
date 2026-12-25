@@ -5,7 +5,7 @@ The view is a convenience for reviewing and approving; the markdown brief is the
 ## Render
 
 - With Python 3, from this skill's folder: `python3 scripts/brief.py check <brief.md>` then `python3 scripts/brief.py render <brief.md> -o <name>.html`. Fix every error in the markdown first.
-- Without Python: copy `assets/brief.html` and replace the single `__BLUEPRINT_SPEC__` placeholder with the brief's text, adding one backslash after any `<` that is followed by `/script` or `!--` (so `</script` becomes `<\/script` and `<!--` becomes `<\!--`), including where backslashes are already there. Check by hand that Goal, Scope and at least one `- [ ]` acceptance criterion exist.
+- Without Python: copy `assets/brief.html` and replace the single `__BLUEPRINT_SPEC__` placeholder with the brief's text, adding one backslash after any `<` that is followed by `/script` or `!--` (so `</script` becomes `<\/script` and `<!--` becomes `<\!--`), including where backslashes are already there. Check by hand that Goal, Scope, at least one `- [ ]` acceptance criterion and, in a brief created on or after 2026-12-26, Verification exist.
 - With a browser and no tools: open `assets/brief.html` unfilled and choose, drop or paste the `.md`. Nothing is uploaded.
 - `python3 scripts/brief.py shell` rebuilds `assets/brief.html` from the blueprint shell and `assets/brief.js`; only maintainers of this skill need it.
 

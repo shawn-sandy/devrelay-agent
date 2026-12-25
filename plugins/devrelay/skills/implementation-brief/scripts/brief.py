@@ -37,7 +37,7 @@ MAX_CRITERIA = 6
 STATUSES = blueprint.STATUSES
 TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
 ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+\S")
-LABEL_RE = re.compile(r"^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$", re.I)
+LABEL_RE = re.compile(r"^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Verification|Delivery|Approval):\*\*[ \t]*(.*)$", re.I)
 
 
 def _body(text):
@@ -120,6 +120,8 @@ def check(spec):
         issues.append(("error", "scope", "missing Scope (a '**Scope:**' list)"))
     if not spec["criteria"]:
         issues.append(("error", "criteria", "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)"))
+    if blueprint.needs_verification(spec) and not spec["sections"].get("verification", "").strip():
+        issues.append(("error", "verification", "missing Verification (a '**Verification:**' walk of the finished result, start to finish)"))
     blueprint.check_handoff(spec, lambda *issue: issues.append(issue))
     blueprint.check_status(spec, status, lambda *issue: issues.append(issue))
     if status == "draft" and any(c["done"] for c in spec["criteria"]):
@@ -159,7 +161,7 @@ def build_shell():
          "have a why and a verify, acceptance criteria as checkboxes, and a status chip with a progress bar. Lanes and phases "
          "group the steps. Also called a project plan or implementation plan.",
          "An implementation brief: a short development request shown from its markdown, with a goal, scope, constraints, "
-         "developer tasks, acceptance criteria as checkboxes, delivery, and a status chip with a progress bar."),
+         "developer tasks, acceptance criteria as checkboxes, a verification walk, delivery, and a status chip with a progress bar."),
         ("Open an implementation blueprint", "Open an implementation brief"),
         ("This page shows a blueprint's markdown spec.", "This page shows a brief's markdown."),
         ("Show blueprint", "Show brief"),

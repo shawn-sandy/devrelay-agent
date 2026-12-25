@@ -143,5 +143,6 @@ Implementation-brief offers a blueprint when a draft is over 200 lines, has more
 
 - Its goal becomes the objective.
 - Every scope item and acceptance criterion carries over word for word. Add steps and criteria if the plan needs them; never remove or reword one away.
+- Its Verification goes to `## Verification`, word for word. Add to it if the plan needs more. If the brief has none, its last start-to-finish check becomes the walk.
 - Its developer tasks go to `## Developer Handoff`, on the same checklists, word for word. Add `Why you:`, `Blocks:` and `Confirm:` after each.
 - Its constraints and delivery go into Context. Ask only what the brief leaves open.
