@@ -7,7 +7,7 @@ issue: https://github.com/shawn-sandy/devrelay-agent/issues/90
 priority: High
 difficulty: High
 artifact: https://claude.ai/artifact/99idNYnvz7cgxMZrv8fegy
-published: 7f54a1cc1ef5
+published: eca64d9ee56a
 ---
 
 # Implementation brief: Fix Dependabot alerts and prove nothing broke
@@ -37,7 +37,7 @@ published: 7f54a1cc1ef5
 - A scheduled run opens at most three pull requests per repository and skips one it already opened.
 - The first version covers npm. Python and GitHub Actions updates come later.
 - Assumed: each repository can list its main pages and test commands in a small settings file. Without one, the skill works them out and says what it chose.
-- Not included: routine updates with no alert, or code security reviews. `repository-security` stays as it is.
+- Not included: routine updates with no alert, or code security reviews. `repository-security` keeps its read-only audit; only its description changes, so requests to fix alerts go to the new skill.
 
 **Developer handoff:**
 
