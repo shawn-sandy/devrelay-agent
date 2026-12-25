@@ -89,6 +89,15 @@ function resetForm() {
   showMode();
 }
 
+/** Lock the note form while a save is pending, so nothing typed meanwhile is cleared with it. Read-only keeps focus.
+ * @param {boolean} on */
+function setSaving(on) {
+  save.disabled = on;
+  cancel.disabled = on;
+  for (const field of [title, body, tag, date]) field.readOnly = on;
+  form.setAttribute("aria-busy", String(on));
+}
+
 function showMode() {
   el("form-title", HTMLElement).textContent = editing ? "Edit note" : "Add a note";
   save.textContent = editing ? "Save changes" : "Save note";
@@ -119,6 +128,7 @@ function buildRow(id, note) {
   edit.textContent = "Edit";
   edit.setAttribute("aria-label", `Edit ${note.title}`);
   edit.addEventListener("click", () => {
+    if (save.disabled) return;
     editing = id;
     title.value = note.title;
     body.value = note.body;
@@ -200,7 +210,7 @@ form.addEventListener("submit", async (event) => {
   const now = new Date().toISOString();
   const fields = { title: title.value.trim(), body: body.value, tag: tag.value.trim(), date: date.value, updatedAt: now };
   const id = editing;
-  save.disabled = true;
+  setSaving(true);
   try {
     if (id) await db.doc(`notes/${id}`).update(fields);
     else await db.collection("notes").add({ ...fields, createdAt: now });
@@ -209,7 +219,7 @@ form.addEventListener("submit", async (event) => {
   } catch (error) {
     formError.textContent = `Not saved. ${reason(error)} Your text is still here.`;
   } finally {
-    save.disabled = false;
+    setSaving(false);
   }
 });
 cancel.addEventListener("click", () => { resetForm(); remember(); });
@@ -267,7 +277,11 @@ function drawIcon() {
 
 async function connect() {
   const timer = setTimeout(() => { listError.textContent = "The database is taking a while to answer. Your saved notes aren't shown yet."; }, 10000);
-  db = /** @type {Db | null} */ ((await runtime?.use("db")) ?? null);
+  try {
+    db = /** @type {Db | null} */ ((await runtime?.use("db")) ?? null);
+  } catch (error) {
+    console.error(error);
+  }
   if (!db) {
     clearTimeout(timer);
     el("count", HTMLElement).textContent = "Database not available";
@@ -292,7 +306,7 @@ async function connect() {
 /** @param {Record<string, unknown>} saved */
 function start(saved) {
   resetForm();
-  if (text(saved.date)) {
+  if (Object.keys(saved).length) {
     title.value = text(saved.title); body.value = text(saved.body); tag.value = text(saved.tag);
     date.value = text(saved.date); search.value = text(saved.search); editing = text(saved.editing);
     showMode();
