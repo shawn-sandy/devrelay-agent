@@ -57,6 +57,6 @@ After merge:
 
 **Verification:** Ask it to fix the alerts in one of Shawn's front-end apps. Read its report, open one of its pull requests, start the app from that branch and click through the pages it says it checked. Then run it again and confirm nothing is duplicated.
 
-**Delivery:** One pull request with test results and the a summary of the real run, with private repository details left out. Setting up the schedule, merging and releasing each need your OK.
+**Delivery:** One pull request with test results and a summary of the real run, with private repository details left out. Setting up the schedule, merging and releasing each need your OK.
 
 **Approval:** Approved by Shawn on 2026-12-25. Finish the Before starting tasks before building.
