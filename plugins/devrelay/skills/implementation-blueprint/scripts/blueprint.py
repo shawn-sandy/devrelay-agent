@@ -58,6 +58,8 @@ AFTER_RELEASE_RE = re.compile(r"^[*_]*After release:", re.I)
 RAN_RE = re.compile(r"^[ \t]*(?:[-*+][ \t]+)?[*_]*Ran[*_]*:[*_]*[ \t]+\S", re.M)
 # Records made before this date never heard of the issue key or the run, so they are not asked for either.
 NEW_RULES_FROM = "2026-12-25"
+# Briefs made from this date on have a Verification section, and their run is noted there.
+VERIFICATION_FROM = "2026-12-26"
 TASK_RE = re.compile(r"^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[([ xX])\][ \t]+)?(.*)$")
 LANE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # Best-effort: common outside addresses (including protocol-relative ones such as //localhost:3000 or
@@ -120,9 +122,14 @@ def next_status(spec):
     return "done" if not boxes and all(item["done"] for item in spec["criteria"] + spec["handoff"]) else "built"
 
 
-def _is_new(spec):
+def _is_new(spec, since=NEW_RULES_FROM):
     made = spec["meta"].get("created", "")
-    return bool(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", made)) and made >= NEW_RULES_FROM
+    return bool(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", made)) and made >= since
+
+
+def needs_verification(spec):
+    """Whether this is a brief (it has no steps) made since briefs have a Verification section."""
+    return "steps" not in spec and _is_new(spec, VERIFICATION_FROM)
 
 
 def issue_missing(spec, status):
@@ -132,7 +139,9 @@ def issue_missing(spec, status):
 
 def run_missing(spec):
     """Whether nothing in the record says that the finished result was run."""
-    text = spec["sections"].get("acceptance criteria", "") + "\n" + spec["sections"].get("verification", "")
+    text = spec["sections"].get("verification", "")
+    if not needs_verification(spec):  # an older brief may note it under its last check
+        text = spec["sections"].get("acceptance criteria", "") + "\n" + text
     return _is_new(spec) and not RAN_RE.search(FENCED_RE.sub("", text))
 
 

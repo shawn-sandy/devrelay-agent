@@ -1,6 +1,6 @@
 # DevRelay agent skills
 
-Version 0.19.0 — adds Control Room, WCAG Guide, an optional spec review after a pull request opens (in Claude, ChatGPT, Codex and other agents), Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do. The agent runs its own acceptance checks, and a brief or blueprint is built, and can merge, when they pass; it is done when the checks after the release and your own tasks are ticked too. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
+Version 0.20.0 — adds Control Room, WCAG Guide, an optional spec review after a pull request opens (in Claude, ChatGPT, Codex and other agents), Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do and say how the finished result will be proven. The agent runs its own acceptance checks, and a brief or blueprint is built, and can merge, when they pass; it is done when the checks after the release and your own tasks are ticked too. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
@@ -85,7 +85,7 @@ Once the skills are available in your agent, ask in plain language. Select the i
 
 > Use Implementation Brief to scope a keyboard accessibility fix for the React dialog. Preserve its public API, require focus restoration and Escape-key tests, and wait for my approval.
 
-Expected: a concise brief with goal, scope, constraints, acceptance criteria, delivery, and an approval request. No implementation starts yet.
+Expected: a concise brief with goal, scope, constraints, acceptance criteria, verification, delivery, and an approval request. No implementation starts yet.
 
 ### Implementation Blueprint — before a large build
 

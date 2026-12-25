@@ -34,14 +34,15 @@ If a check turns out to need a person, move that part to Before merging under De
 
 ## Run the finished result once
 
-Before a record becomes `built`, run what you built once from start to finish, the way its user would, and not only its parts. In a brief this is the last build check; in a blueprint it is the walk in `## Verification`. Note briefly what you ran and what you saw, in a `Ran:` line under that check, or in `## Verification`:
+Before a record becomes `built`, run what you built once from start to finish, the way its user would, and not only its parts. This is the walk in the record's Verification section. Note briefly what you ran and what you saw there, in a `Ran:` line after a blank line. This is a brief; in a blueprint the section starts with the heading `## Verification` instead:
 
 ```markdown
-- [x] Start to finish: signing up in the running app sends one welcome mail.
-  Ran: signed up in the local app with a test address; one mail arrived and its link opened the account.
+**Verification:** Sign up in the running app with a test address. One welcome mail arrives, and its link opens the account.
+
+Ran: signed up in the local app with a test address; one mail arrived and its link opened the account.
 ```
 
-If you cannot run it, the check stays open with a `Blocked:` line. A blueprint with no check for the walk gets one. The check script and the hook warn about a `built` or `done` record created on or after 2026-12-25 that has no `Ran:` line, and the hook does not set either status without it.
+A brief created before 2026-12-26 may have the walk as its last build check instead; the `Ran:` line then goes under that check. If you cannot do the walk, add a build check for it, unless there is one, and leave it open with a `Blocked:` line. The check script and the hook warn about a `built` or `done` record created on or after 2026-12-25 that has no `Ran:` line, and the hook does not set either status without it.
 
 ## Built, then done
 

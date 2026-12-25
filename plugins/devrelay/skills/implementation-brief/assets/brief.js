@@ -14,7 +14,7 @@ const BriefCore = (() => {
   const ITEM_RE = /^(?:[-*+]|\d+[.)])\s+\S/;
   const STATUSES = ['draft', 'approved', 'in-progress', 'built', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
-  const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Delivery|Approval):\*\*[ \t]*(.*)$/i;
+  const LABEL_RE = /^\*\*(Goal and Scope|Goal|Scope|Constraints|Developer handoff|Acceptance criteria|Verification|Delivery|Approval):\*\*[ \t]*(.*)$/i;
   const CHECK_RE = /^[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/;
 
   /** Top-level list items in a section: the shallowest indent wins, so nested points and fenced examples are not counted. @param {string} scope */
@@ -85,6 +85,9 @@ const BriefCore = (() => {
     if (!both && !(brief.sections['goal'] || '').trim()) issues.push({ level: 'error', code: 'goal', message: "missing Goal (a '**Goal:**' paragraph)" });
     if (!both && !(brief.sections['scope'] || '').trim()) issues.push({ level: 'error', code: 'scope', message: "missing Scope (a '**Scope:**' list)" });
     if (!brief.criteria.length) issues.push({ level: 'error', code: 'criteria', message: "missing Acceptance criteria (a '**Acceptance criteria:**' list of '- [ ]' items)" });
+    if (BlueprintCore.needsVerification(brief) && !(brief.sections['verification'] || '').trim()) {
+      issues.push({ level: 'error', code: 'verification', message: "missing Verification (a '**Verification:**' walk of the finished result, start to finish)" });
+    }
     BlueprintCore.checkHandoff(brief, (level, code, message) => { issues.push({ level, code, message }); });
     BlueprintCore.checkStatus(brief, status, (level, code, message) => { issues.push({ level, code, message }); });
     if (status === 'draft' && brief.criteria.some((c) => c.done)) issues.push({ level: 'warning', code: 'draft-ticked', message: 'status is draft but some criteria are ticked; set in-progress' });
@@ -149,6 +152,7 @@ const BriefCore = (() => {
     if (statusOf(brief) === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Implement within scope and test against the acceptance criteria. Set `status: in-progress` when you start, and tick a criterion (`- [x]`) in the markdown only after it passes.');
     lines.push(BlueprintCore.CHECKS_PROMPT);
+    if ((brief.sections['verification'] || '').trim()) lines.push('Then do the walk under Verification once, and add a `Ran:` line there saying what you ran and what you saw.');
     lines.push(...BlueprintCore.pagePrompt(brief.meta.artifact, "the implementation-brief skill's references/delivery.md"));
     lines.push(...BlueprintCore.handoffPrompt(brief.handoff));
     lines.push('Stop before committing, pushing or merging, and report what passed and what did not.');
@@ -161,9 +165,9 @@ const BriefCore = (() => {
 if (typeof module !== 'undefined') module.exports = BriefCore;
 
 if (typeof document !== 'undefined') (() => {
-  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'acceptance criteria', 'developer handoff', 'delivery', 'approval'];
+  const SHOWN = ['goal and scope', 'goal', 'scope', 'constraints', 'acceptance criteria', 'verification', 'developer handoff', 'delivery', 'approval'];
   /** @type {Record<string, string>} */
-  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'developer handoff': 'Yours', 'acceptance criteria': 'Build checks', delivery: 'Delivery', approval: 'Approval' };
+  const LABELS = { 'goal and scope': 'Goal and scope', goal: 'Goal', scope: 'Scope', constraints: 'Constraints', 'developer handoff': 'Yours', 'acceptance criteria': 'Build checks', verification: 'Verification', delivery: 'Delivery', approval: 'Approval' };
   const { esc, inline } = BriefCore;
   /** @param {string} id */
   const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));

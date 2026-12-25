@@ -109,6 +109,7 @@ SIZE_CASES = {
     "criteria-over-limit": (with_criteria(7), True),
     "sample": (SAMPLE, False),
 }
+CASES["verification"] = (SAMPLE.replace("**Delivery:**", "**Verification:**\n\n1. Open it.\n2. Close it.\n\nRan: both; focus returned.\n\n**Delivery:**"), [])
 CASES.update({name: (text, []) for name, (text, _) in SIZE_CASES.items()})
 
 
@@ -301,6 +302,13 @@ class BuildPromptTests(unittest.TestCase):
         self.assertIn("references/delivery.md", out["page"])
         self.assertNotIn("slug-1", out["page"])
         self.assertNotIn("delivery.md", out["none"])
+
+    def test_prompt_asks_for_the_walk_only_when_there_is_one(self):
+        path = "docs/devrelay/2026-12-20-dialog-brief.md"
+        walked = SAMPLE.replace("**Delivery:**", "**Verification:** Open and close the dialog.\n\n**Delivery:**")
+        out = self.prompts({"walk": [walked, path], "none": [SAMPLE, path]})
+        self.assertIn("walk under Verification once", out["walk"])
+        self.assertNotIn("Verification", out["none"])
 
     def test_prompt_follows_the_brief(self):
         path = "docs/devrelay/2026-12-20-dialog-brief.md"
