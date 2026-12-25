@@ -221,15 +221,17 @@ def set_reached(found, old):
     path, status = found["path"], reached(found)
     if not status:
         return ""
-    if old and not old["open"] and still_open(old) <= still_open(found):  # nothing was ticked by this edit, so a record someone reopened stays open
+    proven = old and old["not_run"] and not found["not_run"]
+    if old and not proven and not old["open"] and still_open(old) <= still_open(found):  # nothing was ticked by this edit, so a record someone reopened stays open
         return ""
+    if found["not_run"]:
+        return f"Every step and build check in {path.name} is ticked, but its status stays `{found['status']}` until the run is noted.{NOT_RUN}"
     if not set_front(found, status):
         return ""
     rest = [f"{len(found[key])} {words}" for key, words in (("later", "checks after the release"), ("tasks", "developer tasks")) if found[key]]
     return (f"Every {'step and build check' if rest else 'box'} in {path.name} is ticked, so the DevRelay hook set its `status: {status}`. Read the file again "
             "before editing it, keep its HTML view in step as its skill says, and commit it with this work."
-            + (f" Still open: {' and '.join(rest)}. A developer task stays unticked until the developer confirms it." if rest else "")
-            + (NOT_RUN if found["not_run"] else ""))
+            + (f" Still open: {' and '.join(rest)}. A developer task stays unticked until the developer confirms it." if rest else ""))
 
 
 def git(root, *args):
@@ -278,7 +280,7 @@ def after_push(cwd, project, created):
         if found["tasks"]:
             note += ["  - Waiting on the developer:", *task_lines(found["tasks"], "    ")]
         if reached(found):
-            todo.append(f"- {path.name}: every step and build check is ticked. Set `status: {reached(found)}`.")
+            todo.append(f"- {path.name}: every step and build check is ticked.{NOT_RUN if found['not_run'] else f' Set `status: {reached(found)}`.'}")
         elif found["open"]:
             todo.append(f"- {path.name}: tick an open box only if you have evidence that its check passed. Leave the rest open.")
         if due(found):
@@ -535,7 +537,7 @@ def after_commit(work):
         elif code and found["status"] == "done" and found["later"]:
             lines.append(f"- {found['name']}: it says `done` with {len(found['later'])} open `After release:` checks. Set `status: built` until they are ticked.")
         elif code and reached(found):
-            lines.append(f"- {found['name']}: every step and build check is ticked. Set `status: {reached(found)}`." + (NOT_RUN if found["not_run"] else ""))
+            lines.append(f"- {found['name']}: every step and build check is ticked.{NOT_RUN if found['not_run'] else f' Set `status: {reached(found)}`.'}")
     if told:
         lines += ["", "Tick a box only if this work completes it and you have evidence that its check passed. Leave the rest open. "
                   "Tick a developer task only when the developer confirms it. Then keep the record's view in step as its skill says, and commit the ticks."]

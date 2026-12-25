@@ -13,7 +13,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 - **The agent runs its own acceptance checks.** Before a pull request opens, it runs every open build check. One it cannot finish stays open with a `Blocked:` line that says what it tried and what stopped it. A check that works only on the installed version starts with `After release:`. Both skills and both build skills follow one new shared file, `references/checks.md`.
 - **Unfinished work is accepted knowingly.** Before a merge, the developer sees every open build check with its reason and every open Before merging task, and only a yes given after that list counts. The record notes what was accepted and when; the check stays open.
 - **The issue is part of the approval question:** "Approve and create an issue", "Approve only" or "Request changes". The check and the hook warn when an approved record has no `issue:` key.
-- **The finished result is run once before `built`.** The agent runs it from start to finish and notes what it ran and saw in a `Ran:` line under the check, or in a blueprint's Verification section. The check and the hook warn when there is none. Both warnings apply only to records created from 2026-12-25 on.
+- **The finished result is run once before `built`.** The agent runs it from start to finish and notes what it ran and saw in a `Ran:` line under the check, or in a blueprint's Verification section. The check and the hook warn when there is none, and the hook does not set `built` or `done` without it. Both warnings apply only to records created from 2026-12-25 on.
 - After a merge in the session, the hook names the `After release:` checks that are waiting.
 
 ### Changed

@@ -41,7 +41,7 @@ Before a record becomes `built`, run what you built once from start to finish, t
   Ran: signed up in the local app with a test address; one mail arrived and its link opened the account.
 ```
 
-If you cannot run it, the check stays open with a `Blocked:` line. A blueprint with no check for the walk gets one. The check script and the hook warn about a `built` or `done` record created on or after 2026-12-25 that has no `Ran:` line.
+If you cannot run it, the check stays open with a `Blocked:` line. A blueprint with no check for the walk gets one. The check script and the hook warn about a `built` or `done` record created on or after 2026-12-25 that has no `Ran:` line, and the hook does not set either status without it.
 
 ## Built, then done
 

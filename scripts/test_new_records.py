@@ -84,12 +84,17 @@ class HookTests(FlowCase):
         self.assertIn("no `issue:`", self.code())
         self.assertNotIn("no `issue:`", self.code())
 
-    def test_reaching_built_without_a_run_says_so(self):
-        for text, missing in ((made(BRIEF_DONE, extra=LINK), True), (ran(made(BRIEF_DONE, extra=LINK)), False), (BRIEF_DONE, False)):
-            note = self.save(text, text.replace("- [x] `npm", "- [ ] `npm"))
-            self.assertIn("`status: done`", note)
-            self.assertEqual("`Ran:`" in note, missing)
-
+    def test_the_status_waits_for_the_run(self):
+        done, open_ = made(BRIEF_DONE, extra=LINK), lambda text: text.replace("- [x] `npm", "- [ ] `npm")
+        note = self.save(done, open_(done))
+        self.assertIn("`Ran:`", note)
+        self.assertNotIn("set its `status:", note)
+        self.assertIn("status: in-progress", (self.records / "a-brief.md").read_text(encoding="utf-8"))
+        self.assertEqual(self.save(done + "\n", done), "")
+        for after, before in ((ran(done), done), (ran(done), open_(done)), (BRIEF_DONE, open_(BRIEF_DONE))):
+            note = self.save(after, before)
+            self.assertIn("set its `status: done`", note)
+            self.assertNotIn("`Ran:`", note)
 
     def test_a_status_the_session_set_itself_is_checked_too(self):
         before, after = made(BRIEF_DONE.replace("- [x] `npm", "- [ ] `npm"), extra=LINK), as_status(made(BRIEF_DONE, extra=LINK), "done")
@@ -100,7 +105,9 @@ class HookTests(FlowCase):
     def test_a_commit_that_says_set_the_status_asks_for_the_run(self):
         self.branch()
         self.write("a-brief.md", made(BRIEF_DONE, extra=LINK).replace("status:", "branch: feature\nstatus:", 1))
-        self.assertIn("`Ran:`", self.code())
+        told = self.code()
+        self.assertIn("`Ran:`", told)
+        self.assertNotIn("Set `status:", told)
 
 
     def test_a_commit_names_a_done_record_that_still_waits_for_the_release(self):
