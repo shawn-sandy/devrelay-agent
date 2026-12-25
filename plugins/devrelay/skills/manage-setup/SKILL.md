@@ -49,7 +49,7 @@ A setup is for the person (every project), for one project, or for both. If `sco
 
 ## Save
 
-1. Read `form/current` and `answers/current` from the page's database and save each one's data as `RUN/form.json` and `RUN/answers.json`. This works in a new conversation too. With no answers, say that Save has not been pressed yet. If the page sent a message, its `setup` must be this setup's `id`, and its `openId` and `savedAt` must be those in `answers/current`. If they are not, the save did not arrive or is not for this setup: say so and stop.
+1. Read `form/current` and `answers/current` from the page's database and save each one's data as `RUN/form.json` and `RUN/answers.json`. This works in a new conversation too. With no answers, say that Save has not been pressed yet. If the page sent a message, its `setup` must be this setup's `id`, and its `openId` and `savedAt` must be those in `answers/current`. The message can arrive before the answers do, so if they are missing or older, read again after a few seconds, up to three times. If they still do not match, the save did not arrive or is not for this setup: say so and stop.
 2. Run `python3 scripts/setup.py diff setup.json --form RUN/form.json --answers RUN/answers.json`. If it refuses, tell the person why.
 3. No changes: say so, and go to step 6. Otherwise show each change as setting, old value and new value, with the file's path, and ask for a yes. A spoken yes counts. "Save my setup", or the button, is not the yes, because the person has not seen the changes.
 4. On a yes, run the same command with `write` in place of `diff`, and `--confirm <code>`. On a no, write nothing. Their answers stay in the form.

@@ -169,6 +169,16 @@ class CopyTests(BundleCase):
         bundle.bundle(self.plugin, look=look, write=True)
         self.assertEqual(list(self.tree(folder / "look")), ["look.css"])
 
+    def test_a_look_with_a_link_is_refused(self):
+        look = self.root / "look"
+        look.mkdir()
+        (look / "look.css").write_text(":root { --radius: 0 }", encoding="utf-8")
+        (self.root / "private.txt").write_text("private", encoding="utf-8")
+        (look / "unused.woff2").symlink_to(self.root / "private.txt")
+        with self.assertRaisesRegex(bundle.BundleError, "may not hold links: unused.woff2"):
+            bundle.bundle(self.plugin, self.file, look=look, write=True)
+        self.assertFalse((self.plugin / "skills/setup").exists())
+
     def test_a_setup_that_fails_its_check_is_refused(self):
         self.put(outputs=[{"path": "../x.json", "format": "json"}])
         with self.assertRaisesRegex(bundle.BundleError, "unsafe path"):

@@ -119,6 +119,7 @@ class ButtonTests(unittest.TestCase):
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn('"action": "save-setup"', text)
         self.assertIn("or the button, is not the yes", text)
+        self.assertIn("read again after a few seconds, up to three times", text)  # the message can overtake the save
 
 
 def setup_shape(kind):

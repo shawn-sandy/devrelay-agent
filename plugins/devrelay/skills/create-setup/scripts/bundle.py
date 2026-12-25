@@ -96,10 +96,11 @@ def skill_text(source, name, owner, title, spoken=None, compatibility=None):
 
 def openai_text(name, title, owner, spoken=None):
     quote = json.dumps
+    opens = f"the {spoken}" if spoken else "the setup"
     return ("interface:\n"
             f"  display_name: {quote(title, ensure_ascii=False)}\n"
             f"  short_description: {quote(f'Change {owner} settings in a form or by asking', ensure_ascii=False)}\n"
-            f"  default_prompt: {quote(f'Use ${name} to open {'the ' + spoken if spoken else 'the setup'} so I can change the settings.', ensure_ascii=False)}\n"
+            f"  default_prompt: {quote(f'Use ${name} to open {opens} so I can change the settings.', ensure_ascii=False)}\n"
             "  icon_small: assets/icon.svg\n  icon_large: assets/icon.svg\n"
             "policy:\n  allow_implicit_invocation: true\n")
 
@@ -240,7 +241,11 @@ def look_files(folder):
     folder = Path(folder)
     if not (folder / "look.css").is_file():
         raise BundleError(f"There is no look.css in {folder}.")
-    found = [p for p in sorted(folder.rglob("*")) if p.is_file() and not p.name.startswith(".")]
+    every = sorted(folder.rglob("*"))
+    links = [p.relative_to(folder).as_posix() for p in every if p.is_symlink()]
+    if links:  # a link could put a private file from elsewhere into a shared plugin
+        raise BundleError(f"The look may not hold links: {', '.join(links)}. Put the real files there.")
+    found = [p for p in every if p.is_file() and not p.name.startswith(".")]
     return {"look/" + p.relative_to(folder).as_posix(): p.read_bytes() for p in found}
 
 
