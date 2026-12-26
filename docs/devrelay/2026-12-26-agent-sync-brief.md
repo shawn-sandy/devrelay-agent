@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 created: 2026-12-26
 updated: 2026-12-26
 repo: shawn-sandy/devrelay-agent
@@ -26,7 +26,7 @@ difficulty: High
 - The backup is never pushed to a repository known to be public. No public repo is created, and nothing is pushed to a shared repo, without a yes.
 - Restored hooks and scripts run on this machine, so restoring someone else's repo shows a clear warning that names them before the yes. Restore never deletes a local file, and keeps a copy of each file it replaces.
 - Not in this work: two-way merging between machines, sessions, history, memories, plugin caches, a hosted service or MCP connector, and changes to the `agentics` repo. The Claude app is a next step, not in this version.
-- Assumed, not yet confirmed: the shared copy is its own git repo, nothing creates a public repo or pushes without a yes, and someone else's repo needs that warning.
+- Assumed, and approved as part of this brief: the shared copy is its own git repo, nothing creates a public repo or pushes without a yes, and someone else's repo needs that warning.
 - `settings-sync` stays until `agent-restore` has restored a real backup successfully, and is retired after that.
 - Assumed: the tool named in the talk ("Saturn Sync" as heard) is the `settings-sync` plugin in `shawn-sandy/agentics`, and "connector" means a skill's support for one agent, not a hosted connector.
 
@@ -56,4 +56,4 @@ After merge:
 
 **Delivery:** A pull request with both skills, tests and test output. No release, no push to a real backup repo and no change to real agent settings without a separate yes. If the answers add scope (such as the Claude app), turn this into a blueprint.
 
-**Approval:** Awaiting approval. Ask: "Approve and create an issue", "Approve only" or "Request changes"?
+**Approval:** Approved by the developer on 2026-12-26.
