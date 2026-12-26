@@ -25,7 +25,7 @@ difficulty: High
 **Constraints:**
 
 - Python standard library and git only; no `rsync`, `jq` or shell-specific commands, so it runs on macOS, Linux and Windows.
-- Secrets never leave the machine. Sign-in and key files (such as `~/.codex/auth.json`, `~/.claude.json`, `.env`) are never read into the backup, and a listed file that looks like it holds a secret is left out whole, including in unattended runs. Pattern matching cannot catch every secret, so the list of what is saved stays an allow list.
+- Keep secrets out of the backup. Sign-in and key files (such as `~/.codex/auth.json`, `~/.claude.json`, `.env`) are never read into the backup, and a listed file that looks like it holds a secret is left out whole, including in unattended runs. Pattern matching cannot catch every secret, so one it misses in a listed file can still be pushed; the list of what is saved stays an allow list to limit that.
 - The backup is never pushed to a repository known to be public. No public repo is created, and nothing is pushed to a shared repo, without a yes.
 - Restored hooks and scripts run on this machine, so restoring someone else's repo shows a clear warning that names them before the yes. Restore never deletes a local file, and keeps a copy of each file it replaces.
 - Not in this work: two-way merging between machines, sessions, history, memories, plugin caches, a hosted service or MCP connector, and changes to the `agentics` repo. The Claude app is a next step, not in this version.
