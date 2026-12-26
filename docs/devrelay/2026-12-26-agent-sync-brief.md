@@ -3,11 +3,14 @@ status: approved
 created: 2026-12-26
 updated: 2026-12-26
 repo: shawn-sandy/devrelay-agent
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/95
 priority: Medium
 difficulty: High
 ---
 
 # Implementation brief: agent-sync and agent-restore
+
+**Issue:** [#95](https://github.com/shawn-sandy/devrelay-agent/issues/95)
 
 **Goal:** Let a developer back up the skills, instructions and settings of their coding agents to a private git repo, restore them safely on a new or different machine, and share a cleaned copy that another person, developer or not, can start from. The point is to be working quickly on any machine.
 
