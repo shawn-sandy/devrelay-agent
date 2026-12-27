@@ -6,6 +6,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
+- **Blueprint pages follow the same copy rules as briefs.** Every code block has its own Copy button, also inside a step, a check or a developer task. A draft's build prompt no longer has a path to fill in: copying adds the blueprint's full text. The prompt names the branch while the default branch does not have the file, and a `built` or `done` blueprint says why it has no prompt. A blueprint that is on the default branch keeps the same prompt. The two pages share the code, and both skills share the rules in `references/copy-rules.md`. ([#99](https://github.com/shawn-sandy/devrelay-agent/issues/99))
 - **Every code block on a brief's page has its own Copy button,** in every section, also inside a check or a developer task. It copies only that block, without the fence lines.
 
 ### Changed
@@ -16,6 +17,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Fixed
 
+- A code block in a blueprint's Developer Handoff was missing from its page, and one inside a step or a check was run into its text. Both are now shown as blocks.
 - **A draft brief's page has a build prompt.** It was left out, without a word, whenever the brief was rendered outside a repository, which is how every draft is rendered. The copied prompt now includes the whole brief, so the agent needs nothing else; the page shows the instructions and says the text is added. A brief that is on the default branch keeps the same prompt. ([#94](https://github.com/shawn-sandy/devrelay-agent/issues/94))
 - A code block in a brief's Developer handoff section was missing from its page, and one inside an acceptance check was run into the check's text. Both are now shown as blocks.
 

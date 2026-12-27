@@ -14,11 +14,9 @@ The same rules run in the browser inside assets/brief.html (the `brief-view` scr
 scripts/test_brief.py at the repository root compares them.
 """
 import argparse
-import html
 import importlib.util
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -36,7 +34,6 @@ MAX_LINES = 200
 MAX_SCOPE_ITEMS = 5
 MAX_CRITERIA = 6
 
-BRANCH_PLACEHOLDER = "__BRIEF_BRANCH__"
 STATUSES = blueprint.STATUSES
 TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
 ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+\S")
@@ -148,7 +145,9 @@ def progress(spec):
 
 
 def build_shell():
-    """The blueprint's HTML shell (styles, layout, core script) with the brief view in place of the blueprint view."""
+    """The blueprint's HTML shell (styles, layout, core script) with the brief view in place of the blueprint view.
+
+    The scripts both views share, `blueprint-core` and `copy-view`, stay as they are."""
     shell = blueprint.SHELL.read_text(encoding="utf-8")
     view = re.search(r'<script id="blueprint-view">.*?</script>', shell, re.S)
     if view is None:
@@ -156,12 +155,8 @@ def build_shell():
     script = '<script id="brief-view">\n' + VIEW_JS.read_text(encoding="utf-8") + "</script>"
     shell = shell[: view.start()] + script + shell[view.end():]
     # The file chooser is visually hidden, so show its focus on the drop area (brief view only).
-    # A code block inside a checklist item must scroll within it instead of widening the page.
-    shell = shell.replace("</style>", ".drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }\n"
-                          "ul.checks li > div { flex: 1; min-width: 0; }\npre + div { margin-bottom: .75rem; }\n</style>", 1)
+    shell = shell.replace("</style>", ".drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }\n</style>", 1)
     for old, new in (
-        ('<meta name="blueprint-repo" content="__BLUEPRINT_REPO__">',
-         f'<meta name="blueprint-repo" content="__BLUEPRINT_REPO__">\n<meta name="brief-branch" content="{BRANCH_PLACEHOLDER}">'),
         ('content="DevRelay implementation-blueprint"', 'content="DevRelay implementation-brief"'),
         ("<title>Implementation blueprint</title>", "<title>Implementation brief</title>"),
         ("An implementation blueprint: a build plan shown from its markdown spec, with an objective, numbered steps that each "
@@ -179,37 +174,8 @@ def build_shell():
     return shell
 
 
-def branch_name(brief_path):
-    """The branch that holds the brief, for a brief the default branch does not have yet; "" when it does, or when git cannot tell."""
-    path = Path(brief_path).resolve()
-
-    def git(*args):
-        try:
-            found = subprocess.run(["git", "-C", str(path.parent), *args], capture_output=True, encoding="utf-8", errors="replace")
-        except OSError:
-            return None
-        return found.stdout.strip() if found.returncode == 0 else None
-
-    branch = git("symbolic-ref", "--quiet", "--short", "HEAD")
-    if not branch:  # no repository, or no branch checked out
-        return ""
-    default = git("symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
-    for ref in ([default] if default else []) + [f"refs/{place}/{name}" for place in ("remotes/origin", "heads") for name in ("main", "master")]:
-        if git("rev-parse", "--verify", "--quiet", ref + "^{commit}") is None:
-            continue
-        name = re.sub(r"^refs/(?:remotes/origin|heads)/", "", ref)
-        # A path that starts with ./ is read from the folder git runs in.
-        return "" if branch == name or git("cat-file", "-e", f"{ref}:./{path.name}") is not None else branch
-    return ""
-
-
 def embed(text, shell_text, path="", repo="", branch=""):
-    page = blueprint.embed(text, shell_text, path, repo)
-    # The branch goes in last, so a name that contains another placeholder is never searched for one. The whole tag is
-    # matched, and only once: it comes before the brief, and the escaped path and name before it cannot contain a tag.
-    # An unknown branch stays as the placeholder, which the view reads as "no branch".
-    tag = '<meta name="brief-branch" content="{}">'
-    return page.replace(tag.format(BRANCH_PLACEHOLDER), tag.format(html.escape(branch)), 1) if branch else page
+    return blueprint.embed(text, shell_text, path, repo, branch)
 
 
 def _report(issues, out):
@@ -251,9 +217,8 @@ def main(argv=None):
         print("not rendered: the output path is the markdown brief itself; choose an .html path", file=sys.stderr)
         return 1
     output.write_text(embed(text, SHELL.read_text(encoding="utf-8"), blueprint.repo_path(args.brief),
-                            blueprint.repo_name(args.brief), branch_name(args.brief)), encoding="utf-8")
-    if _status(spec) in ("built", "done"):  # errors stop the render, so this is the only page without a prompt
-        print(f"warning: the page has no build prompt, because the brief is {_status(spec)} [no-prompt]", file=sys.stderr)
+                            blueprint.repo_name(args.brief), blueprint.branch_name(args.brief)), encoding="utf-8")
+    blueprint.warn_no_prompt("brief", _status(spec))
     print(f"rendered: {output}")
     return 0
 

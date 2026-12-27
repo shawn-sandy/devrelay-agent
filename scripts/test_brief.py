@@ -345,9 +345,9 @@ Stop before committing, pushing or merging, and report what passed and what did 
         def shown(md):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(brief.main(["render", str(md)]), 0)
-            return re.search(r'name="brief-branch" content="([^"]*)"', md.with_suffix(".html").read_text(encoding="utf-8"))[1]
+            return re.search(r'name="blueprint-branch" content="([^"]*)"', md.with_suffix(".html").read_text(encoding="utf-8"))[1]
 
-        none = "__BRIEF_BRANCH__"
+        none = "__BLUEPRINT_BRANCH__"
         with tempfile.TemporaryDirectory() as folder:
             origin, repo = Path(folder) / "origin", Path(folder) / "repo"
             (origin / "docs").mkdir(parents=True)
@@ -376,14 +376,14 @@ Stop before committing, pushing or merging, and report what passed and what did 
         self.assertNotIn("Branch:", out["no-path"])
 
     def test_a_branch_name_cannot_pull_the_brief_into_the_page_as_html(self):
-        tag = '<meta name="brief-branch" content="__BRIEF_BRANCH__">'
+        tag = '<meta name="blueprint-branch" content="__BLUEPRINT_BRANCH__">'
         text = SAMPLE + '\n"><img src=x onerror=alert(1)>\n' + tag + "\n"
-        for branch in ("feat/__BLUEPRINT_SPEC__", "feat/__BLUEPRINT_PATH__", "feat/x"):
+        for branch in (*(f"feat/__BLUEPRINT_{name}__" for name in ("SPEC", "PATH", "REPO", "BRANCH")), "feat/x"):
             with self.subTest(branch=branch):
-                page = brief.embed(text, SHELL, "__BRIEF_BRANCH__", "octo/app", branch)
+                page = brief.embed(text, SHELL, "__BLUEPRINT_BRANCH__", "octo/app", branch)
                 head, rest = page.split('<script type="text/markdown" id="blueprint-spec">')
-                self.assertIn(f'<meta name="brief-branch" content="{branch}">', head)
-                self.assertIn('<meta name="blueprint-path" content="__BRIEF_BRANCH__">', head)
+                self.assertIn(f'<meta name="blueprint-branch" content="{branch}">', head)
+                self.assertIn('<meta name="blueprint-path" content="__BLUEPRINT_BRANCH__">', head)
                 self.assertNotIn("onerror", head)
                 self.assertTrue(rest.startswith(text))
 
@@ -424,7 +424,7 @@ Stop before committing, pushing or merging, and report what passed and what did 
         self.assertNotIn("at ``", out)
 
     def test_blocks_in_a_checklist_are_lifted_out_whole(self):
-        lifted = self.run_core("BriefCore.liftBlocks(input)", "- [ ] Run it.\n  ```sh\n  npm test\n    --all\n  ```\n- [ ] Next.\n  ```\n  open\n- [ ] Last.")
+        lifted = self.run_core("BlueprintCore.liftBlocks(input)", "- [ ] Run it.\n  ```sh\n  npm test\n    --all\n  ```\n- [ ] Next.\n  ```\n  open\n- [ ] Last.")
         self.assertEqual(lifted["codes"], ["npm test\n  --all"])
         # An unclosed fence hides nothing: every check after it is still listed.
         self.assertEqual(lifted["text"].count("- [ ]"), 3)

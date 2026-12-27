@@ -25,6 +25,7 @@ SHELL = Path(__file__).resolve().parents[1] / "assets" / "blueprint.html"
 PLACEHOLDER = "__BLUEPRINT_SPEC__"
 PATH_PLACEHOLDER = "__BLUEPRINT_PATH__"
 REPO_PLACEHOLDER = "__BLUEPRINT_REPO__"
+BRANCH_PLACEHOLDER = "__BLUEPRINT_BRANCH__"
 # Only addresses with a host: a local-folder remote would put a folder name from this machine on the page.
 REMOTE_RE = re.compile(r"^(?:(?:https?|ssh|git)://[^/]+/|(?:[\w.-]+@)?[\w.-]{2,}:(?!/))(.+?)(?:\.git)?/?$")
 
@@ -666,18 +667,43 @@ def repo_name(spec_path):
     return repo_slug(found.stdout) if found.returncode == 0 else ""
 
 
-def embed(spec_text, shell_text, path="", repo=""):
-    """Put the spec, its repository path (for the build prompt) and the repository's name into the HTML shell."""
+def branch_name(spec_path):
+    """The branch that holds the record, for one the default branch does not have yet; "" when it does, or when git cannot tell."""
+    path = Path(spec_path).resolve()
+
+    def git(*args):
+        try:
+            found = subprocess.run(["git", "-C", str(path.parent), *args], capture_output=True, encoding="utf-8", errors="replace")
+        except OSError:
+            return None
+        return found.stdout.strip() if found.returncode == 0 else None
+
+    branch = git("symbolic-ref", "--quiet", "--short", "HEAD")
+    if not branch:  # no repository, or no branch checked out
+        return ""
+    default = git("symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
+    for ref in ([default] if default else []) + [f"refs/{place}/{name}" for place in ("remotes/origin", "heads") for name in ("main", "master")]:
+        if git("rev-parse", "--verify", "--quiet", ref + "^{commit}") is None:
+            continue
+        name = re.sub(r"^refs/(?:remotes/origin|heads)/", "", ref)
+        # A path that starts with ./ is read from the folder git runs in.
+        return "" if branch == name or git("cat-file", "-e", f"{ref}:./{path.name}") is not None else branch
+    return ""
+
+
+def embed(spec_text, shell_text, path="", repo="", branch=""):
+    """Put the spec, its repository path, the repository's name and the branch (for the build prompt) into the HTML shell."""
     if PLACEHOLDER not in shell_text:
         raise ValueError("HTML shell has no spec placeholder")
     # All placeholders are replaced in one pass over the original shell, so text that was just inserted
     # (a path or a spec that happens to contain a placeholder) is never searched again.
-    # An unknown path stays as the placeholder, which the view reads as "no path".
+    # An unknown value stays as the placeholder, which the view reads as "none".
     def attribute(value):
         return value.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
 
     values = {PLACEHOLDER: safe_spec(spec_text), PATH_PLACEHOLDER: attribute(path) or PATH_PLACEHOLDER,
-              REPO_PLACEHOLDER: attribute(repo) or REPO_PLACEHOLDER}
+              REPO_PLACEHOLDER: attribute(repo) or REPO_PLACEHOLDER,
+              BRANCH_PLACEHOLDER: attribute(branch) or BRANCH_PLACEHOLDER}
     done = set()
 
     def swap(match):
@@ -699,6 +725,12 @@ def safe_spec(spec_text):
 def _report(issues, out):
     for level, code, message in issues:
         print(f"{level}: {message} [{code}]", file=out)
+
+
+def warn_no_prompt(kind, status):
+    """Say that the page has no build prompt. Errors stop the render, so these two are the only pages without one."""
+    if status in ("built", "done"):
+        print(f"warning: the page has no build prompt, because the {kind} is {status} [no-prompt]", file=sys.stderr)
 
 
 def main(argv=None):
@@ -730,8 +762,9 @@ def main(argv=None):
     if output.resolve() == args.spec.resolve() or (output.exists() and output.samefile(args.spec)):
         print("not rendered: the output path is the markdown spec itself; choose an .html path", file=sys.stderr)
         return 1
-    output.write_text(embed(text, args.shell.read_text(encoding="utf-8"), repo_path(args.spec), repo_name(args.spec)),
-                      encoding="utf-8")
+    output.write_text(embed(text, args.shell.read_text(encoding="utf-8"), repo_path(args.spec), repo_name(args.spec),
+                            branch_name(args.spec)), encoding="utf-8")
+    warn_no_prompt("blueprint", progress(spec)["status"])
     print(f"rendered: {output}")
     return 0
 

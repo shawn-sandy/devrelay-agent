@@ -334,6 +334,14 @@ class RenderTests(unittest.TestCase):
         self.assertIn('<meta name="blueprint-path" content="docs/__BLUEPRINT_SPEC__.md">', html)
         block = re.search(r'<script type="text/markdown" id="blueprint-spec">(.*?)</script>', html, re.S)[1]
         self.assertEqual(re.sub(r"<\\(\\*)(/script|!--)", r"<\1\2", block, flags=re.I), spec)
+        for token in (blueprint.PLACEHOLDER, blueprint.PATH_PLACEHOLDER, blueprint.REPO_PLACEHOLDER, blueprint.BRANCH_PLACEHOLDER):
+            with self.subTest(token=token):
+                page = blueprint.embed(spec, SHELL, f"docs/{token}.md", "octo/app", f"feat/{token}")
+                head, rest = page.split('<script type="text/markdown" id="blueprint-spec">')
+                self.assertIn(f'<meta name="blueprint-path" content="docs/{token}.md">', head)
+                self.assertIn(f'<meta name="blueprint-branch" content="feat/{token}">', head)
+                self.assertNotIn("<b>bold</b>", head)
+                self.assertTrue(rest.startswith(blueprint.safe_spec(spec)))
 
     def test_cli_check_status_render(self):
         good = self.dir / "good.md"
@@ -659,8 +667,8 @@ class BuildPromptTests(unittest.TestCase):
             script.write_text(core +
                               "\nconst cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
                               "const out = {};\n"
-                              "for (const [k, [t, p, r = '']] of Object.entries(cases)) out[k] = module.exports.buildPrompt("
-                              "module.exports.parse(t), p, r);\n"
+                              "for (const [k, [t, p, r = '', b = '']] of Object.entries(cases)) out[k] = module.exports.buildPrompt("
+                              "module.exports.parse(t), p, r, b);\n"
                               "process.stdout.write(JSON.stringify(out));\n", encoding="utf-8")
             result = subprocess.run(["node", str(script)], input=json.dumps(cases), capture_output=True,
                                     text=True, timeout=60)
@@ -674,6 +682,93 @@ class BuildPromptTests(unittest.TestCase):
         })
         self.assertIn("\nRepository: octo/app.\n", out["repo"])
         self.assertNotIn("Repository:", out["no-repo"])
+
+    def test_prompt_with_a_known_path_is_unchanged_word_for_word(self):
+        before = """Build the implementation blueprint at `docs/devrelay/plan.md`: "Readers keep dark mode on every page".
+Repository: octo/app.
+%sRead it all first; it is also the progress record.
+Done when: toggling once and reloading any page renders dark.
+%s
+Set `status: in-progress` when you start. Tick a step (`3. [x]`) or criterion (`- [x]`) only after its Verify passes.
+Run every check yourself. Leave one you cannot finish open, with an indented `Blocked:` line: what you tried, what stopped it. `After release:` checks wait.
+Stop before committing, pushing or merging, and report what passed and what did not."""
+        team = ("Use the Build Team skill with one part per lane, merged in this order: theme, app, lead. "
+                "Each part changes only its lane's files; the lead lane runs last.")
+        branch = "Branch: `feat/x`. The blueprint is not on the default branch yet, so switch to this one before you look for it, and build there.\n"
+        path, no_lanes = "docs/devrelay/plan.md", re.sub(r"^### Lane:.*\n", "", VALID, flags=re.M)
+        out = self.prompts({"lanes": [VALID, path, "octo/app"], "chain": [no_lanes, path, "octo/app"], "branch": [VALID, path, "octo/app", "feat/x"]})
+        self.assertEqual(out["lanes"], before % ("", team))
+        self.assertEqual(out["chain"], before % ("", "Build the steps in their written order, one at a time."))
+        self.assertEqual(out["branch"], before % (branch, team))
+
+    def test_a_draft_without_a_path_is_copied_whole_with_its_prompt(self):
+        text = VALID.replace("status: in-progress", "status: draft").replace("[x]", "[ ]").replace("## Previews", "````md\n```\ninner\n```\n````\n\n## Previews")
+        with tempfile.TemporaryDirectory() as folder:
+            spec = Path(folder) / "draft-blueprint.md"
+            spec.write_text(text, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(blueprint.main(["render", str(spec)]), 0)
+            page = spec.with_suffix(".html").read_text(encoding="utf-8")
+        self.assertIn('name="blueprint-path" content="__BLUEPRINT_PATH__"', page)
+        body = re.search(r'<script type="text/markdown" id="blueprint-spec">(.*?)</script>', page, re.S)[1]
+        shown = re.sub(r"<\\(\\*)(/script|!--)", r"<\1\2", body, flags=re.I)
+        prompt = self.prompts({"draft": [shown, ""]})["draft"]
+        core = re.search(r'<script id="blueprint-core">(.*?)</script>', SHELL, re.S)[1]
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "copy.cjs"
+            script.write_text(core + "\nconst [p, t] = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
+                              "process.stdout.write(module.exports.withText('blueprint', p, t));\n", encoding="utf-8")
+            result = subprocess.run(["node", str(script)], input=json.dumps([prompt, shown]), capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("get my approval before changing any code", result.stdout)
+        self.assertIn("Once I approve it, save it in the repository", result.stdout)
+        self.assertNotIn("<path", prompt)
+        self.assertTrue(result.stdout.endswith("\n\nThe blueprint:\n\n`````markdown\n" + text + "`````"))
+
+    def test_render_names_a_branch_the_default_branch_lacks_and_warns_without_a_prompt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                subprocess.run(["git", "-C", folder, "-c", "user.name=t", "-c", "user.email=t@example.com", *args], check=True, capture_output=True)
+
+            def render(name, text):
+                spec = Path(folder) / name
+                spec.write_text(text, encoding="utf-8")
+                err = io.StringIO()
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                    self.assertEqual(blueprint.main(["render", str(spec)]), 0)
+                page = spec.with_suffix(".html").read_text(encoding="utf-8")
+                return re.search(r'name="blueprint-branch" content="([^"]*)"', page)[1], err.getvalue()
+
+            (Path(folder) / "old.md").write_text(VALID, encoding="utf-8")
+            git("init", "-q")
+            git("symbolic-ref", "HEAD", "refs/heads/main")
+            git("add", "old.md")
+            git("commit", "-qm", "one")
+            self.assertEqual(render("new.md", VALID)[0], blueprint.BRANCH_PLACEHOLDER)
+            git("switch", "-qc", "feat/x")
+            branch, err = render("new.md", VALID)
+            self.assertEqual(branch, "feat/x")
+            self.assertNotIn("[no-prompt]", err)
+            self.assertEqual(render("old.md", VALID)[0], blueprint.BRANCH_PLACEHOLDER)
+            ticked = re.sub(r"^(\d+\. )(?!\[)", r"\1[x] ", VALID.replace("[ ]", "[x]"), flags=re.M)
+            for status in ("built", "done"):
+                self.assertIn(f"because the blueprint is {status} [no-prompt]", render("new.md", ticked.replace("status: in-progress", f"status: {status}"))[1])
+
+    def test_blocks_stay_with_their_step_and_change_no_count(self):
+        text = VALID.replace("3. Mount the provider. Why:", "3. Mount the provider.\n   ```sh\n   echo Why: Verify:\n     --x\n   ```\n   Why:")
+        core = re.search(r'<script id="blueprint-core">(.*?)</script>', SHELL, re.S)[1]
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "steps.cjs"
+            script.write_text(core + "\nconst C = module.exports, s = C.parse(require('fs').readFileSync(0, 'utf8'));\n"
+                              "const l = C.liftBlocks(s.sections.steps), p = C.parseSteps(l.text.split('\\n'));\n"
+                              "process.stdout.write(JSON.stringify({ codes: l.codes, step: p.steps[2], shape: [s, p].map((x) => [x.steps.map((i) => [i.number, i.done, i.lane, i.phase]), x.lanes]) }));\n", encoding="utf-8")
+            result = subprocess.run(["node", str(script)], input=text, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = json.loads(result.stdout)
+        self.assertEqual(out["codes"], ["echo Why: Verify:\n  --x"])
+        self.assertEqual(out["step"]["action"], "Mount the provider. \u00020\u0002")
+        self.assertEqual(out["step"]["why"], "pages need it.")
+        self.assertEqual(out["shape"][0], out["shape"][1])
 
     def test_prompt_asks_for_the_page_only_when_there_is_one(self):
         paged = VALID.replace("---\n\n#", "artifact: slug-1\n---\n\n#", 1)
@@ -711,11 +806,14 @@ class BuildPromptTests(unittest.TestCase):
         self.assertIn("It is still a draft: summarize it and get my approval before changing any code.", out["draft"])
         self.assertIsNone(out["done"])
         self.assertIsNone(out["broken"])
-        self.assertIn("<path to this blueprint's .md file>", out["no-path"])
+        self.assertTrue(out["no-path"].startswith('Build the implementation blueprint at the end of this prompt: "'))
+        self.assertNotIn("<path", out["no-path"])
         for name, prompt in out.items():
             if prompt is not None:
                 with self.subTest(case=name):
                     body = prompt.split("Settle these open questions")[0]
+                    # A prompt with no file to point at says where to save one, in the brief's words; the whole spec follows it anyway.
+                    body = re.sub(r"^If it is not in the repository yet, .*\n", "", body, flags=re.M)
                     self.assertLessEqual(len(body.split()), 140)
 
     def test_a_later_part_checks_the_earlier_ones_first(self):
@@ -773,7 +871,7 @@ class BuildPromptTests(unittest.TestCase):
 
     def test_view_shows_and_copies_the_prompt(self):
         self.assertIn('id="copy-prompt"', SHELL)
-        self.assertIn("copyOn('copy-prompt', prompt)", SHELL)
+        self.assertIn("copyOn('copy-prompt', known ? prompt : core.withText('blueprint', prompt, text))", SHELL)
         # Framed viewers block the Clipboard API, so the view must fall back to execCommand.
         self.assertIn("document.execCommand('copy')", SHELL)
         self.assertIn("'__BLUEPRINT' + '_PATH__'", SHELL)

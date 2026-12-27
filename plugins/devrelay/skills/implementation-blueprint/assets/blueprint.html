@@ -6,6 +6,7 @@
 <meta name="generator" content="DevRelay implementation-blueprint">
 <meta name="blueprint-path" content="__BLUEPRINT_PATH__">
 <meta name="blueprint-repo" content="__BLUEPRINT_REPO__">
+<meta name="blueprint-branch" content="__BLUEPRINT_BRANCH__">
 <title>Implementation blueprint</title>
 <meta name="claude:search" content="An implementation blueprint: a build plan shown from its markdown spec, with an objective, numbered steps that each have a why and a verify, acceptance criteria as checkboxes, and a status chip with a progress bar. Lanes and phases group the steps. Also called a project plan or implementation plan.">
 <style>
@@ -64,6 +65,10 @@ pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid v
 .group { border-left: 3px solid var(--line); padding-left: .9rem; margin: 1rem 0; }
 .group .meta { font-size: .85rem; color: var(--muted); margin: 0 0 .3rem; }
 ul.checks { list-style: none; padding: 0; }
+/* A code block inside a check or a step scrolls within it instead of widening the page. */
+ul.checks li > div { flex: 1; min-width: 0; }
+.step .action, .step dl, .step dd { min-width: 0; }
+pre + div { margin-bottom: .75rem; }
 ul.checks li { display: flex; gap: .55rem; align-items: baseline; padding: .2rem 0; }
 .box { flex: none; width: 1.05rem; height: 1.05rem; border: 2px solid var(--muted); border-radius: 4px; display: inline-grid;
   place-items: center; font-size: .75rem; line-height: 1; transform: translateY(.15rem); }
@@ -185,6 +190,38 @@ const BlueprintCore = (() => {
 
   /** A missing status means draft; an empty one stays empty and fails the check. @param {string|undefined} status */
   const statusOf = (status) => { const s = (status === undefined ? 'draft' : status).toLowerCase(); return Object.hasOwn(LEGACY_STATUS, s) ? LEGACY_STATUS[s] : s; };
+
+  /** @param {string} s */
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
+
+  /** A block's lines as one text, without the indent of the fence that opened it. @param {string[]} body @param {string} opener */
+  const blockText = (body, opener) => {
+    const indent = new RegExp(`^[ \\t]{0,${opener.length - opener.trimStart().length}}`);
+    return body.map((line) => line.replace(indent, '')).join('\n');
+  };
+
+  /**
+   * A list's text with each closed fenced block swapped for a marker (\u0002, its number, \u0002) that stays with its item,
+   * so the page can show the block there. An unclosed fence is left alone, so it cannot hide the items after it.
+   * @param {string} text @param {boolean} [keepItems] leave lines that count as checks in the list, as parseChecks counts them inside a fence too
+   * @returns {{text: string, codes: string[]}}
+   */
+  function liftBlocks(text, keepItems = false) {
+    const lines = text.replace(/\u0002/g, '').split('\n');
+    /** @type {string[]} */ const out = [];
+    /** @type {string[]} */ const codes = [];
+    for (let i = 0; i < lines.length; i++) {
+      const s = lines[i].trim();
+      const fence = s.startsWith('```') ? fenceOf(s) : null;
+      const end = fence ? lines.findIndex((l, at) => at > i && closes(l.trim(), fence)) : -1;
+      if (end < 0) { out.push(lines[i]); continue; }
+      const body = lines.slice(i + 1, end);
+      out.push(`  \u0002${codes.length}\u0002`, ...(keepItems ? body.filter((l) => CHECK_RE.test(l)) : []));
+      codes.push(blockText(body, lines[i]));
+      i = end;
+    }
+    return { text: out.join('\n'), codes };
+  }
 
   /** @param {string} input @returns {Spec} */
   function parse(input) {
@@ -417,6 +454,25 @@ const BlueprintCore = (() => {
    * @param {string|undefined} slug @param {string} rules the skill and file that say how @returns {string[]} */
   const pagePrompt = (slug, rules) => (slug
     ? [`Keep its published page (\`artifact:\` in the front matter) in step: after every tick and status change, republish it as ${rules} says.`] : []);
+
+  /** What the build prompt says when the default branch does not have the record yet.
+   * @param {string} kind brief or blueprint @param {string} path @param {string} branch @returns {string[]} */
+  const branchPrompt = (kind, path, branch) => (path && branch
+    ? [`Branch: \`${branch}\`. The ${kind} is not on the default branch yet, so switch to this one before you look for it, and build there.`] : []);
+
+  /** What the build prompt says when the record has no known file. @param {string} path @param {boolean} draft @returns {string[]} */
+  const savePrompt = (path, draft) => (path ? [] : [(draft ? 'Once I approve it, save it' : 'If it is not in the repository yet, save it') +
+    ' in the repository as a markdown file (in its plans folder, or `docs/devrelay/`), and make every status change and tick in that file.']);
+
+  /**
+   * The prompt with the record's whole markdown after it, for a record with no file to point at.
+   * The fence is longer than any run of backticks in the record, so the record cannot close it early.
+   * @param {string} kind brief or blueprint @param {string} prompt @param {string} text
+   */
+  function withText(kind, prompt, text) {
+    const fence = '`'.repeat(Math.max(3, ...(text.match(/`+/g) || []).map((run) => run.length)) + 1);
+    return `${prompt}\n\nThe ${kind}:\n\n${fence}markdown\n${text}${text.endsWith('\n') ? '' : '\n'}${fence}`;
+  }
 
   /** @param {string[]} lines @returns {Preview[]} */
   function parsePreviews(lines) {
@@ -713,14 +769,16 @@ const BlueprintCore = (() => {
    * @param {string} repo the repository's name (owner/name), or '' when unknown
    * @returns {string|null}
    */
-  function buildPrompt(spec, path, repo = '') {
+  function buildPrompt(spec, path, repo = '', branch = '') {
     const status = statusOf(spec.meta.status);
     if (status === 'built' || status === 'done' || check(spec).some((i) => i.level === 'error')) return null;
-    const where = path ? '`' + path + '`' : "<path to this blueprint's .md file>";
+    const where = path ? '`' + path + '`' : 'the end of this prompt';
     const lines = [`Build the implementation blueprint at ${where}: "${spec.title}".`];
     if (repo) lines.push(`Repository: ${repo}.`);
+    lines.push(...branchPrompt('blueprint', path, branch));
     if (status === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
     lines.push('Read it all first; it is also the progress record.');
+    lines.push(...savePrompt(path, status === 'draft'));
     const part = partOf(spec.meta.part);
     if (part && part.number > 1) lines.push(`Part ${part.number} of ${part.total}: first confirm parts it awaits are built (or accepted open), merged and match this plan.`);
     const objective = spec.sections['objective'] || '';
@@ -764,10 +822,100 @@ const BlueprintCore = (() => {
     return name && name.toLowerCase() !== 'none' ? name : null;
   }
 
-  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, checkStatus, needsVerification, buildChecks, releaseChecks, releaseProgress, progressLabel, handoffProgress, handoffGroups, handoffPrompt, CHECKS_PROMPT, pagePrompt };
+  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, checkStatus, needsVerification, buildChecks, releaseChecks, releaseProgress, progressLabel, handoffProgress, handoffGroups, handoffPrompt, CHECKS_PROMPT, pagePrompt,
+    parseSteps, parseChecks, branchPrompt, savePrompt, withText, liftBlocks, blockText, esc };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BlueprintCore;
+</script>
+
+<script id="copy-view">
+// @ts-check
+// What the blueprint's page and the brief's page share: code blocks with their own Copy button, checklists that can hold
+// one, and the Build prompt section. `brief.py shell` keeps this script and replaces only the view after it.
+
+/** @typedef {{text: string, codes: string[], where: string}} Lifted a section with its blocks taken out, and its name */
+
+const CopyView = (() => {
+  const { esc } = BlueprintCore;
+  /** @param {string} id */
+  const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+  /** What each block's Copy button copies, in page order. @type {string[]} */
+  let copies = [];
+  const reset = () => { copies = []; };
+
+  /** A code block with its own Copy button, whose name says which block it is. @param {string} code @param {string} where its section's name */
+  function codeBlock(code, where) {
+    const n = copies.push(code);
+    return `<pre><code>${esc(code)}</code></pre>` +
+      `<div><button type="button" id="copy-block-${n}">Copy<span class="visually-hidden"> code block ${n}, ${esc(where)}</span></button></div>`;
+  }
+
+  /** @param {string} text @param {string} where @param {boolean} [keepItems] see liftBlocks @returns {Lifted} */
+  const liftSection = (text, where, keepItems = false) => ({ ...BlueprintCore.liftBlocks(text, keepItems), where });
+
+  /** Puts the blocks back where their markers are in finished HTML. @param {string} html @param {Lifted} lifted */
+  const fillBlocks = (html, lifted) => html.replace(/\u0002(\d+)\u0002/g, (_, i) => (lifted.codes[Number(i)] === undefined ? '' : codeBlock(lifted.codes[Number(i)], lifted.where)));
+
+  /** Blocks that belong to no item, such as one above the first. @param {Lifted} lifted @param {{text: string}[]} items */
+  const looseBlocks = (lifted, items) => lifted.codes
+    .filter((_, i) => !items.some((item) => item.text.includes(`\u0002${i}\u0002`))).map((code) => codeBlock(code, lifted.where)).join('');
+
+  /** @param {boolean} on */
+  const box = (on) => `<span class="box${on ? ' on' : ''}" role="img" aria-label="${on ? 'done' : 'not done'}">${on ? '✓' : ''}</span>`;
+
+  /** @param {{done: boolean, text: string}[]} items @param {(text: string) => string} inline @param {Lifted} lifted */
+  const checklist = (items, inline, lifted) => '<ul class="checks">' +
+    items.map((item) => `<li>${box(item.done)}<div>${fillBlocks(inline(item.text), lifted)}</div></li>`).join('') + '</ul>';
+
+  /** The branch that holds the record when the default branch does not have it yet, or ''. */
+  function branch() {
+    const meta = document.querySelector('meta[name="blueprint-branch"]');
+    const name = meta ? meta.getAttribute('content') || '' : '';
+    return name === '__BLUEPRINT' + '_BRANCH__' ? '' : name;
+  }
+
+  /**
+   * The Build prompt section, or one line saying why there is none.
+   * @param {string} kind brief or blueprint @param {string} source what the page calls its markdown
+   * @param {string|null} prompt @param {string} status @param {boolean} known whether the prompt names a file
+   */
+  function buildPromptSection(kind, source, prompt, status, known) {
+    const body = prompt !== null
+      ? `<p class="hint">Paste this into your coding agent to build the ${kind}. It is assembled from the ${source} above.` +
+        (known ? '' : ` The ${kind}'s full text is added after it when you copy.`) + '</p>' +
+        `<pre class="prompt"><code id="build-prompt">${esc(prompt)}</code></pre>` +
+        '<p><button type="button" id="copy-prompt">Copy build prompt</button></p>'
+      : ['built', 'done'].includes(status) ? `<p class="hint">No build prompt: this ${kind} is already ${esc(status)}.</p>` : '';
+    return body && `<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>${body}</section>`;
+  }
+
+  /** Framed viewers (artifact pages, browser panes) block the Clipboard API by permissions policy; fall back to execCommand.
+   * @param {string} id @param {string} value */
+  const copyOn = (id, value) => byId(id).addEventListener('click', async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(value); ok = true; } catch {
+      const area = document.createElement('textarea');
+      area.value = value;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(area);
+      area.select();
+      area.setSelectionRange(0, value.length); // iOS Safari ignores select() on a readonly field
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      area.remove();
+      byId(id).focus();
+    }
+    // Only the first words change, so a block's button keeps the hidden part of its name.
+    /** @type {ChildNode} */ (byId(id).firstChild).textContent = ok ? 'Copied' : 'Copy failed';
+  });
+
+  /** Makes every block's button work, once the page's HTML is in place. */
+  const wire = () => copies.forEach((code, i) => copyOn(`copy-block-${i + 1}`, code));
+
+  return { reset, codeBlock, liftSection, fillBlocks, looseBlocks, box, checklist, branch, buildPromptSection, copyOn, wire };
+})();
 </script>
 
 <script id="blueprint-view">
@@ -775,7 +923,7 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
 (() => {
   const SHOWN = ['objective', 'parts', 'context', 'decisions', 'files', 'steps', 'tests', 'acceptance criteria', 'developer handoff', 'verification', 'previews', 'follow-ups', 'open questions'];
   /** @type {Record<string, string>} */
-  const LABELS = { 'developer handoff': 'Yours', 'acceptance criteria': 'Build checks', 'follow-ups': 'Follow-ups', 'open questions': 'Open questions' };
+  const LABELS = { steps: 'Steps', 'developer handoff': 'Yours', 'acceptance criteria': 'Build checks', 'follow-ups': 'Follow-ups', 'open questions': 'Open questions' };
   /** @param {string} id */
   const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -793,8 +941,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
   darkQuery.addEventListener('change', syncTheme);
   syncTheme();
 
-  /** @param {string} s */
-  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c);
+  const { esc } = BlueprintCore;
+  const { box, codeBlock, copyOn, fillBlocks, liftSection, checklist, looseBlocks, buildPromptSection } = CopyView;
 
   /** Inline markdown: code, bold, italics and http(s) links. Everything else is escaped. @param {string} text */
   function inline(text) {
@@ -807,8 +955,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     return s.replace(/\u0000(\d+)\u0000/g, (_, i) => '<code>' + esc(codes[Number(i)]) + '</code>');
   }
 
-  /** Block markdown for free-text sections. @param {string} text */
-  function blocks(text) {
+  /** Block markdown for free-text sections. @param {string} text @param {string} where its section's name */
+  function blocks(text, where) {
     const lines = text.split('\n');
     let html = '';
     /** @type {string[]} */ let para = [];
@@ -825,7 +973,7 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
         const fence = s.slice(0, s.length - s.replace(/^`+/, '').length);
         /** @type {string[]} */ const body = [];
         for (i++; i < lines.length && !(lines[i].trim().startsWith(fence) && lines[i].trim().replace(/`/g, '') === ''); i++) body.push(lines[i]);
-        html += '<pre><code>' + esc(body.join('\n')) + '</code></pre>';
+        html += codeBlock(BlueprintCore.blockText(body, line), where);
         continue;
       }
       if (!s) { flush(); continue; }
@@ -838,8 +986,8 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
         const tag = b ? 'ul' : 'ol';
         if (!list || list.tag !== tag) { if (list) flush(); list = { tag, items: [] }; }
         const body = b ? b[2] : /** @type {RegExpExecArray} */ (n)[1];
-        const box = b && b[1] !== undefined ? box2(b[1].toLowerCase() === 'x') + ' ' : '';
-        list.items.push(box + inline(body));
+        const tick = b && b[1] !== undefined ? box(b[1].toLowerCase() === 'x') + ' ' : '';
+        list.items.push(tick + inline(body));
         continue;
       }
       if (list && line.startsWith('  ')) { list.items[list.items.length - 1] += ' ' + inline(s); continue; }
@@ -849,26 +997,24 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
     return html;
   }
 
-  /** @param {boolean} on */
-  const box2 = (on) => `<span class="box${on ? ' on' : ''}" role="img" aria-label="${on ? 'done' : 'not done'}">${on ? '✓' : ''}</span>`;
+  /** @param {Task[]} tasks @param {Lifted} lifted */
+  const handoffHtml = (tasks, lifted) => BlueprintCore.handoffGroups(tasks).map(({ name, tasks: list }) => (name ? `<h3>${esc(name)}</h3>` : '') +
+    checklist(list.map((t) => ({ ...t, text: t.text.replace(/\b(Why you|Blocks|Confirm):/g, '**$1:**') })), inline, lifted)).join('');
 
-  /** @param {Task[]} tasks */
-  const handoffHtml = (tasks) => BlueprintCore.handoffGroups(tasks).map(({ name, tasks: list }) => (name ? `<h3>${esc(name)}</h3>` : '') + '<ul class="checks">' +
-    list.map((t) => `<li>${box2(t.done)}<span>${inline(t.text.replace(/\b(Why you|Blocks|Confirm):/g, '**$1:**'))}</span></li>`).join('') + '</ul>').join('');
-
-  /** @param {Check[]} items */
-  const checksHtml = (items) => '<ul class="checks">' + items.map((c) => `<li>${box2(c.done)}<span>${inline(c.text)}</span></li>`).join('') + '</ul>';
-
-  /** @param {Step} step */
-  function stepCard(step) {
+  /** @param {Step} step @param {Lifted} lifted */
+  function stepCard(step, lifted) {
+    /** @param {string} text */
+    const show = (text) => fillBlocks(inline(text), { ...lifted, where: `Step ${step.number}` });
     return `<li class="card step${step.done ? ' done' : ''}" id="step-${step.number}">` +
       `<span class="num" aria-hidden="true">${step.done ? '✓' : step.number + '.'}</span>` +
-      `<div class="action"><span class="visually-hidden">Step ${step.number}${step.done ? ', done' : ''}: </span>${inline(step.action)}</div>` +
-      `<dl><dt>Why</dt><dd>${inline(step.why || '—')}</dd><dt>Verify</dt><dd>${inline(step.verify || '—')}</dd></dl></li>`;
+      `<div class="action"><span class="visually-hidden">Step ${step.number}${step.done ? ', done' : ''}: </span>${show(step.action)}</div>` +
+      `<dl><dt>Why</dt><dd>${show(step.why || '—')}</dd><dt>Verify</dt><dd>${show(step.verify || '—')}</dd></dl></li>`;
   }
 
-  /** @param {Spec} spec */
-  function stepsHtml(spec) {
+  /** @param {string} section the Steps section's markdown */
+  function stepsHtml(section) {
+    const lifted = liftSection(section, LABELS['steps']);
+    const spec = BlueprintCore.parseSteps(lifted.text.split('\n'));
     // Group runs of consecutive steps in written order, so a repeated phase name stays a separate group.
     /** @type {{lane: string|null, phase: string|null, steps: Step[]}[]} */ const groups = [];
     for (const step of spec.steps) {
@@ -876,7 +1022,7 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
       if (last && last.lane === step.lane && last.phase === step.phase) last.steps.push(step);
       else groups.push({ lane: step.lane, phase: step.phase, steps: [step] });
     }
-    let html = '';
+    let html = looseBlocks(lifted, spec.steps);
     /** @type {string|null|undefined} */ let lastLane = undefined;
     for (const { lane: laneName, phase: phaseName, steps } of groups) {
       if (laneName !== lastLane && laneName) {
@@ -888,7 +1034,7 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
       }
       lastLane = laneName;
       if (phaseName) html += `<h3>Phase: ${esc(phaseName)}</h3>`;
-      html += `<ol class="steps" style="list-style:none;padding:0" start="${steps[0].number}">` + steps.map(stepCard).join('') + '</ol>';
+      html += `<ol class="steps" style="list-style:none;padding:0" start="${steps[0].number}">` + steps.map((step) => stepCard(step, lifted)).join('') + '</ol>';
     }
     if (lastLane) html += '</div>';
     return html;
@@ -960,55 +1106,37 @@ if (typeof module !== 'undefined') module.exports = BlueprintCore;
         issues.map((i) => `<li class="${i.level}">${esc(i.message)}</li>`).join('') + '</ul></section>';
     }
     const order = [...SHOWN.filter((k) => Object.hasOwn(spec.sections, k)), ...spec.order.filter((k, i) => !SHOWN.includes(k) && spec.order.indexOf(k) === i)];
+    CopyView.reset();
     for (const key of order) {
       const label = Object.hasOwn(LABELS, key) ? LABELS[key] : key.charAt(0).toUpperCase() + key.slice(1);
       const id = 'section-' + key.replace(/[^a-z0-9]+/g, '-');
+      const lifted = liftSection(spec.sections[key], label, key === 'acceptance criteria');
+      const criteria = key === 'acceptance criteria' ? core.parseChecks(lifted.text.split('\n')) : [];
+      const tasks = key === 'developer handoff' ? core.parseHandoff(lifted.text) : [];
       let body;
-      if (key === 'steps') body = stepsHtml(spec);
-      else if (key === 'acceptance criteria') body = checksHtml(core.buildChecks(spec.criteria));
-      else if (key === 'developer handoff' && spec.handoff.length) body = handoffHtml(spec.handoff);
+      if (key === 'steps') body = stepsHtml(spec.sections[key]);
+      else if (key === 'acceptance criteria') body = looseBlocks(lifted, criteria) + checklist(core.buildChecks(criteria), inline, lifted);
+      else if (tasks.length) body = looseBlocks(lifted, tasks) + handoffHtml(tasks, lifted);
       else if (key === 'previews') body = previewsHtml(spec);
-      else body = blocks(spec.sections[key]);
+      else body = blocks(spec.sections[key], label);
       html += `<section aria-labelledby="${id}"><h2 id="${id}">${esc(label)}</h2>${body}</section>`;
-      const later = key === 'acceptance criteria' ? core.releaseChecks(spec.criteria) : [];
-      if (later.length) html += `<section aria-labelledby="section-after-release"><h2 id="section-after-release">After release</h2>${checksHtml(later)}</section>`;
+      const later = key === 'acceptance criteria' ? core.releaseChecks(criteria) : [];
+      if (later.length) html += `<section aria-labelledby="section-after-release"><h2 id="section-after-release">After release</h2>${checklist(later, inline, { ...lifted, where: 'After release' })}</section>`;
     }
     const meta = document.querySelector('meta[name="blueprint-path"]');
     const path = meta ? meta.getAttribute('content') || '' : '';
     const known = path === '__BLUEPRINT' + '_PATH__' ? '' : path;
     const promptRepo = spec.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
-    const prompt = core.buildPrompt(spec, known, promptRepo);
-    if (prompt !== null) {
-      html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
-        '<p class="hint">Paste this into your coding agent to build the blueprint. It is assembled from the spec above.</p>' +
-        `<pre class="prompt"><code id="build-prompt">${esc(prompt)}</code></pre>` +
-        '<p><button type="button" id="copy-prompt">Copy build prompt</button></p></section>';
-    }
+    const prompt = core.buildPrompt(spec, known, promptRepo, CopyView.branch());
+    html += buildPromptSection('blueprint', 'spec', prompt, prog.status, known !== '');
     // Copy only: the .md file already lives in the repository, and framed viewers (artifact pages) refuse file saves.
     html += '<div class="tools"><button type="button" id="copy">Copy markdown</button></div>' +
       (known ? `<p class="hint">This page is a view of <code>${esc(known)}</code> in the repository. Edit that file, not this page.</p>`
         : '<p class="hint">This page is a view of the markdown spec. Edit the <code>.md</code> file, not this page.</p>');
     byId('content').innerHTML = html;
-    /** Framed viewers (artifact pages, browser panes) block the Clipboard API by permissions policy; fall back to execCommand.
-     * @param {string} id @param {string} value */
-    const copyOn = (id, value) => byId(id).addEventListener('click', async () => {
-      let ok = false;
-      try { await navigator.clipboard.writeText(value); ok = true; } catch {
-        const area = document.createElement('textarea');
-        area.value = value;
-        area.setAttribute('readonly', '');
-        area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-        document.body.appendChild(area);
-        area.select();
-        area.setSelectionRange(0, value.length); // iOS Safari ignores select() on a readonly field
-        try { ok = document.execCommand('copy'); } catch { ok = false; }
-        area.remove();
-        byId(id).focus();
-      }
-      byId(id).textContent = ok ? 'Copied' : 'Copy failed';
-    });
     copyOn('copy', text);
-    if (prompt !== null) copyOn('copy-prompt', prompt);
+    if (prompt !== null) copyOn('copy-prompt', known ? prompt : core.withText('blueprint', prompt, text));
+    CopyView.wire();
   }
 
   function openPanel() {
