@@ -375,6 +375,18 @@ Stop before committing, pushing or merging, and report what passed and what did 
         self.assertEqual(out["branch"].replace(line, ""), out["plain"])
         self.assertNotIn("Branch:", out["no-path"])
 
+    def test_a_branch_name_cannot_pull_the_brief_into_the_page_as_html(self):
+        tag = '<meta name="brief-branch" content="__BRIEF_BRANCH__">'
+        text = SAMPLE + '\n"><img src=x onerror=alert(1)>\n' + tag + "\n"
+        for branch in ("feat/__BLUEPRINT_SPEC__", "feat/__BLUEPRINT_PATH__", "feat/x"):
+            with self.subTest(branch=branch):
+                page = brief.embed(text, SHELL, "__BRIEF_BRANCH__", "octo/app", branch)
+                head, rest = page.split('<script type="text/markdown" id="blueprint-spec">')
+                self.assertIn(f'<meta name="brief-branch" content="{branch}">', head)
+                self.assertIn('<meta name="blueprint-path" content="__BRIEF_BRANCH__">', head)
+                self.assertNotIn("onerror", head)
+                self.assertTrue(rest.startswith(text))
+
     def test_render_warns_when_it_leaves_the_prompt_out(self):
         ticked = SAMPLE.replace("[ ]", "[x]")
         with tempfile.TemporaryDirectory() as folder:

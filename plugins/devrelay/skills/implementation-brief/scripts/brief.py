@@ -204,11 +204,12 @@ def branch_name(brief_path):
 
 
 def embed(text, shell_text, path="", repo="", branch=""):
-    # The branch goes in first, so a brief that happens to contain its placeholder is not touched.
-    # An unknown one stays as the placeholder, which the view reads as "no branch".
-    if branch:
-        shell_text = shell_text.replace(f'content="{BRANCH_PLACEHOLDER}"', f'content="{html.escape(branch)}"', 1)
-    return blueprint.embed(text, shell_text, path, repo)
+    page = blueprint.embed(text, shell_text, path, repo)
+    # The branch goes in last, so a name that contains another placeholder is never searched for one. The whole tag is
+    # matched, and only once: it comes before the brief, and the escaped path and name before it cannot contain a tag.
+    # An unknown branch stays as the placeholder, which the view reads as "no branch".
+    tag = '<meta name="brief-branch" content="{}">'
+    return page.replace(tag.format(BRANCH_PLACEHOLDER), tag.format(html.escape(branch)), 1) if branch else page
 
 
 def _report(issues, out):
