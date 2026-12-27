@@ -1,13 +1,14 @@
 ---
-status: approved
+status: done
 created: 2026-12-27
 updated: 2026-12-27
 repo: shawn-sandy/devrelay-agent
+branch: feat/blueprint-copy-rules
 priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/99
 artifact: 4e8ca4ee-36d6-46fb-b386-4a1f4bf89a3c
-published: ff5584c16b04
+published: c91a242c2224
 ---
 
 # Implementation brief: Blueprint pages follow the same copy rules as briefs
@@ -39,14 +40,16 @@ published: ff5584c16b04
 
 **Acceptance criteria:**
 
-- [ ] A draft blueprint with code fences and a `</script>` tag, rendered outside a repository, gives a prompt with its full markdown unchanged, the "get my approval" line and no placeholder. A new test fails before the change and passes after.
-- [ ] Tests show that a blueprint on the default branch keeps its exact prompt, with lanes and without, and that one only on another branch gets the branch line.
-- [ ] In a browser, opened directly and inside a frame, blocks in a step, a check, a developer task and a free-text section each copy exactly themselves, and the build prompt's button copies the full prompt.
-- [ ] In a browser, a `built` and a `done` blueprint show the one-line reason and no prompt button, and a test shows that `render` prints the warning.
-- [ ] A test shows that branch names and paths containing each page placeholder stay plain text on blueprint and brief pages.
-- [ ] The brief tests still pass with the same expected prompts and copied text (only names of internal code in them may change), both HTML pages match their sources, the changelog has an entry, and the full test suite and `validate_marketplace.py` pass.
+- [x] A draft blueprint with code fences and a `</script>` tag, rendered outside a repository, gives a prompt with its full markdown unchanged, the "get my approval" line and no placeholder. A new test fails before the change and passes after.
+- [x] Tests show that a blueprint on the default branch keeps its exact prompt, with lanes and without, and that one only on another branch gets the branch line.
+- [x] In a browser, opened directly and inside a frame, blocks in a step, a check, a developer task and a free-text section each copy exactly themselves, and the build prompt's button copies the full prompt.
+- [x] In a browser, a `built` and a `done` blueprint show the one-line reason and no prompt button, and a test shows that `render` prints the warning.
+- [x] A test shows that branch names and paths containing each page placeholder stay plain text on blueprint and brief pages.
+- [x] The brief tests still pass with the same expected prompts and copied text (only names of internal code in them may change), both HTML pages match their sources, the changelog has an entry, and the full test suite and `validate_marketplace.py` pass.
 
 **Verification:** Render a valid two-lane blueprint as a draft in a folder outside any repository. Open the page, copy its prompt and paste it into a new agent session in an empty test repository. The agent sums up the right blueprint, with its lanes in order, and asks for approval before it changes anything. Then copy the code block inside one of its steps with its own button.
+
+Ran: rendered a two-lane draft blueprint outside any repository, copied its prompt in Chrome and gave it to a fresh subagent in an empty test repository, because the command-line agent was not signed in. It summed up the right blueprint, put the dialog lane before the lead lane, asked for approval and changed nothing. As a subagent it may have seen the request to build this brief. In Chrome, the button in step 1 copied exactly that step's code block.
 
 **Delivery:** One pull request to DevRelay with the test output and a picture of a draft blueprint's page. Merging and releasing each need a separate yes.
 
