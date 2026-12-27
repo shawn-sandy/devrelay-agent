@@ -4,6 +4,20 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+### Added
+
+- **Every code block on a brief's page has its own Copy button,** in every section, also inside a check or a developer task. It copies only that block, without the fence lines.
+
+### Changed
+
+- The page of a `built` or `done` brief says in one line why it has no build prompt.
+- Implementation Brief checks that an open brief's page has its build prompt before showing it.
+
+### Fixed
+
+- **A draft brief's page has a build prompt.** It was left out, without a word, whenever the brief was rendered outside a repository, which is how every draft is rendered. The copied prompt now includes the whole brief, so the agent needs nothing else; the page shows the instructions and says the text is added. A brief with a known path keeps the same prompt. ([#94](https://github.com/shawn-sandy/devrelay-agent/issues/94))
+- A code block in a brief's Developer handoff section was missing from its page, and one inside an acceptance check was run into the check's text. Both are now shown as blocks.
+
 ## [0.22.0] — 2026-12-25
 
 ### Added

@@ -153,7 +153,9 @@ def build_shell():
     script = '<script id="brief-view">\n' + VIEW_JS.read_text(encoding="utf-8") + "</script>"
     shell = shell[: view.start()] + script + shell[view.end():]
     # The file chooser is visually hidden, so show its focus on the drop area (brief view only).
-    shell = shell.replace("</style>", ".drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }\n</style>", 1)
+    # A code block inside a checklist item must scroll within it instead of widening the page.
+    shell = shell.replace("</style>", ".drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }\n"
+                          "ul.checks li > div { flex: 1; min-width: 0; }\npre + div { margin-bottom: .75rem; }\n</style>", 1)
     for old, new in (
         ('content="DevRelay implementation-blueprint"', 'content="DevRelay implementation-brief"'),
         ("<title>Implementation blueprint</title>", "<title>Implementation brief</title>"),

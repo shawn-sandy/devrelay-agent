@@ -1,13 +1,14 @@
 ---
-status: approved
+status: done
 created: 2026-12-26
 updated: 2026-12-26
 repo: shawn-sandy/devrelay-agent
+branch: fix/brief-copy-prompt
 priority: Medium
 difficulty: Small
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/94
 artifact: 35189530-2bd5-4530-9682-cbaca0e3cbd2
-published: f6b467943c3d
+published: 0dbf3ed4abfd
 ---
 
 # Implementation brief: Every brief page has a prompt to copy
@@ -41,14 +42,16 @@ published: f6b467943c3d
 
 **Acceptance criteria:**
 
-- [ ] A draft with code fences and a `</script>` tag, rendered outside a repository, gives a prompt that holds its full markdown unchanged and the "get my approval" line. A new test fails before the fix and passes after.
-- [ ] A brief inside a repository gives exactly the same prompt as before, shown by a test against the current text.
-- [ ] A `built` and a `done` brief show the one-line reason and no build prompt button, shown in a browser.
-- [ ] In a browser, both opened directly and inside a frame, the build prompt's button puts the full prompt on the clipboard.
-- [ ] In a browser, a brief with two code blocks in different sections shows a Copy button on each, and each copies exactly its own block, without the fence lines.
-- [ ] The rebuilt `brief.html` matches `brief.js`, the changelog has an entry, and the full test suite and `validate_marketplace.py` pass.
+- [x] A draft with code fences and a `</script>` tag, rendered outside a repository, gives a prompt that holds its full markdown unchanged and the "get my approval" line. A new test fails before the fix and passes after.
+- [x] A brief inside a repository gives exactly the same prompt as before, shown by a test against the current text.
+- [x] A `built` and a `done` brief show the one-line reason and no build prompt button, shown in a browser.
+- [x] In a browser, both opened directly and inside a frame, the build prompt's button puts the full prompt on the clipboard.
+- [x] In a browser, a brief with two code blocks in different sections shows a Copy button on each, and each copies exactly its own block, without the fence lines.
+- [x] The rebuilt `brief.html` matches `brief.js`, the changelog has an entry, and the full test suite and `validate_marketplace.py` pass.
 
 **Verification:** Render a valid brief as a draft in a folder outside any repository, which is how drafts lose their prompt today. Open the page, copy the prompt and paste it into a new agent session with no other context. The agent sums up the right brief and asks for approval before it changes anything. Then open this brief's page and copy the prompt under Delivery with its own button.
+
+Ran: rendered a draft with a code block and a `</script>` tag outside any repository, copied its prompt in Chrome, and gave it to a fresh subagent in a throwaway repository, because the command-line agent was not signed in. It summed up the right brief, asked for approval and changed nothing. It could also see the request to build this brief, so it was not fully without context. Then opened this brief's rendered page in a sandboxed frame, not at its claude.ai address: the button under Delivery copied that prompt exactly.
 
 **Delivery:** One pull request to DevRelay with the test output and a picture of a draft's page. Merging and releasing each need a separate yes.
 
