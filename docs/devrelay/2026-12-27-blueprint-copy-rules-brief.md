@@ -5,12 +5,16 @@ updated: 2026-12-27
 repo: shawn-sandy/devrelay-agent
 priority: Medium
 difficulty: Medium
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/99
 artifact: 4e8ca4ee-36d6-46fb-b386-4a1f4bf89a3c
+published: ff5584c16b04
 ---
 
 # Implementation brief: Blueprint pages follow the same copy rules as briefs
 
 **View:** [published page](https://claude.ai/artifact/AhaW3FG2b44PnnRoiuXjhu)
+
+**Issue:** [#99](https://github.com/shawn-sandy/devrelay-agent/issues/99)
 
 **Goal:** A blueprint's page copies the same way a brief's page now does. Every code block has its own Copy button, and an open blueprint's prompt works as pasted, with no blank to fill in. Today only the build prompt and the full markdown can be copied, and a draft's prompt has a placeholder where the file path should be.
 
