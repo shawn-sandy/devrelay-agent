@@ -270,10 +270,22 @@ class BuildPromptTests(unittest.TestCase):
             script.write_text(core + "\n" + view +
                               "\nconst cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
                               "const out = {};\n"
-                              "for (const [k, [t, p, r = '']] of Object.entries(cases)) out[k] = BriefCore.buildPrompt(BriefCore.parse(t), p, r);\n"
+                              "for (const [k, [t, p, r = '', b = '']] of Object.entries(cases)) out[k] = BriefCore.buildPrompt(BriefCore.parse(t), p, r, b);\n"
                               "process.stdout.write(JSON.stringify(out));\n", encoding="utf-8")
             result = subprocess.run(["node", str(script)], input=json.dumps(cases), capture_output=True,
                                     text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def run_core(self, expression, value):
+        """The value of a BriefCore expression, with `input` holding this value."""
+        core = re.search(r'<script id="blueprint-core">(.*?)</script>', SHELL, re.S)[1]
+        view = re.search(r'<script id="brief-view">(.*?)</script>', SHELL, re.S)[1]
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "core.cjs"
+            script.write_text(core + "\n" + view + "\nconst input = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
+                              f"process.stdout.write(JSON.stringify({expression}));\n", encoding="utf-8")
+            result = subprocess.run(["node", str(script)], input=json.dumps(value), capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
@@ -310,6 +322,114 @@ class BuildPromptTests(unittest.TestCase):
         self.assertIn("walk under Verification once", out["walk"])
         self.assertNotIn("Verification", out["none"])
 
+    def test_prompt_with_a_known_path_is_unchanged_word_for_word(self):
+        path = "docs/devrelay/2026-12-20-dialog-brief.md"
+        text = SAMPLE.replace("**Delivery:**", "**Verification:** Open and close it.\n\n**Delivery:**").replace("---\n", "---\nartifact: slug-1\n", 1)
+        before = """Build the implementation brief at `docs/devrelay/2026-12-20-dialog-brief.md`: "Dialog restores focus".
+Repository: octo/app.
+Goal: Closing the dialog returns focus to the button that opened it.
+Read it all first; it is the working contract.
+%sImplement within scope and test against the acceptance criteria. Set `status: in-progress` when you start, and tick a criterion (`- [x]`) in the markdown only after it passes.
+Run every check yourself. Leave one you cannot finish open, with an indented `Blocked:` line: what you tried, what stopped it. `After release:` checks wait.
+Then do the walk under Verification once, and add a `Ran:` line there saying what you ran and what you saw.
+Keep its published page (`artifact:` in the front matter) in step: after every tick and status change, republish it as the implementation-brief skill's references/delivery.md says.
+Stop before committing, pushing or merging, and report what passed and what did not."""
+        out = self.prompts({"open": [text, path, "octo/app"], "draft": [text.replace("in-progress", "draft"), path, "octo/app"]})
+        self.assertEqual(out["open"], before % "")
+        self.assertEqual(out["draft"], before % "It is still a draft: summarize it and get my approval before changing any code.\n")
+
+    def test_prompt_names_the_branch_only_when_the_default_branch_lacks_the_brief(self):
+        def git(folder, *args):
+            subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@example.com", *args], check=True, capture_output=True)
+
+        def shown(md):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(brief.main(["render", str(md)]), 0)
+            return re.search(r'name="brief-branch" content="([^"]*)"', md.with_suffix(".html").read_text(encoding="utf-8"))[1]
+
+        none = "__BRIEF_BRANCH__"
+        with tempfile.TemporaryDirectory() as folder:
+            origin, repo = Path(folder) / "origin", Path(folder) / "repo"
+            (origin / "docs").mkdir(parents=True)
+            (origin / "docs/old-brief.md").write_text(SAMPLE, encoding="utf-8")
+            git(origin, "init", "-q")
+            git(origin, "symbolic-ref", "HEAD", "refs/heads/trunk")  # a default branch that is not called main
+            git(origin, "add", ".")
+            git(origin, "commit", "-qm", "one")
+            git(folder, "clone", "-q", str(origin), str(repo))
+            old, new = repo / "docs/old-brief.md", repo / "docs/new-brief.md"
+            new.write_text(SAMPLE, encoding="utf-8")
+            self.assertEqual(shown(new), none)  # on the default branch
+            git(repo, "switch", "-qc", "feat/a&b")
+            self.assertEqual(shown(new), "feat/a&amp;b")
+            self.assertEqual(shown(old), none)  # the default branch has this one
+            git(repo, "checkout", "-q", "--detach")
+            self.assertEqual(shown(new), none)
+            outside = Path(folder) / "draft-brief.md"
+            outside.write_text(SAMPLE, encoding="utf-8")
+            self.assertEqual(shown(outside), none)
+        path = "docs/new-brief.md"
+        out = self.prompts({"branch": [SAMPLE, path, "octo/app", "feat/x"], "plain": [SAMPLE, path, "octo/app"], "no-path": [SAMPLE, "", "octo/app", "feat/x"]})
+        line = "Branch: `feat/x`. The brief is not on the default branch yet, so switch to this one before you look for it, and build there.\n"
+        self.assertIn("Repository: octo/app.\n" + line, out["branch"])
+        self.assertEqual(out["branch"].replace(line, ""), out["plain"])
+        self.assertNotIn("Branch:", out["no-path"])
+
+    def test_a_branch_name_cannot_pull_the_brief_into_the_page_as_html(self):
+        tag = '<meta name="brief-branch" content="__BRIEF_BRANCH__">'
+        text = SAMPLE + '\n"><img src=x onerror=alert(1)>\n' + tag + "\n"
+        for branch in ("feat/__BLUEPRINT_SPEC__", "feat/__BLUEPRINT_PATH__", "feat/x"):
+            with self.subTest(branch=branch):
+                page = brief.embed(text, SHELL, "__BRIEF_BRANCH__", "octo/app", branch)
+                head, rest = page.split('<script type="text/markdown" id="blueprint-spec">')
+                self.assertIn(f'<meta name="brief-branch" content="{branch}">', head)
+                self.assertIn('<meta name="blueprint-path" content="__BRIEF_BRANCH__">', head)
+                self.assertNotIn("onerror", head)
+                self.assertTrue(rest.startswith(text))
+
+    def test_render_warns_when_it_leaves_the_prompt_out(self):
+        ticked = SAMPLE.replace("[ ]", "[x]")
+        with tempfile.TemporaryDirectory() as folder:
+            md = Path(folder) / "x-brief.md"
+            for status in ("draft", "approved", "in-progress", "built", "done"):
+                with self.subTest(status=status):
+                    closed = status in ("built", "done")
+                    md.write_text((ticked if closed else SAMPLE.replace("[x]", "[ ]")).replace("in-progress", status), encoding="utf-8")
+                    err = io.StringIO()
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                        self.assertEqual(brief.main(["render", str(md)]), 0)
+                    self.assertEqual(f"no build prompt, because the brief is {status} [no-prompt]" in err.getvalue(), closed)
+                    self.assertEqual("[no-prompt]" in err.getvalue(), closed)
+
+    def test_a_brief_without_a_path_is_copied_whole_with_its_prompt(self):
+        text = (SAMPLE.replace("in-progress", "draft").replace("[x]", "[ ]")
+                .replace("**Delivery:** ", "**Delivery:**\n\n```html\n<script>go()</script><!-- x -->\n```\n\n````md\n```\ninner\n```\n````\n\n"))
+        with tempfile.TemporaryDirectory() as folder:
+            md = Path(folder) / "draft-brief.md"
+            md.write_text(text, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(brief.main(["render", str(md)]), 0)
+            html = md.with_suffix(".html").read_text(encoding="utf-8")
+        self.assertIn('name="blueprint-path" content="__BLUEPRINT_PATH__"', html)
+        # What the page reads back from its own embedded copy.
+        body = re.search(r'<script type="text/markdown" id="blueprint-spec">(.*?)</script>', html, re.S)[1]
+        shown = re.sub(r"<\\(\\*)(/script|!--)", r"<\1\2", body, flags=re.I)
+        out = self.prompts({"draft": [shown, ""]})["draft"]
+        self.assertIsNotNone(out)
+        copied = self.run_core("BriefCore.withBrief(...input)", [out, shown])
+        self.assertIn("get my approval before changing any code", copied)
+        self.assertTrue(copied.startswith('Build the implementation brief at the end of this prompt: "Dialog restores focus".'))
+        self.assertTrue(copied.endswith("\n`````markdown\n" + text + "`````"), copied[-900:])
+        self.assertNotIn("**Scope:**", out)
+        self.assertNotIn("at ``", out)
+
+    def test_blocks_in_a_checklist_are_lifted_out_whole(self):
+        lifted = self.run_core("BriefCore.liftBlocks(input)", "- [ ] Run it.\n  ```sh\n  npm test\n    --all\n  ```\n- [ ] Next.\n  ```\n  open\n- [ ] Last.")
+        self.assertEqual(lifted["codes"], ["npm test\n  --all"])
+        # An unclosed fence hides nothing: every check after it is still listed.
+        self.assertEqual(lifted["text"].count("- [ ]"), 3)
+        self.assertNotIn("npm", lifted["text"])
+
     def test_prompt_follows_the_brief(self):
         path = "docs/devrelay/2026-12-20-dialog-brief.md"
         out = self.prompts({
@@ -317,7 +437,8 @@ class BuildPromptTests(unittest.TestCase):
             "draft": [SAMPLE.replace("in-progress", "draft"), path],
             "done": [SAMPLE.replace("in-progress", "done").replace("[ ]", "[x]"), path],
             "broken": [CASES["no-goal"][0], path],
-            "no-path": [SAMPLE, ""],
+            "no-path-done": [SAMPLE.replace("in-progress", "done").replace("[ ]", "[x]"), ""],
+            "no-path-broken": [CASES["no-goal"][0], ""],
         })
         ok = out["ok"]
         self.assertTrue(ok.startswith(f'Build the implementation brief at `{path}`: "Dialog restores focus".'))
@@ -331,7 +452,8 @@ class BuildPromptTests(unittest.TestCase):
         self.assertIn("It is still a draft", out["draft"])
         self.assertIsNone(out["done"])
         self.assertIsNone(out["broken"])
-        self.assertIsNone(out["no-path"])
+        self.assertIsNone(out["no-path-done"])
+        self.assertIsNone(out["no-path-broken"])
 
     def test_render_records_the_repository_path_only_inside_a_repository(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -373,7 +495,7 @@ class BuildPromptTests(unittest.TestCase):
                                  len(re.findall(r"try \{[^}]*localStorage\.", shell)))
 
     def test_view_copies_the_prompt_and_hides_download_when_framed(self):
-        self.assertIn("copyOn('copy-prompt', prompt)", SHELL)
+        self.assertIn("copyOn('copy-prompt', known ? prompt : BriefCore.withBrief(prompt, text))", SHELL)
         self.assertIn("document.execCommand('copy')", SHELL)
         self.assertIn("(framed ? '' : '<button type=\"button\" id=\"download\">", SHELL)
         self.assertIn("'__BLUEPRINT' + '_PATH__'", SHELL)

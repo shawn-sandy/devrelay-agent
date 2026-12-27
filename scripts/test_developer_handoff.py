@@ -225,8 +225,9 @@ class BrowserTests(unittest.TestCase):
             shell = (SKILLS / f"implementation-{name}/assets/{name}.html").read_text(encoding="utf-8")
             view = shell.split(f'<script id="{name}-view">')[1]
             self.assertRegex(view, r"byId\('progress-label'\)\.textContent = \w+\.progressLabel\(prog\)")
-            self.assertRegex(view, rf"\.releaseChecks\({spec}\.criteria\)")
-            self.assertRegex(view, rf"\.buildChecks\({spec}\.criteria\)")
+            # The brief's page lists the same checks with their code blocks taken out, so it has them in a variable of its own.
+            self.assertRegex(view, rf"\.releaseChecks\((?:{spec}\.)?criteria\)")
+            self.assertRegex(view, rf"\.buildChecks\((?:{spec}\.)?criteria\)")
             for heading in ("'Build checks'", ">After release</h2>", "'Yours'"):
                 self.assertIn(heading, view)
             self.assertRegex(shell, r'role="progressbar" aria-labelledby="progress-label"')

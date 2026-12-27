@@ -6,6 +6,7 @@
 <meta name="generator" content="DevRelay implementation-brief">
 <meta name="blueprint-path" content="__BLUEPRINT_PATH__">
 <meta name="blueprint-repo" content="__BLUEPRINT_REPO__">
+<meta name="brief-branch" content="__BRIEF_BRANCH__">
 <title>Implementation brief</title>
 <meta name="claude:search" content="An implementation brief: a short development request shown from its markdown, with a goal, scope, constraints, developer tasks, acceptance criteria as checkboxes, a verification walk, delivery, and a status chip with a progress bar.">
 <style>
@@ -97,6 +98,8 @@ button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent);
 }
 @media print { header.top { position: static; } .tools, .open-panel { display: none; } .card { break-inside: avoid; } }
 .drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+ul.checks li > div { flex: 1; min-width: 0; }
+pre + div { margin-bottom: .75rem; }
 </style>
 <script>
 // Apply a saved theme before first paint. Sandboxed frames (artifact pages) throw on localStorage, so the choice there lasts for the visit only.
@@ -805,6 +808,46 @@ const BriefCore = (() => {
     return indents.filter((n) => n === top).length;
   }
 
+  /** @param {string[]} lines @returns {Check[]} */
+  function parseChecks(lines) {
+    /** @type {Check[]} */ const items = [];
+    for (const line of lines) {
+      if (line.startsWith(' ') || line.startsWith('\t')) { if (items.length && line.trim()) items[items.length - 1].text += ' ' + line.trim(); continue; }
+      const m = CHECK_RE.exec(line.trim());
+      if (m) items.push({ done: (m[1] || ' ').toLowerCase() === 'x', text: m[2].trim() });
+    }
+    return items;
+  }
+
+  /** A block's lines as one text, without the indent of the fence that opened it. @param {string[]} body @param {string} opener */
+  const blockText = (body, opener) => {
+    const indent = new RegExp(`^[ \\t]{0,${opener.length - opener.trimStart().length}}`);
+    return body.map((line) => line.replace(indent, '')).join('\n');
+  };
+
+  /**
+   * A checklist's text with each closed fenced block swapped for a marker (\u0002, its number, \u0002) that stays with its item,
+   * so the page can show the block there. An unclosed fence is left alone, so it cannot hide the items after it.
+   * @param {string} text @param {boolean} [keepItems] leave lines that count as checks in the list, as parseChecks counts them inside a fence too
+   * @returns {{text: string, codes: string[]}}
+   */
+  function liftBlocks(text, keepItems = false) {
+    const lines = text.replace(/\u0002/g, '').split('\n');
+    /** @type {string[]} */ const out = [];
+    /** @type {string[]} */ const codes = [];
+    for (let i = 0; i < lines.length; i++) {
+      const s = lines[i].trim();
+      const fence = s.startsWith('```') ? s.slice(0, s.length - s.replace(/^`+/, '').length) : '';
+      const end = fence ? lines.findIndex((l, at) => at > i && l.trim().startsWith(fence) && l.trim().replace(/`/g, '') === '') : -1;
+      if (end < 0) { out.push(lines[i]); continue; }
+      const body = lines.slice(i + 1, end);
+      out.push(`  \u0002${codes.length}\u0002`, ...(keepItems ? body.filter((l) => CHECK_RE.test(l)) : []));
+      codes.push(blockText(body, lines[i]));
+      i = end;
+    }
+    return { text: out.join('\n'), codes };
+  }
+
   /** @param {string} input @returns {Brief} */
   function parse(input) {
     // Front matter comes from the blueprint's parser; the body starts after its closing line.
@@ -832,12 +875,7 @@ const BriefCore = (() => {
     }
     /** @type {Record<string, string>} */ const sections = Object.create(null);
     for (const key of Object.keys(raw)) sections[key] = raw[key].join('\n').replace(/^\n+|\n+$/g, '');
-    /** @type {Check[]} */ const criteria = [];
-    for (const line of raw['acceptance criteria'] || []) {
-      if (line.startsWith(' ') || line.startsWith('\t')) { if (criteria.length && line.trim()) criteria[criteria.length - 1].text += ' ' + line.trim(); continue; }
-      const m = CHECK_RE.exec(line.trim());
-      if (m) criteria.push({ done: (m[1] || ' ').toLowerCase() === 'x', text: m[2].trim() });
-    }
+    const criteria = parseChecks(raw['acceptance criteria'] || []);
     const scope = sections['scope'] !== undefined ? sections['scope'] : (sections['goal and scope'] || '');
     const total = input.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n').length;
     // The developer handoff does not count toward the size limit, so its lines are taken off.
@@ -911,19 +949,27 @@ const BriefCore = (() => {
 
   /**
    * The paste-ready prompt that hands this brief to a coding agent, assembled from the brief alone.
-   * Null when there is nothing to build (errors, status built or done) or no repository path to point at.
+   * Null when there is nothing to build (errors, status built or done). Without a path it points at the brief's own text,
+   * which `withBrief` adds when the prompt is copied.
    * @param {Brief} brief @param {string} path the brief's path from the repository root, or '' when unknown
    * @param {string} repo the repository's name (owner/name), or '' when unknown
+   * @param {string} branch the branch that holds the brief, when the default branch does not have it, or ''
    * @returns {string|null}
    */
-  function buildPrompt(brief, path, repo = '') {
-    if (!path || ['built', 'done'].includes(statusOf(brief)) || check(brief).some((i) => i.level === 'error')) return null;
-    const lines = [`Build the implementation brief at \`${path}\`: "${brief.title}".`];
+  function buildPrompt(brief, path, repo = '', branch = '') {
+    if (['built', 'done'].includes(statusOf(brief)) || check(brief).some((i) => i.level === 'error')) return null;
+    const draft = statusOf(brief) === 'draft';
+    const lines = [`Build the implementation brief at ${path ? `\`${path}\`` : 'the end of this prompt'}: "${brief.title}".`];
     if (repo) lines.push(`Repository: ${repo}.`);
+    if (path && branch) lines.push(`Branch: \`${branch}\`. The brief is not on the default branch yet, so switch to this one before you look for it, and build there.`);
     const goal = oneLine(brief.sections['goal'] || brief.sections['goal and scope'] || '');
     if (goal.split(' ').length <= 60) lines.push(`Goal: ${goal}`);
     lines.push('Read it all first; it is the working contract.');
-    if (statusOf(brief) === 'draft') lines.push('It is still a draft: summarize it and get my approval before changing any code.');
+    if (draft) lines.push('It is still a draft: summarize it and get my approval before changing any code.');
+    if (!path) {
+      lines.push((draft ? 'Once I approve it, save it' : 'If it is not in the repository yet, save it') +
+        ' in the repository as a markdown file (in its plans folder, or `docs/devrelay/`), and make every status change and tick in that file.');
+    }
     lines.push('Implement within scope and test against the acceptance criteria. Set `status: in-progress` when you start, and tick a criterion (`- [x]`) in the markdown only after it passes.');
     lines.push(BlueprintCore.CHECKS_PROMPT);
     if ((brief.sections['verification'] || '').trim()) lines.push('Then do the walk under Verification once, and add a `Ran:` line there saying what you ran and what you saw.');
@@ -933,7 +979,17 @@ const BriefCore = (() => {
     return lines.join('\n');
   }
 
-  return { parse, check, progress, buildPrompt, esc, inline };
+  /**
+   * The prompt with the brief's whole markdown after it, for a brief with no file to point at.
+   * The fence is longer than any run of backticks in the brief, so the brief cannot close it early.
+   * @param {string} prompt @param {string} text
+   */
+  function withBrief(prompt, text) {
+    const fence = '`'.repeat(Math.max(3, ...(text.match(/`+/g) || []).map((run) => run.length)) + 1);
+    return `${prompt}\n\nThe brief:\n\n${fence}markdown\n${text}${text.endsWith('\n') ? '' : '\n'}${fence}`;
+  }
+
+  return { parse, parseChecks, check, progress, buildPrompt, withBrief, liftBlocks, blockText, esc, inline };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.
 if (typeof module !== 'undefined') module.exports = BriefCore;
@@ -962,11 +1018,25 @@ if (typeof document !== 'undefined') (() => {
   /** @param {boolean} on */
   const box = (on) => `<span class="box${on ? ' on' : ''}" role="img" aria-label="${on ? 'done' : 'not done'}">${on ? '✓' : ''}</span>`;
 
-  /** @param {Check[]} items */
-  const checks = (items) => '<ul class="checks">' + items.map((c) => `<li>${box(c.done)}<span>${inline(c.text)}</span></li>`).join('') + '</ul>';
+  /** What each block's Copy button copies, in page order. @type {string[]} */
+  let copies = [];
+  /** A code block with its own Copy button, whose name says which block it is. @param {string} code @param {string} where its section's name */
+  function codeBlock(code, where) {
+    const n = copies.push(code);
+    return `<pre><code>${esc(code)}</code></pre>` +
+      `<div><button type="button" id="copy-block-${n}">Copy<span class="visually-hidden"> code block ${n}, ${esc(where)}</span></button></div>`;
+  }
 
-  /** Paragraphs, bullet or numbered lists and code blocks. @param {string} text */
-  function blocks(text) {
+  /** @param {Check[]} items @param {string[]} [codes] the blocks their markers stand for @param {string} [where] */
+  const checks = (items, codes = [], where = '') => '<ul class="checks">' + items.map((c) => `<li>${box(c.done)}<div>` +
+    inline(c.text).replace(/\u0002(\d+)\u0002/g, (_, i) => (codes[Number(i)] === undefined ? '' : codeBlock(codes[Number(i)], where))) + '</div></li>').join('') + '</ul>';
+
+  /** Blocks above the first item of a checklist, which belong to no item. @param {{text: string, codes: string[]}} lifted @param {Check[]} items @param {string} where */
+  const loose = (lifted, items, where) => lifted.codes
+    .filter((_, i) => !items.some((c) => c.text.includes(`\u0002${i}\u0002`))).map((code) => codeBlock(code, where)).join('');
+
+  /** Paragraphs, bullet or numbered lists and code blocks. @param {string} text @param {string} where its section's name */
+  function blocks(text, where) {
     const lines = text.split('\n');
     let html = '';
     /** @type {string[]} */ let para = [];
@@ -979,10 +1049,11 @@ if (typeof document !== 'undefined') (() => {
       const s = lines[i].trim();
       if (s.startsWith('```')) {
         flush();
+        const opener = lines[i];
         const fence = s.slice(0, s.length - s.replace(/^`+/, '').length);
         /** @type {string[]} */ const body = [];
         for (i++; i < lines.length && !(lines[i].trim().startsWith(fence) && lines[i].trim().replace(/`/g, '') === ''); i++) body.push(lines[i]);
-        html += '<pre><code>' + esc(body.join('\n')) + '</code></pre>';
+        html += codeBlock(BriefCore.blockText(body, opener), where);
         continue;
       }
       if (!s) { flush(); continue; }
@@ -1036,27 +1107,38 @@ if (typeof document !== 'undefined') (() => {
         `${errors ? errors + ' problem' + (errors > 1 ? 's' : '') + ' to fix in the brief' : 'Notes on this brief'}</h2><ul>` +
         issues.map((i) => `<li class="${i.level}">${esc(i.message)}</li>`).join('') + '</ul></section>';
     }
+    copies = [];
     for (const key of SHOWN) {
       if (!Object.hasOwn(brief.sections, key) || !brief.sections[key].trim()) continue;
+      const lifted = BriefCore.liftBlocks(brief.sections[key], key === 'acceptance criteria');
+      const criteria = key === 'acceptance criteria' ? BriefCore.parseChecks(lifted.text.split('\n')) : [];
+      const tasks = key === 'developer handoff' ? BlueprintCore.parseHandoff(lifted.text) : [];
       const body = key === 'acceptance criteria'
-        ? checks(BlueprintCore.buildChecks(brief.criteria))
-        : key === 'developer handoff' && brief.handoff.length
-          ? BlueprintCore.handoffGroups(brief.handoff).map((g) => (g.name ? `<h3>${esc(g.name)}</h3>` : '') + checks(g.tasks)).join('')
-          : blocks(brief.sections[key]);
+        ? loose(lifted, criteria, LABELS[key]) + checks(BlueprintCore.buildChecks(criteria), lifted.codes, LABELS[key])
+        : tasks.length
+          ? loose(lifted, tasks, LABELS[key]) +
+            BlueprintCore.handoffGroups(tasks).map((g) => (g.name ? `<h3>${esc(g.name)}</h3>` : '') + checks(g.tasks, lifted.codes, LABELS[key])).join('')
+          : blocks(brief.sections[key], LABELS[key]);
       html += `<section aria-labelledby="section-${key.replace(/ /g, '-')}"><h2 id="section-${key.replace(/ /g, '-')}">${LABELS[key]}</h2>${body}</section>`;
-      const later = key === 'acceptance criteria' ? BlueprintCore.releaseChecks(brief.criteria) : [];
-      if (later.length) html += `<section aria-labelledby="section-after-release"><h2 id="section-after-release">After release</h2>${checks(later)}</section>`;
+      const later = key === 'acceptance criteria' ? BlueprintCore.releaseChecks(criteria) : [];
+      if (later.length) html += `<section aria-labelledby="section-after-release"><h2 id="section-after-release">After release</h2>${checks(later, lifted.codes, 'After release')}</section>`;
     }
     const meta = document.querySelector('meta[name="blueprint-path"]');
     const path = meta ? meta.getAttribute('content') || '' : '';
     const known = path === '__BLUEPRINT' + '_PATH__' ? '' : path;
     const promptRepo = brief.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
-    const prompt = BriefCore.buildPrompt(brief, known, promptRepo);
+    const branchMeta = document.querySelector('meta[name="brief-branch"]');
+    const branch = branchMeta ? branchMeta.getAttribute('content') || '' : '';
+    const prompt = BriefCore.buildPrompt(brief, known, promptRepo, branch === '__BRIEF' + '_BRANCH__' ? '' : branch);
     if (prompt !== null) {
       html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
-        '<p class="hint">Paste this into your coding agent to build the brief. It is assembled from the brief above.</p>' +
+        '<p class="hint">Paste this into your coding agent to build the brief. It is assembled from the brief above.' +
+        (known ? '' : " The brief's full text is added after it when you copy.") + '</p>' +
         `<pre class="prompt"><code id="build-prompt">${esc(prompt)}</code></pre>` +
         '<p><button type="button" id="copy-prompt">Copy build prompt</button></p></section>';
+    } else if (['built', 'done'].includes(prog.status)) {
+      html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
+        `<p class="hint">No build prompt: this brief is already ${esc(prog.status)}.</p></section>`;
     }
     // Framed viewers (such as artifact pages) refuse downloads, so offer Copy only there.
     const framed = window.self !== window.top;
@@ -1081,10 +1163,12 @@ if (typeof document !== 'undefined') (() => {
         area.remove();
         byId(id).focus();
       }
-      byId(id).textContent = ok ? 'Copied' : 'Copy failed';
+      // Only the first words change, so a block's button keeps the hidden part of its name.
+      /** @type {ChildNode} */ (byId(id).firstChild).textContent = ok ? 'Copied' : 'Copy failed';
     });
     copyOn('copy', text);
-    if (prompt !== null) copyOn('copy-prompt', prompt);
+    if (prompt !== null) copyOn('copy-prompt', known ? prompt : BriefCore.withBrief(prompt, text));
+    copies.forEach((code, i) => copyOn(`copy-block-${i + 1}`, code));
     if (!framed) byId('download').addEventListener('click', () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
