@@ -176,13 +176,15 @@ const BriefCore = (() => {
    * which `withBrief` adds when the prompt is copied.
    * @param {Brief} brief @param {string} path the brief's path from the repository root, or '' when unknown
    * @param {string} repo the repository's name (owner/name), or '' when unknown
+   * @param {string} branch the branch that holds the brief, when the default branch does not have it, or ''
    * @returns {string|null}
    */
-  function buildPrompt(brief, path, repo = '') {
+  function buildPrompt(brief, path, repo = '', branch = '') {
     if (['built', 'done'].includes(statusOf(brief)) || check(brief).some((i) => i.level === 'error')) return null;
     const draft = statusOf(brief) === 'draft';
     const lines = [`Build the implementation brief at ${path ? `\`${path}\`` : 'the end of this prompt'}: "${brief.title}".`];
     if (repo) lines.push(`Repository: ${repo}.`);
+    if (path && branch) lines.push(`Branch: \`${branch}\`. The brief is not on the default branch yet, so switch to this one before you look for it, and build there.`);
     const goal = oneLine(brief.sections['goal'] || brief.sections['goal and scope'] || '');
     if (goal.split(' ').length <= 60) lines.push(`Goal: ${goal}`);
     lines.push('Read it all first; it is the working contract.');
@@ -348,7 +350,9 @@ if (typeof document !== 'undefined') (() => {
     const path = meta ? meta.getAttribute('content') || '' : '';
     const known = path === '__BLUEPRINT' + '_PATH__' ? '' : path;
     const promptRepo = brief.meta.repo || (found === '__BLUEPRINT' + '_REPO__' ? '' : found);
-    const prompt = BriefCore.buildPrompt(brief, known, promptRepo);
+    const branchMeta = document.querySelector('meta[name="brief-branch"]');
+    const branch = branchMeta ? branchMeta.getAttribute('content') || '' : '';
+    const prompt = BriefCore.buildPrompt(brief, known, promptRepo, branch === '__BRIEF' + '_BRANCH__' ? '' : branch);
     if (prompt !== null) {
       html += '<section aria-labelledby="section-build-prompt"><h2 id="section-build-prompt">Build prompt</h2>' +
         '<p class="hint">Paste this into your coding agent to build the brief. It is assembled from the brief above.' +

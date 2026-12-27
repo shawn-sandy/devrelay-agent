@@ -270,7 +270,7 @@ class BuildPromptTests(unittest.TestCase):
             script.write_text(core + "\n" + view +
                               "\nconst cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
                               "const out = {};\n"
-                              "for (const [k, [t, p, r = '']] of Object.entries(cases)) out[k] = BriefCore.buildPrompt(BriefCore.parse(t), p, r);\n"
+                              "for (const [k, [t, p, r = '', b = '']] of Object.entries(cases)) out[k] = BriefCore.buildPrompt(BriefCore.parse(t), p, r, b);\n"
                               "process.stdout.write(JSON.stringify(out));\n", encoding="utf-8")
             result = subprocess.run(["node", str(script)], input=json.dumps(cases), capture_output=True,
                                     text=True, timeout=60)
@@ -337,6 +337,57 @@ Stop before committing, pushing or merging, and report what passed and what did 
         out = self.prompts({"open": [text, path, "octo/app"], "draft": [text.replace("in-progress", "draft"), path, "octo/app"]})
         self.assertEqual(out["open"], before % "")
         self.assertEqual(out["draft"], before % "It is still a draft: summarize it and get my approval before changing any code.\n")
+
+    def test_prompt_names_the_branch_only_when_the_default_branch_lacks_the_brief(self):
+        def git(folder, *args):
+            subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@example.com", *args], check=True, capture_output=True)
+
+        def shown(md):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(brief.main(["render", str(md)]), 0)
+            return re.search(r'name="brief-branch" content="([^"]*)"', md.with_suffix(".html").read_text(encoding="utf-8"))[1]
+
+        none = "__BRIEF_BRANCH__"
+        with tempfile.TemporaryDirectory() as folder:
+            origin, repo = Path(folder) / "origin", Path(folder) / "repo"
+            (origin / "docs").mkdir(parents=True)
+            (origin / "docs/old-brief.md").write_text(SAMPLE, encoding="utf-8")
+            git(origin, "init", "-q")
+            git(origin, "symbolic-ref", "HEAD", "refs/heads/trunk")  # a default branch that is not called main
+            git(origin, "add", ".")
+            git(origin, "commit", "-qm", "one")
+            git(folder, "clone", "-q", str(origin), str(repo))
+            old, new = repo / "docs/old-brief.md", repo / "docs/new-brief.md"
+            new.write_text(SAMPLE, encoding="utf-8")
+            self.assertEqual(shown(new), none)  # on the default branch
+            git(repo, "switch", "-qc", "feat/a&b")
+            self.assertEqual(shown(new), "feat/a&amp;b")
+            self.assertEqual(shown(old), none)  # the default branch has this one
+            git(repo, "checkout", "-q", "--detach")
+            self.assertEqual(shown(new), none)
+            outside = Path(folder) / "draft-brief.md"
+            outside.write_text(SAMPLE, encoding="utf-8")
+            self.assertEqual(shown(outside), none)
+        path = "docs/new-brief.md"
+        out = self.prompts({"branch": [SAMPLE, path, "octo/app", "feat/x"], "plain": [SAMPLE, path, "octo/app"], "no-path": [SAMPLE, "", "octo/app", "feat/x"]})
+        line = "Branch: `feat/x`. The brief is not on the default branch yet, so switch to this one before you look for it, and build there.\n"
+        self.assertIn("Repository: octo/app.\n" + line, out["branch"])
+        self.assertEqual(out["branch"].replace(line, ""), out["plain"])
+        self.assertNotIn("Branch:", out["no-path"])
+
+    def test_render_warns_when_it_leaves_the_prompt_out(self):
+        ticked = SAMPLE.replace("[ ]", "[x]")
+        with tempfile.TemporaryDirectory() as folder:
+            md = Path(folder) / "x-brief.md"
+            for status in ("draft", "approved", "in-progress", "built", "done"):
+                with self.subTest(status=status):
+                    closed = status in ("built", "done")
+                    md.write_text((ticked if closed else SAMPLE.replace("[x]", "[ ]")).replace("in-progress", status), encoding="utf-8")
+                    err = io.StringIO()
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                        self.assertEqual(brief.main(["render", str(md)]), 0)
+                    self.assertEqual(f"no build prompt, because the brief is {status} [no-prompt]" in err.getvalue(), closed)
+                    self.assertEqual("[no-prompt]" in err.getvalue(), closed)
 
     def test_a_brief_without_a_path_is_copied_whole_with_its_prompt(self):
         text = (SAMPLE.replace("in-progress", "draft").replace("[x]", "[ ]")

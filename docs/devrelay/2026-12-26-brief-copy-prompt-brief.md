@@ -1,14 +1,14 @@
 ---
 status: done
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 repo: shawn-sandy/devrelay-agent
 branch: fix/brief-copy-prompt
 priority: Medium
 difficulty: Small
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/94
 artifact: 35189530-2bd5-4530-9682-cbaca0e3cbd2
-published: 0dbf3ed4abfd
+published: 099897f3481c
 ---
 
 # Implementation brief: Every brief page has a prompt to copy
@@ -38,7 +38,8 @@ published: 0dbf3ed4abfd
 - Assumed: the prompt belongs on the page, not in the markdown file.
 - Assumed: a full copy of the brief is better than a placeholder path, which you would have to fill in by hand.
 - Assumed: a copy block is a fenced code block. Short code inside a sentence gets no button.
-- Not included: blueprint pages (their placeholder path and their code blocks), naming the branch in the prompt, or updating pages that already exist.
+- Not included: blueprint pages (their placeholder path and their code blocks), or updating pages that already exist.
+- Added at Shawn's request on 2026-12-27, to finish issue 94: the prompt names the brief's branch while the default branch does not have the brief, which is the one exception to "word for word", and `render` prints a warning when it leaves the prompt out.
 
 **Acceptance criteria:**
 
@@ -51,7 +52,7 @@ published: 0dbf3ed4abfd
 
 **Verification:** Render a valid brief as a draft in a folder outside any repository, which is how drafts lose their prompt today. Open the page, copy the prompt and paste it into a new agent session with no other context. The agent sums up the right brief and asks for approval before it changes anything. Then open this brief's page and copy the prompt under Delivery with its own button.
 
-Ran: rendered a draft with a code block and a `</script>` tag outside any repository, copied its prompt in Chrome, and gave it to a fresh subagent in a throwaway repository, because the command-line agent was not signed in. It summed up the right brief, asked for approval and changed nothing. It could also see the request to build this brief, so it was not fully without context. Then opened this brief's rendered page in a sandboxed frame, not at its claude.ai address: the button under Delivery copied that prompt exactly.
+Ran: rendered a draft with a code block and a `</script>` tag outside any repository, copied its prompt in Chrome, and gave it to a fresh subagent in a throwaway repository, because the command-line agent was not signed in. It summed up the right brief, asked for approval and changed nothing. It could also see the request to build this brief, so it was not fully without context. Then opened this brief's rendered page in a sandboxed frame, not at its claude.ai address: the button under Delivery copied that prompt exactly. For the 2026-12-27 addition: rendered a brief saved on a new branch of a cloned repository, and the prompt copied in Chrome named that branch; rendering this brief, which is `done`, printed the warning.
 
 **Delivery:** One pull request to DevRelay with the test output and a picture of a draft's page. Merging and releasing each need a separate yes.
 
