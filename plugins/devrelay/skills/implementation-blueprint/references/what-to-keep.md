@@ -4,20 +4,8 @@ Briefs and blueprints share this rule. Load it when you write a first draft, and
 
 **Keep a detail only if a capable builder who reads the code would otherwise get it wrong.** The plan says what must be true, what is already decided and how it will be proven. The builder works out how.
 
-## Say why, and show what changes
-
-Every proposed change says why, in one line; a blueprint step's `Why:` does this. For a change to wording only, or one nobody can see, that is enough.
-
-A change to how something looks or where it sits also shows both sides:
-
-- **Before:** a screenshot of how it looks now. Check that it holds no private data and show it with the draft. Once the plan is approved, save it beside the record as `<record name>-before.png` (add a word for each further one) and name that path in the plan. The page cannot display the file, and the issue push does not take it; commit it with the record when building.
-- **After:** in a brief, a few lines of text sketch in a code block, because its page does not show previews. In a blueprint, a `## Previews` item that follows `ui-previews.md`.
-
-If the screenshot cannot be taken, or would be hard to include, leave it out and say so in the plan in one line.
-
 ## Always keep
 
-- The reason for each change, its before screenshot path and its after sketch.
 - The developer's decisions, hard limits and test findings, each with its reason. If you are not sure whether the developer decided something, keep it.
 - Every scope item, acceptance criterion and developer task, and the Verification walk. Their wording can get shorter; none is dropped.
 - Exact detail where a mistake is costly: security, data, money, releases, shared file formats, public names, file names or commands that another lane or a later step relies on, and which lane owns which files.
