@@ -8,7 +8,7 @@ Briefs and blueprints share this rule. Load it when you write a first draft, and
 
 - The developer's decisions, hard limits and test findings, each with its reason. If you are not sure whether the developer decided something, keep it.
 - Every scope item, acceptance criterion and developer task, and the Verification walk. Their wording can get shorter; none is dropped.
-- Exact detail where a mistake is costly: security, data, money, releases, shared file formats, public names, and which lane owns which files.
+- Exact detail where a mistake is costly: security, data, money, releases, shared file formats, public names, file names or commands that another lane or a later step relies on, and which lane owns which files.
 - The order of steps, where the order matters.
 
 ## Leave out

@@ -51,7 +51,7 @@ Include a section when it earns its place.
 - **`## Decisions`:** settled choices, one bullet each, with the reason. A resumed session reads this instead of re-arguing. A gap the developer left to you starts with `Assumed:` (see `gap-check.md`).
 - **`## Files`:** only files a builder would not find or would get wrong, such as a shared contract. `- path (new|modified|deleted|generated) — note`. Lanes' `owns:` lists are checked against your intent here.
 - **`## Developer Handoff`:** work only a person can do. See Developer handoff below.
-- **`## Tests`:** the real tests that ship with the change, objective test first, each with its run command.
+- **`## Tests`:** the real tests that ship with the change, objective test first, each with its run command. Leave it out when the steps' `Verify:` lines already name them.
 - **`## Previews`:** see `ui-previews.md`.
 - **`## Follow-ups`** (also read as `Next Steps` or `Out of Scope`): worthwhile work that was not asked for. Label speculative ideas as a wish list.
 - **`## Open Questions`:** questions only the developer can answer, each with the default the blueprint assumed.

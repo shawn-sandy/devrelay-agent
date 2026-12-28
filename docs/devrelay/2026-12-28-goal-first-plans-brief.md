@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: built
 branch: docs/goal-first-plans
 created: 2026-12-28
 updated: 2026-12-28
@@ -8,7 +8,7 @@ priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/102
 artifact: 5uZSx89zHXDShvfSaNS4Aw
-published: b6ee45dc7c99
+published: d245539bd766
 ---
 
 # Implementation brief: Plans that guide instead of instruct
@@ -67,13 +67,15 @@ Before merging:
 
 **Acceptance criteria:**
 
-- [ ] **Brief trial:** one finished DevRelay brief is rewritten the new way. Fresh sessions build both versions from the code before that work, on Opus and on Sonnet, without seeing the finished work. On each, the new version passes at least as many of the original checks.
-- [ ] **Blueprint trial:** the same comparison passes for one phase or lane of a finished blueprint, on Opus.
-- [ ] Both rewrites keep every decision, limit, check and developer task from the original, confirmed by a separate reviewer.
-- [ ] Tests show the length reminder appears for a long new brief, blueprint and step, stays quiet for older records, and never fails the check.
-- [ ] The full test suite and `validate_marketplace.py` pass.
+- [x] **Brief trial:** one finished DevRelay brief is rewritten the new way. Fresh sessions build both versions from the code before that work, on Opus and on Sonnet, without seeing the finished work. On each, the new version passes at least as many of the original checks.
+- [x] **Blueprint trial:** the same comparison passes for one phase or lane of a finished blueprint, on Opus.
+- [x] Both rewrites keep every decision, limit, check and developer task from the original, confirmed by a separate reviewer.
+- [x] Tests show the length reminder appears for a long new brief, blueprint and step, stays quiet for older records, and never fails the check.
+- [x] The full test suite and `validate_marketplace.py` pass.
 
 **Verification:** In a new session, ask for a brief and then a blueprint for two real requests. Each says what it trimmed and passes its check with no length reminder.
+
+Ran: one fresh session wrote a brief and a blueprint for two new DevRelay requests with the changed skills. It said what it trimmed for each, and both passed their check with no reminder: the brief went from 699 to 546 words and the blueprint from 2,164 to 1,772. The trial results are in [the trial record](2026-12-28-goal-first-plans-trial.md).
 
 **Delivery:** One pull request to DevRelay with the trial results: checks passed, tokens and time for each build. If the new style loses, it is not merged. Merging and releasing each need your yes.
 
