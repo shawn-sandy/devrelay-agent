@@ -40,6 +40,22 @@ Never force lanes on a chain: if every lane would wait for the one before it, no
 5. **A lane is a deliverable.** Its last `Verify:` holds on that lane's branch before anything else merges. "Passes once the other lane lands" is an `after:` edge, not a separate lane.
 6. **Real dependencies are declared.** An undeclared dependency shows up as a merge conflict or a lane that fails on its own. `after:` must name existing lanes and must not form a cycle.
 
+## Shared names
+
+Builders working apart cannot ask each other, so anything two lanes must agree on is settled in the plan, once, under `## Shared names`:
+
+```markdown
+## Shared names
+
+- `src/parse/index.ts` exports `parse(text)`, which returns `{ nodes, errors }`. Made by: parser. Used by: docs, cli.
+- `parsed.json`: `{ version, nodes }`. Made by: cli. Used by: docs.
+```
+
+- List names and shapes only: file paths, commands with their inputs and outputs, data fields, markers. How each is made stays with its builder.
+- To find them, read each lane as its builder, with the other lanes' work missing, and list what you would have to guess. The same goes for a later step that a fresh session picks up.
+- Settle a name that nobody has chosen yet. It is an `Assumed:` decision, and a builder who finds a better one changes it here, not only in the code.
+- A format that already has its own section is linked, not repeated, but fill its gaps.
+
 ## Handing off to Build Team
 
 Give Build Team the approved blueprint, with its prototype if it has one: lane = part, `owns:` = the part's files, `after:` = merge order, and the lane's steps and verifies are the part's checks. If its readiness pass finds a question the blueprint did not answer, the answer goes back into the blueprint as an approved change, so the record stays true.

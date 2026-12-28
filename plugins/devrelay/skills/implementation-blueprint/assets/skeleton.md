@@ -22,9 +22,15 @@ repo: owner/name
 
 - <A settled choice> because <its reason>.
 
+## Shared names
+
+<!-- What one lane or step makes and another relies on: names and shapes, never how. Delete this section when nothing is shared. -->
+
+- <file, command, data field or marker>. Made by: <lane>. Used by: <lanes>.
+
 ## Files
 
-<!-- Only files a builder would not find or would get wrong, such as a shared contract. Otherwise delete this section. -->
+<!-- Only files a builder would not find or would get wrong, such as one whose name misleads. Otherwise delete this section. -->
 
 - path/to/file (new) — <what happens here>
 - path/to/other (modified) — <what changes>

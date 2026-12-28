@@ -152,7 +152,7 @@ Say "that's enough" at any point and the recommended answers fill in the rest; t
 
 ## Shorter plans
 
-Briefs and blueprints say what must be true, what you have decided and how it will be proven, and leave the method to the builder. After the gap check, the agent trims the draft once and tells you in one line what it cut. Your decisions, limits, checks, verification and own tasks always stay; how-to steps, file lists and repeated background go, unless you chose them or they matter.
+Briefs and blueprints say what must be true, what you have decided and how it will be proven, and leave the method to the builder. After the gap check, the agent trims the draft once and tells you in one line what it cut. Your decisions, limits, checks, verification and own tasks always stay; how-to steps, file lists and repeated background go, unless you chose them or they matter. A blueprint keeps one list of the names its parts share, because builders working apart cannot ask each other.
 
 The check gives a reminder when a new draft is long: a brief over 600 words, a blueprint over 2,000, or a step over 60. It never blocks approval.
 

@@ -116,6 +116,15 @@ class RuleTests(unittest.TestCase):
             self.assertIn(rule, keep)
         self.assertIn("The reminder never blocks approval", KEEP)
 
+    def test_shared_names_are_settled_in_the_blueprint(self):
+        read = lambda path: (SKILLS / "implementation-blueprint" / path).read_text(encoding="utf-8")
+        rules = read("references/lanes.md").split("## Shared names\n", 1)[1].split("\n## Handing", 1)[0]
+        for rule in ("Made by:", "List names and shapes only", "what you would have to guess", "`Assumed:`"):
+            self.assertIn(rule, rules)
+        for path in ("SKILL.md", "assets/skeleton.md", "references/spec-format.md", "references/what-to-keep.md"):
+            self.assertIn("## Shared names", read(path))
+        self.assertIn("two lanes or steps must agree on", read("references/gap-check.md"))
+
 
 if __name__ == "__main__":
     unittest.main()

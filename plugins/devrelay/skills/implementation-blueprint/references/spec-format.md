@@ -34,7 +34,7 @@ One `key: value` per line; a `#` comment after a value is ignored. `branch: <nam
 
 - **Result:** one sentence saying what is true when the step is finished. Name a method, file or command only when `what-to-keep.md` says it earns its place. Split a step when it delivers two independently checkable increments, not when it touches two files.
 - **Why:** the acceptance criterion it moves, in that criterion's words, plus any reason a newcomer needs. A step that moves no criterion is speculative: cut it, or add the criterion it serves.
-- **Verify:** a command and its expected result, or the behaviour that proves the increment. "`grep` finds the text" only counts when the text is the deliverable.
+- **Verify:** a command and its expected result, or the behaviour that proves the increment. Name the bad input or failure that matters most, not only the case that works. "`grep` finds the text" only counts when the text is the deliverable.
 - Number steps 1, 2, 3 across the whole plan; lane and phase headings group them and never restart the numbers.
 - Mark progress with `[x]` after the number: `3. [x] Mount the provider…`.
 
@@ -49,7 +49,8 @@ Include a section when it earns its place.
 - **`## Parts`:** the other parts of a split blueprint, with links. Required with `part:`. See `splitting.md`.
 - **`## Context`:** why now, constraints, known risks and their mitigations, and the issue link if there is one. Write for a reader who was not in the planning conversation. Omit for self-evident chores.
 - **`## Decisions`:** settled choices, one bullet each, with the reason. A resumed session reads this instead of re-arguing. A gap the developer left to you starts with `Assumed:` (see `gap-check.md`).
-- **`## Files`:** only files a builder would not find or would get wrong, such as a shared contract. `- path (new|modified|deleted|generated) — note`. Lanes' `owns:` lists are checked against your intent here.
+- **`## Shared names`:** what one lane or step makes and another relies on: file paths, commands with their inputs and outputs, data fields, markers. See `lanes.md`. Leave it out when nothing is shared.
+- **`## Files`:** only files a builder would not find or would get wrong, such as one whose name misleads. `- path (new|modified|deleted|generated) — note`. Lanes' `owns:` lists are checked against your intent here.
 - **`## Developer Handoff`:** work only a person can do. See Developer handoff below.
 - **`## Tests`:** the real tests that ship with the change, objective test first, each with its run command. Leave it out when the steps' `Verify:` lines already name them.
 - **`## Previews`:** see `ui-previews.md`.

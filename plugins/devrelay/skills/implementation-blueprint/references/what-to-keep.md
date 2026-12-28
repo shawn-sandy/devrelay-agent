@@ -8,7 +8,8 @@ Briefs and blueprints share this rule. Load it when you write a first draft, and
 
 - The developer's decisions, hard limits and test findings, each with its reason. If you are not sure whether the developer decided something, keep it.
 - Every scope item, acceptance criterion and developer task, and the Verification walk. Their wording can get shorter; none is dropped.
-- Exact detail where a mistake is costly: security, data, money, releases, shared file formats, public names, file names or commands that another lane or a later step relies on, and which lane owns which files.
+- Exact detail where a mistake is costly: security, data, money, releases, shared file formats, public names, and which lane owns which files.
+- Every name that another lane or a later step relies on, listed once under `## Shared names` (see `lanes.md`).
 - The order of steps, where the order matters.
 
 ## Leave out
@@ -29,7 +30,7 @@ A lane marked for a smaller model may keep more detail.
 
 Once, after the gap check and before asking for approval, reread the draft line by line against this rule and cut or shorten what fails it. Never cut from the list under Always keep.
 
-Then compare the result with the draft before the trim, item by item, because a shorter sentence easily loses a condition. Put back every decision, reason for a decision, limit, deliverable and check condition that is gone or means something else, such as work named only in a file list, or what a test must cover. For a blueprint, use a fresh reader for this where the host has one.
+Then compare the result with the draft before the trim, item by item, because a shorter sentence easily loses a condition. Put back every decision, reason for a decision, limit, deliverable and check condition that is gone or means something else, such as work named only in a file list, or what a test must cover. In a blueprint, also read each lane as its builder and check that no shared name is left to guess. For a blueprint, use a fresh reader for this where the host has one.
 
 Then run the check. For a new draft it gives a reminder when a brief is over 600 words, a blueprint is over 2,000, or a step is over 60. Code blocks and the developer's own tasks do not count toward the total; code inside a step counts toward that step. Trim again if something can go. If everything left has earned its place, leave it and say so. The reminder never blocks approval, and it is no reason to merge steps, drop a check or offer a split.
 
