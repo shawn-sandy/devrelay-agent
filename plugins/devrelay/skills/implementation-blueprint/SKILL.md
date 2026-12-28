@@ -27,7 +27,7 @@ Large plans fail when "done" is vague, when steps can't be checked, when paralle
 - If there are lanes, no two own the same files and each lane's last `Verify:` proves that lane on its own.
 - Work only the developer can do is under `## Developer Handoff`, each task with its `Why you:` and `Confirm:`.
 - Open questions were asked before drafting, or, with no one to ask, listed under `## Open Questions` with the default assumed.
-- The first draft was checked for gaps once, and the developer was interviewed on the ones only they can settle.
+- The first draft was checked for gaps once, the result was reported, and the open points were settled with the developer or written down as assumed.
 - A draft over the size limits was offered as linked parts, once, and the developer decided.
 - The developer approved the blueprint (`status: approved`), and it was delivered the way the host's adapter describes.
 - The developer was asked once whether to create an issue, and none was created without a yes.

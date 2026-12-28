@@ -51,7 +51,7 @@ class GapCheckTests(unittest.TestCase):
     def test_the_interview_can_stop_or_be_skipped(self):
         interview = section(GAPS, "Interview the developer")
         for rule in ("one at a time, the most important first", "your recommended answer", "read aloud", "stops early",
-                     "offer no walk and go on", "ask nothing", "says no to the walk"):
+                     "offer no walk and go on", "ask nothing", "says no to the walk", "On a yes", "give the report"):
             self.assertIn(rule, interview)
 
     def test_the_result_is_always_reported_before_any_question(self):
