@@ -7,7 +7,7 @@ priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/102
 artifact: 5uZSx89zHXDShvfSaNS4Aw
-published: f0e3fd9d557b
+published: b6ee45dc7c99
 ---
 
 # Implementation brief: Plans that guide instead of instruct
@@ -20,7 +20,7 @@ published: f0e3fd9d557b
 
 **Scope:**
 
-- One writing rule that both skills share: keep a detail only if a capable builder who reads the code would otherwise get it wrong. Decisions, limits, test findings and proof stay, with their reasons.
+- One writing rule that both skills share: keep a detail only if a capable builder who reads the code would otherwise get it wrong. The two lists below apply it.
 - Blueprint steps that name a result. `Why:` and `Verify:` stay. The method appears only when you chose it, a test showed it matters, or another part of the build depends on it.
 - A trim after the gap check, in both skills. Claude cuts what fails the rule and tells you in one line what went.
 - A length reminder that never blocks approval. For a brief: over 600 words. For a blueprint: over 2,000 words in total, or over 60 in one step.
@@ -31,9 +31,22 @@ published: f0e3fd9d557b
 - A decision you made is never trimmed. If unsure, it stays.
 - Exact detail stays where a mistake is costly: security, data, money, releases, shared file formats, and which lane owns which files.
 - Steps stay in order when the order matters. A lane meant for a smaller model may keep more detail.
-- **These sections stay, and work as they do now:** build checks, Verification, and your own tasks before starting, before merging and after merge. Their wording can get shorter, but no check or task is dropped.
 - Existing plans get no new warnings.
 - Not included: rewriting old plans, or shortening the rest of the skills' own instructions.
+
+**What stays:**
+
+- Your decisions, hard limits and test findings, each with its reason.
+- Build checks and Verification.
+- Your own tasks: before starting, before merging and after merge.
+
+Their wording can get shorter, but none is dropped.
+
+**What goes:**
+
+- Step-by-step methods and file-by-file instructions.
+- Code snippets you did not choose.
+- Long background, and anything said in more than one place.
 
 **Example**, from step 5 of the OnCam 1 blueprint:
 
