@@ -1,4 +1,6 @@
-"""Due dates on briefs and blueprints: the check, the overdue rule, both pages' chip and the plan hub."""
+"""Due dates on briefs and blueprints: the check, the overdue rule, both pages' chip and the plan hub.
+
+A whole refresh writing and removing `due` is tested in test_hub.py."""
 import importlib.util
 import json
 import os

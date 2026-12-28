@@ -510,6 +510,17 @@ class RefreshTests(HubTest):
         self.assertEqual((op, version), ("set", 7))
         self.assertEqual((item["status"], item["criteriaDone"], item["criteriaTotal"], item["recordSha"]), ("done", 5, 5, sha(new)))
 
+    def test_a_refresh_writes_the_due_date_and_removes_it_with_the_record(self):
+        dated = brief_text("status: approved\ndue: 2027-01-08")
+        stored = self.with_record(brief_text())
+        for record, old, due in ((dated, stored, "2027-01-08"), (brief_text("status: approved\ndue: none"), {**stored, "due": "2027-01-08"}, None)):
+            with self.subTest(due=due):
+                self.github({REPO: {"files": {PATH: record}}})
+                self.lists([entry("a")])
+                self.docs("items", {"a": old})
+                self.docs("settings", {"hub": {"lastRefresh": LAST, "repos": [REPO]}})
+                self.assertEqual(self.refresh()[1]["items/a"][1].get("due"), due)
+
     def unpushed(self, text, remote, committed=None, **more):
         """Refresh a hub whose item holds progress sent from `text` at 08:00, while GitHub has `remote`."""
         self.github({REPO: {"files": {PATH: remote}, **({"committed": committed} if committed else {})}})

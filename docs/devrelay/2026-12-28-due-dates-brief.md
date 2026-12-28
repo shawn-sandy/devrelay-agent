@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: built
 branch: feat/brief-due-dates
 created: 2026-12-28
 updated: 2026-12-28
@@ -8,6 +8,7 @@ repo: shawn-sandy/devrelay-agent
 priority: Medium
 difficulty: Medium
 artifact: c6819c42-da35-43b5-aada-26c4251adef9
+published: 753f176d3bda
 ---
 
 # Implementation brief: Due dates for briefs and blueprints
@@ -33,15 +34,17 @@ artifact: c6819c42-da35-43b5-aada-26c4251adef9
 
 **Acceptance criteria:**
 
-- [ ] Both skills tell the agent to ask for the date with the first draft, record a date or `none`, and never guess one. Verify: read both skills, then draft one brief with a date and one with none.
-- [ ] The check accepts a real `YYYY-MM-DD` date, `none` or no key, and fails on `2027-02-30` or `1/8/2027`, for briefs and blueprints. Verify: new regression tests.
-- [ ] Brief and blueprint pages show the date, and "Overdue" only under the rule above, including today, built, done, and a time zone behind UTC. Verify: tests and a rendered page of each.
-- [ ] The hub page and pane show the date and "Overdue" by the same rule, and items without a date look as before. Verify: tests with a dated, an overdue and an undated item.
-- [ ] A refresh and the building update both write `due`, and both remove it once the record's date is removed. Verify: tests in `scripts/test_hub.py`.
-- [ ] `python -m unittest discover -s scripts -p "test_*.py"` and the hub pane's test pass, with the plugin version raised and the changelog updated.
+- [x] Both skills tell the agent to ask for the date with the first draft, record a date or `none`, and never guess one. Verify: read both skills, then draft one brief with a date and one with none.
+- [x] The check accepts a real `YYYY-MM-DD` date, `none` or no key, and fails on `2027-02-30` or `1/8/2027`, for briefs and blueprints. Verify: new regression tests.
+- [x] Brief and blueprint pages show the date, and "Overdue" only under the rule above, including today, built, done, and a time zone behind UTC. Verify: tests and a rendered page of each.
+- [x] The hub page and pane show the date and "Overdue" by the same rule, and items without a date look as before. Verify: tests with a dated, an overdue and an undated item.
+- [x] A refresh and the building update both write `due`, and both remove it once the record's date is removed. Verify: tests in `scripts/test_hub.py`.
+- [x] `python -m unittest discover -s scripts -p "test_*.py"` and the hub pane's test pass, with the plugin version raised and the changelog updated.
 - [ ] After release: the existing Plan hub page is republished, since a refresh updates only its data, and shows a due date.
 
 **Verification:** Write a brief in a scratch project, answer the question with yesterday's date, and open its page: it says "Overdue". Refresh the hub and see the same date and flag there and in the pane. Set the status to built and confirm the flag is gone.
+
+Ran: on 2026-12-28, with made-up records: rendered an overdue brief and blueprint and the hub page in a browser, and each showed "Overdue"; the pane, a refresh and the built status were checked by the tests. A refresh of the real hub was not run, because it needs the new version installed.
 
 **Delivery:** One pull request in devrelay-agent with test results. Merging needs your approval. This work is due Thursday 31 December 2026.
 
