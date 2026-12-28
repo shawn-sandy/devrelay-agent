@@ -36,8 +36,10 @@ A developer's documents end up spread across many artifacts, and the artifact li
 Do this first for set up, open and refresh.
 
 1. Read `~/.devrelay/hub.json`. If it has a `slug`, ask the artifact tool for that artifact. If it exists and belongs to the developer, that is the hub.
-2. Otherwise search the developer's own artifacts for the title `Plan hub`. The search also returns longer titles, so keep only a title that is exactly `Plan hub`, and follow the cursor until there is none. A match is the hub only if it is theirs, is not deleted, and its declaration has a database. With one match, save its slug and link to `~/.devrelay/hub.json`. With more than one, show the links and ask which to keep; delete nothing.
-3. With no match, there is no hub yet.
+   With a `prefix` in the file, the hub is the Enterprise app: see below.
+2. Otherwise, if an artifact of theirs titled exactly `Enterprise 1970` holds documents under `data/users/<id>/hub/`, that is the hub: save its slug, link and that `prefix` to the file.
+3. Otherwise search the developer's own artifacts for the title `Plan hub`. The search also returns longer titles, so keep only a title that is exactly `Plan hub`, and follow the cursor until there is none. A match is the hub only if it is theirs, is not deleted, and its declaration has a database. With one match, save its slug and link to `~/.devrelay/hub.json`. With more than one, show the links and ask which to keep; delete nothing.
+4. With no match, there is no hub yet.
 
 ## Set up
 
@@ -69,6 +71,22 @@ Find the hub. If there is none, say so and offer to set one up. Otherwise follow
 ## Review
 
 A refresh returns the slugs it was unsure of. For each, show the title, the kind it was given and its link, all in one list. Ask the developer to confirm or correct them in one round. They can also fix them on the page itself, where the "Needs review" filter gathers them. When nobody is there to answer, as on a scheduled refresh, ask nothing: the page shows them. For each answer, write `corrections/<slug>` with only the fields they chose (`kind`, `project` or `hidden`), as `references/data.md` describes. A correction always wins, so the next refresh keeps it. If they do not answer, leave the items marked for review.
+
+## Enterprise 1970 as the hub
+
+A developer who has the Enterprise 1970 app, from the `enterprise` plugin, can keep the hub in it: the app has the same list, so there is one app instead of two. Move only when they ask, or once offer it when their search for the hub also finds their own artifact titled exactly `Enterprise 1970` with a database. Without the app, nothing here applies.
+
+The documents keep their shape and move under the owner's own folder, `data/users/<id>/hub/`, where `<id>` is the user id the database tool gives. Once `~/.devrelay/hub.json` has `"prefix"` set to that folder, with the app's `slug` and `url`, every read and write of the hub named in this skill and its references uses the prefixed path: `<prefix>items/<slug>`, `<prefix>corrections/<slug>`, `<prefix>settings/hub`.
+
+To move, in this order:
+
+1. Find the hub and the app, and get the user id.
+2. Make a run folder as `references/refresh.md` describes. Save the hub's three collections there, and the app's three, listed under the prefix, to `RUN/target/`.
+3. Run `python3 scripts/hub.py move RUN --prefix data/users/<id>/hub/` and send the files under `batches` in order. Running it again copies only what is missing.
+4. Read the hub's and the app's collections again, into a fresh run folder, and run step 3's command again. Items and sorting fixes must show `copy` 0, `skipped` 0 and `differs` 0, and the app must hold as many as the hub. If not, say what differs and stop: the hub stays the hub. `differs` means a document changed after it was copied; ask which to keep.
+5. Save `{"slug", "url", "prefix"}` for the app to `~/.devrelay/hub.json`.
+6. If `move` printed `"scheduled": true`, the scheduled task still writes to the old hub, and its `taskId` was not copied. Make a new one as `references/refresh.md` describes, save its id as `taskId` in the app's `settings/hub`, and ask before removing the old task.
+7. The old `Plan hub` page stays. Show the counts from step 4 and ask whether to delete it; delete it only on a yes.
 
 ## A host with no artifact tool
 

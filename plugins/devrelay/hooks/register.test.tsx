@@ -41,6 +41,7 @@ function engine(on: On, setup: Setup) {
   const calls: { tool: string; slug: unknown }[] = []
   const filled: string[] = []
   const submitted: string[] = []
+  const collections: string[] = []
   on('env.get', () => ({ value: '/home/dev' }))
   on('fs.exists', (_, e) => ({ value: file !== '' && e.path === '/home/dev/.devrelay/hub.json' }))
   on('fs.read', () => ({ value: file }))
@@ -49,7 +50,8 @@ function engine(on: On, setup: Setup) {
   // With no hook here the call is rejected, as it is when the session has no artifact tools.
   if (!setup.isMissing) on('mcp.call', (_, e) => {
     calls.push({ tool: `${e.server}/${e.tool}`, slug: e.args?.slug })
-    const rows = e.args?.collection === 'items' ? items : corrections
+    collections.push(String(e.args?.collection))
+    const rows = String(e.args?.collection).endsWith('items') ? items : corrections
     const from = Number(e.args?.cursor ?? 0)
     const next = from + pageSize < rows.length ? String(from + pageSize) : ''
     const text = setup.error ?? answer(rows.slice(from, from + pageSize), next)
@@ -63,7 +65,7 @@ function engine(on: On, setup: Setup) {
     submitted.push(e.text)
     return { text: e.text }
   })
-  return { calls, filled, submitted }
+  return { calls, collections, filled, submitted }
 }
 
 test('db_list output: documents, the next cursor, and lines that are not documents', () => {
@@ -781,4 +783,19 @@ test('the refresh line never calls an unfinished run finished', () => {
   expect(refreshLine({ ...last, refreshState: 'running', refreshStarted: '2026-12-22T11:00:00Z' }, now)).toBe('The last refresh did not finish.')
   expect(refreshLine({ ...last, refreshState: 'running', refreshStarted: '2026-12-22T11:50:00Z' }, now)).toBe('A refresh is running.')
   expect(isRunning({ refreshState: 'running', refreshStarted: 'soon' }, now)).toBe(false)
+})
+
+test('with Enterprise as the hub, the pane reads the owner\'s own folder', async ($, on) => {
+  const prefix = 'data/users/u1/hub/'
+  const { collections } = engine(on, { file: JSON.stringify({ ...HUB, prefix }), items: [row('a')] })
+  await $.command.run(RUN)
+  expect(collections.sort()).toEqual([`${prefix}corrections`, `${prefix}items`, `${prefix}settings`])
+})
+
+test('a prefix outside an owner\'s folder is not used', async ($, on) => {
+  const { collections } = engine(on, { file: JSON.stringify({ ...HUB, prefix: 'data/shared/' }), items: [row('a')] })
+  await $.command.run(RUN)
+  expect(collections).toEqual([])
+  const ui = await $.ui.mount({ ...PANE, surface: SURFACES[0]! })
+  expect(await ui.find({ key: 'refresh' })).toBeUndefined()
 })

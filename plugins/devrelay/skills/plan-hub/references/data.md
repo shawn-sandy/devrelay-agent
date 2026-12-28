@@ -147,6 +147,8 @@ A correction outlives its item: if a hidden artifact is listed again, it stays h
 
 `~/.devrelay/hub.json` on the developer's computer: `{"slug": "<artifact slug>", "url": "https://claude.ai/artifact/..."}`. Without it, the skill looks for the hub among the developer's own artifacts and writes the file.
 
+When the Enterprise 1970 app is the hub, `slug` and `url` are the app's and the file also has `"prefix": "data/users/<id>/hub/"`. The three paths above go under that prefix, in the same shapes. The app's database keeps `data/users/<id>/` to its owner. The app writes what the hub page writes: `corrections`, and the refresh state in `settings/hub`.
+
 ## What the platform tests decided
 
 All five passed on 2026-12-22, so no fallback is built in. Each still shapes the data:

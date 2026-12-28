@@ -157,6 +157,9 @@ class HubTest(unittest.TestCase):
         patch = mock.patch.object(hub.Path, "home", return_value=self.home)
         patch.start()
         self.addCleanup(patch.stop)
+        address = mock.patch.object(hub, "HUB_FILE", self.home / ".devrelay/hub.json")
+        address.start()
+        self.addCleanup(address.stop)
         self.github({})
 
     def setup(self, data):
@@ -913,6 +916,92 @@ class BuildPageTests(unittest.TestCase):
         self.assertNotIn("__HUB_JS__", html)
         self.assertIn(script, html)
         self.assertEqual(html.count("</script>"), 1)
+
+
+class EnterpriseTests(HubTest):
+    """Enterprise as the hub: the same documents, in the owner's own folder of the app's database."""
+    PREFIX = "data/users/u1/hub/"
+    ITEMS = {"a": {"title": "A brief", "kind": "brief", "status": "approved", "url": "https://claude.ai/artifact/a", "updated": OLD},
+             "b": {"title": "A plan", "kind": "plan", "status": "draft", "url": "https://claude.ai/artifact/b", "updated": OLD}}
+    FIXES = {"b": {"hidden": True}}
+    SETTINGS = {"hub": {"schema": 1, "repos": [REPO], "daysBack": 60, "lastRefresh": LAST}}
+
+    def address(self, **more):
+        path = self.home / ".devrelay/hub.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"slug": HUB, "url": "https://claude.ai/artifact/app", **more}), encoding="utf-8")
+
+    def move(self):
+        """Run the copy; return {path: data} for what it would write."""
+        written = {}
+        for name in hub.move(self.run_dir, self.PREFIX)["batches"]:
+            for row in json.loads(Path(name).read_text(encoding="utf-8"))["files"]:
+                written[row["path"]] = json.loads(Path(row["file_path"]).read_text(encoding="utf-8"))
+        return written
+
+    def test_a_copy_is_the_same_and_a_second_copy_adds_nothing(self):
+        self.docs("items", self.ITEMS)
+        self.docs("corrections", self.FIXES)
+        self.docs("settings", self.SETTINGS)
+        written = self.move()
+        want = {f"{self.PREFIX}{name}/{key}": data for name, docs in
+                (("items", self.ITEMS), ("corrections", self.FIXES), ("settings", self.SETTINGS)) for key, data in docs.items()}
+        self.assertEqual(written, want)
+        target = self.run_dir / "target"
+        target.mkdir()
+        for name in ("items", "corrections", "settings"):
+            lines = [json.dumps({"id": path.split("/")[-1], "data": data, "version": 1}) for path, data in written.items() if f"/{name}/" in path]
+            (target / f"{name}.jsonl").write_text("\n".join(lines), encoding="utf-8")
+        self.assertEqual(self.move(), {})
+
+    def test_the_copy_leaves_the_old_task_behind(self):
+        self.docs("settings", {"hub": {**self.SETTINGS["hub"], "taskId": "trig_1", "refreshState": "running",
+                                       "refreshStarted": LAST, "refreshMessage": "Started."}})
+        self.assertEqual(self.move(), {f"{self.PREFIX}settings/hub": self.SETTINGS["hub"]})
+
+    def test_a_fix_changed_since_the_first_copy_is_counted_not_written_over(self):
+        self.docs("corrections", self.FIXES)
+        target = self.run_dir / "target"
+        target.mkdir()
+        (target / "corrections.jsonl").write_text(json.dumps({"id": "b", "data": {"kind": "plan"}, "version": 1}), encoding="utf-8")
+        got = hub.move(self.run_dir, self.PREFIX)
+        self.assertEqual((got["corrections"]["differs"], got["batches"]), (1, []))
+
+    def test_a_refresh_writes_into_the_apps_folder_and_a_hub_page_stays_as_it_was(self):
+        self.lists([entry("a", "Release plan")])
+        self.page("a", "<title>Release plan</title>")
+        self.address(prefix=self.PREFIX)
+        _, writes = self.refresh()
+        self.assertEqual(set(writes), {f"{self.PREFIX}items/a", f"{self.PREFIX}settings/hub"})
+        self.address()
+        _, writes = self.refresh()
+        self.assertEqual(set(writes), {"items/a", "settings/hub"})
+
+    def test_a_cloud_refresh_is_told_the_folder(self):
+        self.lists([entry("a", "Release plan")])
+        self.page("a", "<title>Release plan</title>")
+        summary = hub.refresh(self.run_dir, HUB, self.PREFIX)
+        rows = [row for name in summary["batches"] for row in json.loads(Path(name).read_text(encoding="utf-8"))["files"]]
+        self.assertTrue(all(row["path"].startswith(self.PREFIX) for row in rows) and rows)
+
+    def test_a_status_change_is_sent_to_the_apps_folder(self):
+        self.address(prefix=self.PREFIX)
+        record = self.run_dir / "record.md"
+        view = "**View:** [published page](https://claude.ai/artifact/abc)\n\n"
+        record.write_text(brief_text("status: in-progress\nartifact: abc", "x ", view), encoding="utf-8")
+        got = hub.item(record)
+        self.assertEqual((got["path"], got["data"]["status"]), (f"{self.PREFIX}items/abc", "in-progress"))
+        self.address(prefix="data/users/../hub/")
+        self.assertIn("skip", hub.item(record))
+
+    def test_a_folder_that_is_not_the_owners_hub_is_refused(self):
+        with self.assertRaises(SystemExit):
+            hub.move(self.run_dir, "data/shared/")
+        with self.assertRaises(SystemExit):
+            hub.move(self.run_dir, "")
+
+    def test_the_old_hub_page_is_never_listed_as_a_document(self):
+        self.assertEqual(hub.kind_of("Plan hub", {}, None), (None, False))
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ type Status = keyof typeof COLUMNS
 type Action = 'Build' | 'Approve' | 'Refine'
 type Doc = { id: string; data: Record<string, unknown>; version?: unknown }
 type Item = { id: string; title: string; kind: Kind; status: Status; url: string; updated: string; project: string; review: boolean; waiting: number }
-type Hub = { note: string; slug: string; url: string; items: Item[]; settings: Record<string, unknown> }
+type Hub = { note: string; slug: string; url: string; prefix: string; items: Item[]; settings: Record<string, unknown> }
 type Row = { slug: string; type_title?: unknown }
 type Summary = { items: number; written: number; removed: number; notSaved: string[]; reposRead: string[]; reposNotRead: string[]; setupNotes?: string[]; batches: string[] }
 
@@ -23,7 +23,9 @@ const SERVER = 'claude-artifacts'
 /** A run older than this has failed. The hub page counts the same way. */
 const STALE_RUN = 30 * 60 * 1000
 const PAGES_AT_ONCE = 4
-const EMPTY = { url: '', slug: '', items: [], settings: {} }
+const EMPTY = { url: '', slug: '', prefix: '', items: [], settings: {} }
+/** "" for a hub page; for Enterprise 1970, the owner's own folder in the app's database. */
+const PREFIX = /^(data\/users\/[A-Za-z0-9_-]+\/hub\/)?$/
 
 // Module variables, not $.state: the hub is read again on every command run, so
 // a plugin reload that clears these costs one more /devrelay-hub.
@@ -156,20 +158,25 @@ const settingsOf = (docs: Doc[]): Doc => docs.find(doc => doc.id === 'hub') ?? {
 async function load($: EngineInterface): Promise<Hub> {
   let url = ''
   let slug = ''
+  let prefix = ''
   try {
     const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
     const file = `${home}/.devrelay/hub.json`
     if (!(await $.fs.exists(file))) return { ...EMPTY, note: 'There is no hub yet. Run /devrelay:plan-hub to make one.' }
     const saved = parseJson(String(await $.fs.read(file)))
     if (!isObject(saved) || typeof saved.slug !== 'string' || !saved.slug) throw new Error('~/.devrelay/hub.json does not name a hub')
-    slug = saved.slug
     url = safeUrl(saved.url)
-    const [items, corrections, settings] = await Promise.all([readAll($, slug, 'items'), readAll($, slug, 'corrections'), readAll($, slug, 'settings')])
+    const folder = typeof saved.prefix === 'string' ? saved.prefix : ''
+    // Before the slug is kept: with a slug, Refresh is offered, and it writes.
+    if (!PREFIX.test(folder)) throw new Error('~/.devrelay/hub.json has a prefix that cannot be used')
+    prefix = folder
+    slug = saved.slug
+    const [items, corrections, settings] = await Promise.all(['items', 'corrections', 'settings'].map(name => readAll($, slug, prefix + name))) as [Doc[], Doc[], Doc[]]
     const merged = mergeItems(items, corrections)
     const note = merged.length > 0 ? '' : 'Your hub is empty. Press Refresh to fill it.'
-    return { note, slug, url, items: merged, settings: settled(settingsOf(settings).data) }
+    return { note, slug, url, prefix, items: merged, settings: settled(settingsOf(settings).data) }
   } catch (error) {
-    return { ...EMPTY, note: `Your hub could not be reached: ${reasonOf(error)}`, slug, url }
+    return { ...EMPTY, note: `Your hub could not be reached: ${reasonOf(error)}`, slug, url, prefix }
   }
 }
 
@@ -198,7 +205,7 @@ export function refreshLine(settings: Record<string, unknown>, now: number): str
 }
 
 /** Collects the documents, sorts them with hub.py and writes the result to the hub. Returns the line to show. */
-async function collect($: EngineInterface, slug: string, run: string): Promise<string> {
+async function collect($: EngineInterface, slug: string, prefix: string, run: string): Promise<string> {
   const say = (text: string) => {
     doing = text
     $.ui.invalidate('ui.render')
@@ -213,7 +220,7 @@ async function collect($: EngineInterface, slug: string, run: string): Promise<s
   say('Reading your artifact list.')
   // The hub first: an item added in between must not look like one whose artifact is gone.
   for (const name of ['items', 'corrections', 'settings']) {
-    const docs = await readAll($, slug, name)
+    const docs = await readAll($, slug, prefix + name)
     await $.fs.write(`${run}/${name}.jsonl`, docs.map(doc => JSON.stringify(doc)).join('\n'))
   }
   const isDoc = new Set<string>()
@@ -275,11 +282,11 @@ async function refresh($: EngineInterface): Promise<void> {
   if (doing) return
   doing = 'Starting a refresh.'
   $.ui.invalidate('ui.render')
-  const { slug } = hub
+  const { slug, prefix } = hub
   const refreshStarted = new Date().toISOString()
-  const settings = async () => settingsOf(await readAll($, slug, 'settings'))
+  const settings = async () => settingsOf(await readAll($, slug, `${prefix}settings`))
   const mark = async ({ version }: Doc, data: Record<string, unknown>) => {
-    await ask($, 'db_write', { slug, ops: [{ op: 'merge', path: 'settings/hub', data, ...(version !== undefined && { ifVersion: version }) }] })
+    await ask($, 'db_write', { slug, ops: [{ op: 'merge', path: `${prefix}settings/hub`, data, ...(version !== undefined && { ifVersion: version }) }] })
   }
   let problem = ''
   try {
@@ -291,7 +298,7 @@ async function refresh($: EngineInterface): Promise<void> {
       let result: Record<string, unknown>
       try {
         const temp = (await $.env.get('TMPDIR')) ?? (await $.env.get('TEMP')) ?? '/tmp'
-        const refreshMessage = await collect($, slug, `${temp.replace(/[\\/]+$/, '')}/devrelay-hub-${crypto.randomUUID()}`)
+        const refreshMessage = await collect($, slug, prefix, `${temp.replace(/[\\/]+$/, '')}/devrelay-hub-${crypto.randomUUID()}`)
         result = { refreshState: 'idle', refreshMessage }
       } catch (error) {
         problem = reasonOf(error)
