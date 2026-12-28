@@ -14,7 +14,7 @@ Number steps 1, 2, 3 across all phases.
 
 **`### Phase: RED`.** Write the tests only, run them, and capture the failure. The `Verify:` asks for the failing output and the expected reason, for example: "`npx vitest run src/theme` fails with `expected dark, received light`". A test that errors on a missing import has not gone red; it has not run.
 
-**`### Phase: GREEN`.** Write the minimum implementation that turns RED green, with one step per result and a re-run after each. Put a cap in the phase's last step: "if tests still fail after 8 attempts, stop and report the failing assertion, the last change tried and what was ruled out; do not report success." Anything the RED tests do not demand goes to Follow-ups.
+**`### Phase: GREEN`.** Write the minimum implementation that turns RED green, with one step per source change and a re-run after each. Put a cap in the phase's last step: "if tests still fail after 8 attempts, stop and report the failing assertion, the last change tried and what was ruled out; do not report success." Anything the RED tests do not demand goes to Follow-ups.
 
 **`### Phase: VERIFY`.** Run the full suite, lint and type check as separate steps with the exact commands. Only when the plan touches UI, add a pass over the affected pages: layout holds, interactive targets are at least 44 by 44 px, and the console shows no errors. Report measured values, never a screenshot alone. Keep this phase consistent with `## Verification`.
 

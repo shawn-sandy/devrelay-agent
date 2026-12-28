@@ -24,8 +24,6 @@ repo: owner/name
 
 ## Files
 
-<!-- Only files a builder would not find or would get wrong, such as a shared contract. Otherwise delete this section. -->
-
 - path/to/file (new) — <what happens here>
 - path/to/other (modified) — <what changes>
 
@@ -51,12 +49,12 @@ repo: owner/name
 
 ### Lane: part-a (owns: path/one/**, path/two.ts)
 
-1. <What is true when this step is finished; a method only if it was chosen or matters.> Why: <the acceptance criterion it moves, plus the reason>. Verify: <a command and its expected result, or the behaviour that proves it>.
-2. <Result.> Why: <reason>. Verify: <check; the lane's last Verify proves the lane on its own>.
+1. <Imperative action naming the file or command it centres on.> Why: <the acceptance criterion it moves, plus the reason>. Verify: <a command and its expected result, or the behaviour that proves it>.
+2. <Action.> Why: <reason>. Verify: <check; the lane's last Verify proves the lane on its own>.
 
 ### Lane: part-b (owns: path/three/**; after: part-a)
 
-3. <Result.> Why: <reason>. Verify: <check>.
+3. <Action.> Why: <reason>. Verify: <check>.
 
 ### Lane: lead (after: part-a, part-b)
 

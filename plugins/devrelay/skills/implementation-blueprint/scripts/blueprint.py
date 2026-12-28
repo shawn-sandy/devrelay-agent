@@ -36,10 +36,6 @@ TYPES = ("feature", "fix", "refactor", "docs", "chore")
 MAX_STEPS = 10
 MAX_LANES = 4
 MAX_LANE_STEPS = 6
-# When a new draft is long enough to trim (references/what-to-keep.md). Drafts made before the date are never asked.
-MAX_WORDS = 2000
-MAX_STEP_WORDS = 60
-WORDS_FROM = "2026-12-29"
 PART_RE = re.compile(r"^([1-9][0-9]*) of ([1-9][0-9]*)$")
 
 TITLE_RE = re.compile(r"^# (?:Blueprint|Plan):\s*(.+?)\s*$")
@@ -135,23 +131,6 @@ def _is_new(spec, since=NEW_RULES_FROM):
 def needs_verification(spec):
     """Whether this is a brief (it has no steps) made since briefs have a Verification section."""
     return "steps" not in spec and _is_new(spec, VERIFICATION_FROM)
-
-
-def count_words(spec):
-    """The words in a record's sections, leaving out code blocks and the developer's own tasks."""
-    return sum(len(FENCED_RE.sub("", text).split()) for name, text in spec["sections"].items() if name != "developer handoff")
-
-
-def check_words(spec, status, limit, add):
-    """The length reminder that briefs and blueprints share: only for a new draft, and never an error."""
-    if status != "draft" or not _is_new(spec, WORDS_FROM):
-        return
-    words = count_words(spec)
-    if words > limit:
-        add("warning", "wordy", f"{words} words, limit {limit}; trim what a capable builder would get right anyway")
-    long = [f"{step['number']} ({len(step['text'].split())})" for step in spec.get("steps", []) if len(step["text"].split()) > MAX_STEP_WORDS]
-    if long:
-        add("warning", "wordy-steps", f"steps over {MAX_STEP_WORDS} words: {', '.join(long)}; name the result and leave out the method")
 
 
 def issue_missing(spec, status):
@@ -517,7 +496,6 @@ def check(spec):
     _check_lanes(spec, add)
     if status == "draft":
         _check_size(spec, add)
-    check_words(spec, status, MAX_WORDS, add)
     _check_part(spec, add)
     for preview in spec["previews"]:
         if preview["html"] is None or "<html" not in preview["html"].lower():

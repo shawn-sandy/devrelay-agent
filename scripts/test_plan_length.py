@@ -1,4 +1,4 @@
-"""Plans keep what a builder cannot work out, are trimmed before approval, and get a length reminder that never blocks."""
+"""Briefs keep what a builder cannot work out, are trimmed before approval, and get a length reminder that never blocks."""
 import contextlib
 import io
 import re
@@ -14,101 +14,82 @@ from test_developer_handoff import BLUEPRINT, BRIEF, SKILLS, as_status
 from test_new_records import made, walked
 
 NEW = "2026-12-29"
-KEEP = (SKILLS / "implementation-blueprint/references/what-to-keep.md").read_text(encoding="utf-8")
+KEEP = (SKILLS / "implementation-brief/references/what-to-keep.md").read_text(encoding="utf-8")
 
 
 def draft(text, date=NEW, status="draft"):
     return as_status(made(text.replace("[x]", "[ ]"), date), status)
 
 
-def sized_to(module, text, section, words):
-    """The record with filler in one section, so exactly this many of its words count."""
-    marker = f"**{section}:**" if module is brief else f"## {section}\n"
-    assert marker in text
-    fill = words - blueprint.count_words(module.parse(text))
+def sized_to(words):
+    """The brief with filler under Constraints, so exactly this many of its words count."""
+    fill = words - brief.count_words(brief.parse(NEW_BRIEF))
     assert fill >= 0
-    return text.replace(marker, marker + "\n" + "word " * fill + "\n", 1)
+    return NEW_BRIEF.replace("**Constraints:**", "**Constraints:**\n" + "word " * fill + "\n", 1)
 
 
-def with_step(words):
-    """The blueprint with its first step padded to exactly this many words."""
-    text = draft(BLUEPRINT)
-    have = len(blueprint.parse(text)["steps"][0]["text"].split())
-    return re.sub(r"(?m)^(1\. (?:\[ \] )?)", lambda m: m[1] + "word " * (words - have), text, count=1)
-
-
-BRIEF_NEW, BLUEPRINT_NEW = walked(draft(BRIEF)), draft(BLUEPRINT)
-CASES = {}
-for name, module, text, section, limit in (("brief", brief, BRIEF_NEW, "Constraints", 600), ("blueprint", blueprint, BLUEPRINT_NEW, "Objective", 2000)):
-    over = sized_to(module, text, section, limit + 1)
-    code = "```text\n" + "word " * 3000 + "\n```\n"
-    end = "**Approval:**" if module is brief else "## Steps"
-    tasks = (handoff.with_brief if module is brief else handoff.with_blueprint)(text).replace(handoff.PHONE, "word " * 3000)
-    CASES.update({
-        f"{name} at the limit": (module, sized_to(module, text, section, limit), set()),
-        f"{name} over": (module, over, {"wordy"}),
-        f"{name} over, made earlier": (module, made(over, "2026-12-28"), set()),
-        f"{name} over, no date": (module, over.replace("created:", "made:"), set()),
-        f"{name} over, approved": (module, over.replace("status: draft", "status: approved"), set()),
-        f"{name} code is not counted": (module, text.replace(end, f"{code}\n{end}", 1), set()),
-        f"{name} developer tasks are not counted": (module, tasks, set()),
-    })
-CASES["step at the limit"] = (blueprint, with_step(60), set())
-CASES["step over"] = (blueprint, with_step(61), {"wordy-steps"})
-CASES["step over, made earlier"] = (blueprint, made(with_step(61), "2026-12-28"), set())
+NEW_BRIEF = walked(draft(BRIEF))
+OVER = sized_to(601)
+LONG = "word " * 3000
+CASES = {
+    "at the limit": (sized_to(600), False),
+    "over": (OVER, True),
+    "over, made earlier": (made(OVER, "2026-12-28"), False),
+    "over, no date": (OVER.replace("created:", "made:"), False),
+    "over, approved": (OVER.replace("status: draft", "status: approved"), False),
+    "code is not counted": (NEW_BRIEF.replace("**Approval:**", f"```text\n{LONG}\n```\n\n**Approval:**", 1), False),
+    "developer tasks are not counted": (handoff.with_brief(NEW_BRIEF).replace(handoff.PHONE, LONG), False),
+}
 
 
 class ReminderTests(unittest.TestCase):
     def test_only_a_long_new_draft_is_reminded(self):
-        for name, (module, text, wanted) in CASES.items():
+        for name, (text, wanted) in CASES.items():
             with self.subTest(case=name):
-                found = module.check(module.parse(text))
-                self.assertEqual({(level, code) for level, code, _ in found if code.startswith("wordy")}, {("warning", code) for code in wanted})
+                found = brief.check(brief.parse(text))
+                self.assertEqual([(level, code) for level, code, _ in found if code == "wordy"], [("warning", "wordy")] if wanted else [])
                 self.assertEqual([i for i in found if i[0] == "error"], [])
 
-    def test_the_reminder_says_what_is_long(self):
-        message = lambda name, code: next(m for _, c, m in CASES[name][0].check(CASES[name][0].parse(CASES[name][1])) if c == code)
-        self.assertIn("601 words, limit 600", message("brief over", "wordy"))
-        self.assertIn("2001 words, limit 2000", message("blueprint over", "wordy"))
-        self.assertIn("1 (61)", message("step over", "wordy-steps"))
-
-    def test_a_long_record_still_passes_and_renders(self):
-        for name in ("brief over", "blueprint over", "step over"):
-            module, text, _ = CASES[name]
-            with self.subTest(case=name), tempfile.TemporaryDirectory() as folder:
-                path = Path(folder) / "plan.md"
-                path.write_text(text, encoding="utf-8")
-                for command in ("check", "render"):
-                    err = io.StringIO()
-                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
-                        self.assertEqual(module.main([command, str(path)]), 0)
-                    self.assertIn("[wordy", err.getvalue())
+    def test_a_long_brief_still_passes_and_renders(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a-brief.md"
+            path.write_text(OVER, encoding="utf-8")
+            for command in ("check", "render"):
+                err = io.StringIO()
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                    self.assertEqual(brief.main([command, str(path)]), 0)
+                self.assertIn("601 words, limit 600", err.getvalue())
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
-    def test_the_pages_agree(self):
-        for name, core, module in (("brief", "BriefCore", brief), ("blueprint", "BlueprintCore", blueprint)):
-            texts = {case: text for case, (used, text, _) in CASES.items() if used is module}
-            for case, found in handoff.BrowserTests.run_core(self, name, core, texts).items():
-                with self.subTest(case=case):
-                    self.assertEqual(found["issues"], [list(issue) for issue in module.check(module.parse(texts[case]))])
+    def test_the_page_agrees(self):
+        for case, found in handoff.BrowserTests.run_core(self, "brief", "BriefCore", {name: text for name, (text, _) in CASES.items()}).items():
+            with self.subTest(case=case):
+                self.assertEqual(found["issues"], [list(issue) for issue in brief.check(brief.parse(CASES[case][0]))])
+
+    def test_a_long_blueprint_is_not_reminded(self):
+        text = draft(BLUEPRINT).replace("## Objective\n", f"## Objective\n\n{LONG}\n", 1)
+        self.assertNotIn("wordy", [code for _, code, _ in blueprint.check(blueprint.parse(text))])
 
 
 class RuleTests(unittest.TestCase):
-    def test_the_same_limits_everywhere(self):
-        self.assertEqual((brief.MAX_WORDS, blueprint.MAX_WORDS, blueprint.MAX_STEP_WORDS), (600, 2000, 60))
-        self.assertIn("const MAX_WORDS = 600;", (SKILLS / "implementation-brief/assets/brief.js").read_text(encoding="utf-8"))
-        for line in ("const MAX_WORDS = 2000;", "const MAX_STEP_WORDS = 60;", f"const WORDS_FROM = '{blueprint.WORDS_FROM}';"):
-            self.assertIn(line, SHELL)
-        self.assertIn("a brief is over 600 words, a blueprint is over 2,000, or a step is over 60", KEEP)
+    def test_the_same_limit_everywhere(self):
+        self.assertEqual(brief.MAX_WORDS, 600)
+        page = (SKILLS / "implementation-brief/assets/brief.js").read_text(encoding="utf-8")
+        self.assertIn("const MAX_WORDS = 600;", page)
+        self.assertIn(f"const WORDS_FROM = '{brief.WORDS_FROM}';", page)
+        self.assertIn(re.search(r"const FENCED_RE = .*?/gm;", SHELL)[0], page)
+        self.assertIn("a new draft over 600 words", KEEP)
 
-    def test_both_skills_trim_after_the_gap_check_and_before_approval(self):
-        for skill, approval in (("implementation-brief", "for explicit approval"), ("implementation-blueprint", "ask about the blueprint and its issue in one question")):
-            with self.subTest(skill=skill):
-                body = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8")
-                gaps = body.index("gap-check.md`")
-                trim = body.index("what-to-keep.md`", gaps)
-                self.assertLess(trim, body.index(approval))
-                self.assertIn("in one line what was cut", body[trim:trim + 120])
+    def test_a_brief_is_trimmed_after_the_gap_check_and_before_approval(self):
+        body = (SKILLS / "implementation-brief/SKILL.md").read_text(encoding="utf-8")
+        trim = body.index("what-to-keep.md`", body.index("gap-check.md`"))
+        self.assertLess(trim, body.index("for explicit approval"))
+        self.assertIn("in one line what was cut", body[trim:trim + 120])
+
+    def test_blueprints_keep_their_detail(self):
+        self.assertIn("It is for briefs only", KEEP)
+        for path in (SKILLS / "implementation-blueprint").rglob("*.md"):
+            self.assertNotIn("what-to-keep", path.read_text(encoding="utf-8"), path.name)
 
     def test_what_is_never_cut(self):
         keep = KEEP.split("## Always keep\n", 1)[1].split("\n## ", 1)[0]

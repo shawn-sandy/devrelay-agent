@@ -26,13 +26,13 @@ One `key: value` per line; a `#` comment after a value is ignored. `branch: <nam
 
 **`## Objective`.** Who benefits, or what behaves differently, once this ships, then `Done when:` and the one observable check that proves it. Name the actor specifically (a reader, a maintainer running the merge gate, the build-team coordinator), never "users". If only one implementation could satisfy it, it is a task, not an objective: rewrite it. The `Done when:` check names a behaviour (what someone sees, a command's result), not a file or test this plan creates.
 
-**`## Steps`.** A numbered list. Each item is one logical line (it may wrap) with a result, then `Why:`, then `Verify:`:
+**`## Steps`.** A numbered list. Each item is one logical line (it may wrap) with an action, then `Why:`, then `Verify:`:
 
 ```markdown
-1. Every page follows one theme choice. Why: moves "toggling once and reloading renders dark". Verify: toggling in the running app flips `data-theme` on the root, and the choice survives a reload.
+1. Mount the ThemeContext provider in `src/App.tsx`. Why: moves "toggling once and reloading renders dark"; every page reads the theme from here. Verify: toggling in the running app flips `data-theme` on the root, and the choice survives a reload.
 ```
 
-- **Result:** one sentence saying what is true when the step is finished. Name a method, file or command only when `what-to-keep.md` says it earns its place. Split a step when it delivers two independently checkable increments, not when it touches two files.
+- **Action:** one imperative sentence naming the increment and the file or command it centres on. Split a step when it delivers two independently checkable increments, not when it touches two files. Leave detail the implementer can decide.
 - **Why:** the acceptance criterion it moves, in that criterion's words, plus any reason a newcomer needs. A step that moves no criterion is speculative: cut it, or add the criterion it serves.
 - **Verify:** a command and its expected result, or the behaviour that proves the increment. "`grep` finds the text" only counts when the text is the deliverable.
 - Number steps 1, 2, 3 across the whole plan; lane and phase headings group them and never restart the numbers.
@@ -49,9 +49,9 @@ Include a section when it earns its place.
 - **`## Parts`:** the other parts of a split blueprint, with links. Required with `part:`. See `splitting.md`.
 - **`## Context`:** why now, constraints, known risks and their mitigations, and the issue link if there is one. Write for a reader who was not in the planning conversation. Omit for self-evident chores.
 - **`## Decisions`:** settled choices, one bullet each, with the reason. A resumed session reads this instead of re-arguing. A gap the developer left to you starts with `Assumed:` (see `gap-check.md`).
-- **`## Files`:** only files a builder would not find or would get wrong, such as a shared contract. `- path (new|modified|deleted|generated) — note`. Lanes' `owns:` lists are checked against your intent here.
+- **`## Files`:** `- path (new|modified|deleted|generated) — note`. Lanes' `owns:` lists are checked against your intent here.
 - **`## Developer Handoff`:** work only a person can do. See Developer handoff below.
-- **`## Tests`:** the real tests that ship with the change, objective test first, each with its run command. Leave it out when the steps' `Verify:` lines already name them.
+- **`## Tests`:** the real tests that ship with the change, objective test first, each with its run command.
 - **`## Previews`:** see `ui-previews.md`.
 - **`## Follow-ups`** (also read as `Next Steps` or `Out of Scope`): worthwhile work that was not asked for. Label speculative ideas as a wish list.
 - **`## Open Questions`:** questions only the developer can answer, each with the default the blueprint assumed.
@@ -94,7 +94,7 @@ A criterion that works only on the installed version starts with `After release:
 | Shape | Steps | Add |
 | --- | --- | --- |
 | Contained change | 1 to 3 | 2 or 3 criteria; skip Context |
-| Feature or multi-file fix | 3 to 6 | Context, Decisions, Tests |
+| Feature or multi-file fix | 3 to 6 | Context, Files, Tests |
 | Cross-cutting or hard to reverse | 6 to 10 | Decisions, a decision story in Context, phases or lanes |
 | Long chain | over 10 | Offer a split (see `splitting.md`). If it stays whole, `### Phase:` headings, each ending at a state a fresh session can pick up |
 | Independent parts | 4+ | `### Lane:` headings, at most 4 besides `lead` and about 6 steps in each (see `lanes.md`) |
@@ -133,7 +133,6 @@ Warnings, worth fixing:
 - `status: done` with unticked steps or open developer tasks, or `status: draft` with ticked steps.
 - A Developer Handoff section with no tasks.
 - A draft with more than 10 steps and no lanes, more than 4 lanes besides `lead`, or a lane with more than 6 steps. See `splitting.md`.
-- A new draft over 2,000 words, or with a step over 60. See `what-to-keep.md`.
 - A `part:` that is not like `1 of 2`, or that has no `## Parts` section.
 - Lanes that each wait for the one before, so nothing runs in parallel.
 - A preview that seems to name an outside address or navigate (a best-effort check of common patterns).
