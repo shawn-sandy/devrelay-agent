@@ -22,7 +22,7 @@ Large plans fail when "done" is vague, when steps can't be checked, when paralle
 ## Done when
 
 - The spec is saved as markdown (see Record) and passes the check before handoff.
-- Every step has an action, a `Why:` naming the criterion it moves, and a `Verify:` someone else can re-run.
+- Every step names a result, with a `Why:` naming the criterion it moves, and a `Verify:` someone else can re-run.
 - Every acceptance criterion is a result a user or caller can observe, with a settled way for the agent to run it (see `references/checks.md`), and `## Verification` walks the whole change end to end. That walk is run once before the blueprint is `built`.
 - If there are lanes, no two own the same files and each lane's last `Verify:` proves that lane on its own.
 - Work only the developer can do is under `## Developer Handoff`, each task with its `Why you:` and `Confirm:`.
@@ -43,9 +43,9 @@ Use your judgment about the order and depth of everything below, except that que
 
 **Aim higher.** Before sizing, ask what should be true after this ships, beyond the task as asked: "fix this crash" usually means "keep the app crash-free". Let that sharpen the objective and its `Done when:`, not the scope. Plan the work the way a top expert in the field would, from the rawest data, with their methods and tools, and set the bar they would set. Make every check one the builder can run outside its own judgment. Then try to break the plan as a skeptic would (a missing case, a weak check, an assumption the data contradicts) and fix what you find. Anything bigger than the request goes to `## Follow-ups` or becomes a question.
 
-**Size it.** Match depth to the work: a few steps and two or three criteria for a contained change; Context, Decisions and Files for a feature; a decision story, phases or lanes for cross-cutting work. Plan only what was requested. Worthwhile extras go under `## Follow-ups`, never into the steps.
+**Size it.** Match depth to the work: a few steps and two or three criteria for a contained change; Context and Decisions for a feature; a decision story, phases or lanes for cross-cutting work. Plan only what was requested. Worthwhile extras go under `## Follow-ups`, never into the steps.
 
-**Draft from `assets/skeleton.md`.** Set `priority:` and `difficulty:` in the front matter with the first draft, and use whatever the developer says instead. `references/spec-format.md` has the exact syntax and the writing rules; read it the first time you write a blueprint in a session. Load the other references only when the plan needs them:
+**Draft from `assets/skeleton.md`.** Set `priority:` and `difficulty:` in the front matter with the first draft, and use whatever the developer says instead. `references/spec-format.md` has the exact syntax and the writing rules; read it the first time you write a blueprint in a session. Read `references/what-to-keep.md` with it: keep a detail only if a capable builder would otherwise get it wrong, and leave the method to them. Load the other references only when the plan needs them:
 
 - `references/lanes.md` when the work splits into independent parts, or Build Team will run it.
 - `references/red-green-verify.md` when steps change application code and the repository has a test runner.
@@ -53,7 +53,7 @@ Use your judgment about the order and depth of everything below, except that que
 
 **Check before handoff.** Where you can run Python 3, run `python3 scripts/blueprint.py check <spec>` from this skill's folder and fix every error in the markdown. Otherwise walk the check list in `references/spec-format.md` by hand. The check covers the required sections, Why and Verify on every step, lane ownership and dependencies, size, developer tasks, preview blocks, and status.
 
-**Show it and close the gaps.** Give a one-paragraph summary (objective, number of steps and lanes, the riskiest step, open questions) and the blueprint itself through the host's adapter. Then, once and without being asked, check the draft for gaps: fix what you can, and interview the developer on the rest, one question at a time. Follow `references/gap-check.md`.
+**Show it and close the gaps.** Give a one-paragraph summary (objective, number of steps and lanes, the riskiest step, open questions) and the blueprint itself through the host's adapter. Then, once and without being asked, check the draft for gaps: fix what you can, and interview the developer on the rest, one question at a time. Follow `references/gap-check.md`. Then trim it once, as `references/what-to-keep.md` says, and tell the developer in one line what was cut.
 
 **Offer a split when it is long.** Run the check on the updated draft. If it warns about size, first regroup a lane that mixes unrelated work. If the blueprint still has more than 10 steps without lanes, or more than 4 lanes besides `lead`, offer once to split it into linked parts. The developer decides, and a no is final. Follow `references/splitting.md`.
 

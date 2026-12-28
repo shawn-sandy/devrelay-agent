@@ -11,6 +11,7 @@
 const BriefCore = (() => {
   // The size rule: a brief past any of these is flagged and a blueprint is offered. Keep in step with scripts/brief.py.
   const MAX_LINES = 200, MAX_SCOPE_ITEMS = 5, MAX_CRITERIA = 6;
+  const MAX_WORDS = 600; // the length reminder: a new draft past this is trimmed, not turned into a blueprint
   const ITEM_RE = /^(?:[-*+]|\d+[.)])\s+\S/;
   const STATUSES = ['draft', 'approved', 'in-progress', 'built', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
@@ -88,6 +89,7 @@ const BriefCore = (() => {
     const over = [[brief.lines, 'lines', MAX_LINES], [brief.scopeItems, 'scope items', MAX_SCOPE_ITEMS], [BlueprintCore.buildChecks(brief.criteria).length, 'build checks', MAX_CRITERIA]]
       .filter(([n, , cap]) => n > cap).map(([n, what, cap]) => `${n} ${what} (limit ${cap})`);
     if (over.length) issues.push({ level: 'warning', code: 'oversized', message: `brief is too big for one screen: ${over.join(', ')}; offer an implementation blueprint instead` });
+    BlueprintCore.checkWords(brief, status, MAX_WORDS, (level, code, message) => { issues.push({ level, code, message }); });
     return issues;
   }
 
