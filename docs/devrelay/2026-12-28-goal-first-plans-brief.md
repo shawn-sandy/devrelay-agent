@@ -5,12 +5,16 @@ updated: 2026-12-28
 repo: shawn-sandy/devrelay-agent
 priority: Medium
 difficulty: Medium
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/102
 artifact: 5uZSx89zHXDShvfSaNS4Aw
+published: f0e3fd9d557b
 ---
 
 # Implementation brief: Plans that guide instead of instruct
 
 **View:** [published page](https://claude.ai/artifact/5uZSx89zHXDShvfSaNS4Aw)
+
+**Issue:** [#102](https://github.com/shawn-sandy/devrelay-agent/issues/102)
 
 **Goal:** A brief or blueprint tells Claude the result, the decisions, the limits and how to prove it, then leaves the method to Claude. Plans get shorter, and the builds are at least as good.
 
