@@ -1,5 +1,6 @@
 ---
-status: approved
+status: in-progress
+branch: docs/goal-first-plans
 created: 2026-12-28
 updated: 2026-12-28
 repo: shawn-sandy/devrelay-agent

@@ -11,6 +11,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Changed
 
+- **Briefs and blueprints guide the builder instead of instructing it.** Both keep a detail only if a capable builder would otherwise get it wrong, and blueprint steps name a result, not a method. After the gap check the draft is trimmed once, and you are told in one line what was cut. Decisions, limits, checks, verification and your own tasks are never dropped. The check gives a reminder for a new draft over 600 words (brief), 2,000 words (blueprint) or 60 words in one step; it never blocks approval, and older records get none. ([#102](https://github.com/shawn-sandy/devrelay-agent/issues/102))
 - The page of a `built` or `done` brief says in one line why it has no build prompt, and `brief.py render` prints a warning.
 - A brief's build prompt names its branch while the default branch does not have the brief yet, so an agent that starts from the default branch can find it. ([#94](https://github.com/shawn-sandy/devrelay-agent/issues/94))
 - Implementation Brief checks that an open brief's page has its build prompt before showing it.

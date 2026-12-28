@@ -160,6 +160,10 @@ const BlueprintCore = (() => {
   const MAX_STEPS = 10;
   const MAX_LANES = 4;
   const MAX_LANE_STEPS = 6;
+  // When a new draft is long enough to trim. Drafts made before the date are never asked.
+  const MAX_WORDS = 2000;
+  const MAX_STEP_WORDS = 60;
+  const WORDS_FROM = '2026-12-29';
   const PART_RE = /^([1-9][0-9]*) of ([1-9][0-9]*)$/;
   /** @type {Record<string, string>} */
   const ALIASES = { 'next steps': 'follow-ups', 'out of scope': 'follow-ups', 'unresolved questions': 'open questions' };
@@ -414,6 +418,23 @@ const BlueprintCore = (() => {
    * @param {{meta: Record<string, string>, steps?: Step[]}} spec */
   const needsVerification = (spec) => !spec.steps && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(spec.meta.created || '') && spec.meta.created >= VERIFICATION_FROM;
 
+  /** @param {string} text */
+  const wordCount = (text) => (text.match(/\S+/g) || []).length;
+
+  /** The length reminder that briefs and blueprints share: only for a new draft, and never an error.
+   * @param {{meta: Record<string, string>, sections: Record<string, string>, steps?: Step[]}} spec @param {string} status @param {number} limit
+   * @param {(level: 'error'|'warning', code: string, message: string) => void} add */
+  function checkWords(spec, status, limit, add) {
+    const made = spec.meta.created || '';
+    if (status !== 'draft' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(made) || made < WORDS_FROM) return;
+    // Code blocks and the developer's own tasks are left out.
+    const words = Object.keys(spec.sections).filter((name) => name !== 'developer handoff')
+      .reduce((sum, name) => sum + wordCount(spec.sections[name].replace(FENCED_RE, '')), 0);
+    if (words > limit) add('warning', 'wordy', `${words} words, limit ${limit}; trim what a capable builder would get right anyway`);
+    const long = (spec.steps || []).filter((s) => wordCount(s.text) > MAX_STEP_WORDS).map((s) => `${s.number} (${wordCount(s.text)})`);
+    if (long.length) add('warning', 'wordy-steps', `steps over ${MAX_STEP_WORDS} words: ${long.join(', ')}; name the result and leave out the method`);
+  }
+
   /** The rules on status that briefs and blueprints share.
    * @param {{meta: Record<string, string>, sections: Record<string, string>, criteria: Check[], handoff: Task[], steps?: Step[]}} spec @param {string} status
    * @param {(level: 'error'|'warning', code: string, message: string) => void} add */
@@ -595,6 +616,7 @@ const BlueprintCore = (() => {
     for (const phase of spec.phases) if (!phase.steps.length) add('error', 'phase-empty', `phase '${phase.name}' has no steps`);
     checkLanes(spec, add);
     if (status === 'draft') checkSize(spec, add);
+    checkWords(spec, status, MAX_WORDS, add);
     checkPart(spec, add);
     for (const p of spec.previews) {
       if (p.html === null || !p.html.toLowerCase().includes('<html')) add('error', 'preview-html', `preview '${p.label}' needs one \`\`\`html block with a full document`);
@@ -822,7 +844,7 @@ const BlueprintCore = (() => {
     return name && name.toLowerCase() !== 'none' ? name : null;
   }
 
-  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, checkStatus, needsVerification, buildChecks, releaseChecks, releaseProgress, progressLabel, handoffProgress, handoffGroups, handoffPrompt, CHECKS_PROMPT, pagePrompt,
+  return { parse, check, progress, overlap, buildPrompt, hasOpenBox, issueLink, priorityName, partOf, parseHandoff, checkHandoff, checkStatus, checkWords, needsVerification, buildChecks, releaseChecks, releaseProgress, progressLabel, handoffProgress, handoffGroups, handoffPrompt, CHECKS_PROMPT, pagePrompt,
     parseSteps, parseChecks, branchPrompt, savePrompt, withText, liftBlocks, blockText, esc };
 })();
 // @ts-ignore -- CommonJS export so the parity test can load this script in Node.

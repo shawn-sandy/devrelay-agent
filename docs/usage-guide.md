@@ -150,6 +150,12 @@ After the first draft of a brief or blueprint, the agent checks it for gaps with
 
 Say "that's enough" at any point and the recommended answers fill in the rest; the approval question names them. With no gaps for you to settle, you go straight to approval. The check runs once per document; ask for another whenever you want one.
 
+## Shorter plans
+
+Briefs and blueprints say what must be true, what you have decided and how it will be proven, and leave the method to the builder. After the gap check, the agent trims the draft once and tells you in one line what it cut. Your decisions, limits, checks, verification and own tasks always stay; how-to steps, file lists and repeated background go, unless you chose them or they matter.
+
+The check gives a reminder when a new draft is long: a brief over 600 words, a blueprint over 2,000, or a step over 60. It never blocks approval.
+
 ## Issues for approved work
 
 Each new brief or blueprint records a `priority:` and a `difficulty:` (Small, Medium or High) from the first draft, and its view shows both. Tell the agent to use different ones.
