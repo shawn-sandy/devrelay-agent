@@ -3,7 +3,7 @@
 // HubCore must not touch the DOM: scripts/test_hub_page.py runs it in Node.
 // Every value from the database is data: it is checked here and shown with textContent only.
 
-/** @typedef {{id: string, title: string, kind: string, status: string, url: string, updated: number, project: string, recordPath: string, recordUrl: string, prUrl: string, reason: string, progress: {done: number, total: number}|null, notes: string[], waiting: string[], review: boolean}} Item */
+/** @typedef {{id: string, title: string, kind: string, status: string, url: string, updated: number, project: string, recordPath: string, recordUrl: string, prUrl: string, reason: string, progress: {done: number, total: number}|null, notes: string[], waiting: string[], review: boolean, due: string}} Item */
 /** @typedef {{kind?: string, project?: string, hidden?: boolean}} Correction */
 /** @typedef {{kind?: string, query?: string, project?: string, review?: boolean}} Filters */
 
@@ -32,6 +32,15 @@ const HubCore = (() => {
     try { return new URL(v).href; } catch { return ''; }
   }
 
+  /** A stored date as YYYY-MM-DD when it is a real day, else ''. @param {unknown} v */
+  function day(v) {
+    const t = text(v), d = new Date(t + 'T00:00:00Z');
+    return /^[1-9]\d{3}-\d{2}-\d{2}$/.test(t) && !isNaN(+d) && d.toISOString().slice(0, 10) === t ? t : '';
+  }
+
+  /** Past its date and not finished; `today` is the reader's own day as YYYY-MM-DD. @param {Item} i @param {string} today */
+  const overdue = (i, today) => !!i.due && i.due < today && ['draft', 'approved', 'in-progress'].includes(i.status);
+
   /** @param {string} id @param {any} data @param {Correction} fix @returns {Item|null} null when the row cannot be shown */
   function item(id, data, fix) {
     const kind = KINDS.includes(/** @type {string} */ (fix.kind)) ? fix.kind : data && data.kind;
@@ -49,6 +58,7 @@ const HubCore = (() => {
       notes: Array.isArray(data.notes) ? data.notes.map(text).filter(Boolean) : [],
       waiting: Array.isArray(data.developerTasks) ? data.developerTasks.map(text).filter(Boolean) : [],
       review: data.review === true && kind !== fix.kind, // a tab the developer chose is no longer a guess
+      due: day(data.due),
     };
   }
 
@@ -117,7 +127,7 @@ const HubCore = (() => {
   /** What the install button does, or null to keep it hidden. @param {unknown} state @param {boolean} canOpen @param {boolean} inApp */
   const install = (state, canOpen, inApp) => (inApp ? null : state === 'available' ? 'install' : state === 'installed' && canOpen ? 'open' : null);
 
-  return { KINDS, STATUSES, link, items, view, board, projects, actions, request, correct, refresh, mayHaveRun, install };
+  return { KINDS, STATUSES, overdue, link, items, view, board, projects, actions, request, correct, refresh, mayHaveRun, install };
 })();
 // @ts-ignore -- CommonJS export so the tests can load this script in Node.
 if (typeof module !== 'undefined') module.exports = HubCore;
@@ -149,6 +159,12 @@ if (typeof document !== 'undefined') (() => {
   const make = (tag, value = '') => { const el = document.createElement(tag); el.textContent = value; return el; };
   /** @param {number|string} at @param {Intl.DateTimeFormatOptions} options */
   const when = (at, options) => { const d = new Date(at); return isNaN(+d) ? '' : d.toLocaleString(undefined, options); };
+  /** The due line, the same day as stored wherever it is read. @param {Item} i */
+  const dueText = (i) => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return !i.due ? '' : HubCore.overdue(i, today) ? `Overdue, due ${i.due}` : `Due ${i.due}`;
+  };
   const TIME = /** @type {const} */ ({ month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
   const claude = /** @type {any} */ (window).claude;
@@ -198,13 +214,13 @@ if (typeof document !== 'undefined') (() => {
     title.addEventListener('click', () => openItem(String(li.dataset.id)));
     const meta = make('div');
     meta.className = 'meta';
-    meta.append(make('span'), make('span'), make('span'), make('span'), make('span'), make('span'));
+    meta.append(make('span'), make('span'), make('span'), make('span'), make('span'), make('span'), make('span'));
     li.append(title, meta);
   }
   /** @param {HTMLElement} li @param {Item} i */
   function patchRow(li, i) {
     put(li.children[0], i.title);
-    const [tag, project, progress, waiting, date, review] = /** @type {HTMLCollectionOf<HTMLElement>} */ (li.children[1].children);
+    const [tag, project, progress, waiting, date, review, due] = /** @type {HTMLCollectionOf<HTMLElement>} */ (li.children[1].children);
     put(tag, ui.board ? ONE[i.kind] : STATUS[i.status]);
     tag.className = ui.board ? '' : i.status;
     put(project, i.project);
@@ -214,7 +230,9 @@ if (typeof document !== 'undefined') (() => {
     put(date, i.updated ? when(i.updated, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
     put(review, i.review ? 'Check the tab' : '');
     review.className = 'review';
-    for (const el of [project, progress, waiting, date, review]) el.hidden = !el.textContent;
+    put(due, dueText(i));
+    due.className = dueText(i).startsWith('Overdue') ? 'overdue' : '';
+    for (const el of [project, progress, waiting, date, review, due]) el.hidden = !el.textContent;
   }
   const home = () => (ui.board ? $('board-toggle') : $('tab-' + ui.kind)).focus();
 
@@ -352,7 +370,7 @@ if (typeof document !== 'undefined') (() => {
     if (!i) { $('item').close(); return; }
     put($('item-title'), i.title);
     const reason = i.status === 'unknown' && Object.hasOwn(REASONS, i.reason) ? ` (${REASONS[i.reason]})` : '';
-    put($('item-meta'), [ONE[i.kind], 'Status: ' + STATUS[i.status] + reason, i.project, i.progress && `${i.progress.done} of ${i.progress.total} build checks done`,
+    put($('item-meta'), [ONE[i.kind], 'Status: ' + STATUS[i.status] + reason, i.project, i.progress && `${i.progress.done} of ${i.progress.total} build checks done`, dueText(i),
       i.updated && 'Changed ' + when(i.updated, { year: 'numeric', month: 'short', day: 'numeric' })].filter(Boolean).join(' · '));
     $('item-review').hidden = !i.review;
     const offered = HubCore.actions(i);

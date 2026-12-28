@@ -14,7 +14,7 @@ type Kind = Exclude<Tab, 'board'>
 type Status = keyof typeof COLUMNS
 type Action = 'Build' | 'Approve' | 'Refine'
 type Doc = { id: string; data: Record<string, unknown>; version?: unknown }
-type Item = { id: string; title: string; kind: Kind; status: Status; url: string; updated: string; project: string; review: boolean; waiting: number }
+type Item = { id: string; title: string; kind: Kind; status: Status; url: string; updated: string; project: string; review: boolean; waiting: number; due: string }
 type Hub = { note: string; slug: string; url: string; prefix: string; items: Item[]; settings: Record<string, unknown> }
 type Row = { slug: string; type_title?: unknown }
 type Summary = { items: number; written: number; removed: number; notSaved: string[]; reposRead: string[]; reposNotRead: string[]; setupNotes?: string[]; batches: string[] }
@@ -73,6 +73,25 @@ export function parseList(text: string): { docs: Doc[]; cursor: string } {
   return { docs, cursor: typeof summary.nextCursor === 'string' ? summary.nextCursor : '' }
 }
 
+/** A stored date as YYYY-MM-DD when it is a real day, else ''. */
+function day(value: unknown): string {
+  if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return ''
+  const at = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === value ? value : ''
+}
+
+/** The reader's own day. */
+function localDay(now: Date): string {
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-')
+}
+
+/** What a row says about its due date: overdue is past the day and not finished. Due today is not. */
+export function dueText({ due, status }: Pick<Item, 'due' | 'status'>, today: string): string {
+  if (!due) return ''
+  const late = due < today && (status === 'draft' || status === 'approved' || status === 'in-progress')
+  return late ? `Overdue, due ${due}` : `Due ${due}`
+}
+
 /** Applies corrections over items, leaves hidden ones out, and sorts newest first. */
 export function mergeItems(items: Doc[], corrections: Doc[]): Item[] {
   const fixes = new Map(corrections.map(doc => [doc.id, doc.data]))
@@ -93,6 +112,7 @@ export function mergeItems(items: Doc[], corrections: Doc[]): Item[] {
           project: String(project ?? ''),
           review: data.review === true && kind !== fix.kind, // a tab the developer chose is no longer a guess
           waiting: Array.isArray(data.developerTasks) ? data.developerTasks.length : 0,
+          due: day(data.due),
         },
       ]
     })
@@ -354,8 +374,9 @@ export const register: Register = on => {
       const isOpen = item.id === opened
       const wrap = isOpen ? 'wrap' : 'truncate-end'
       // What needs the developer comes right after the status, so a narrow pane cuts the rest first. An open item says it in full below.
-      const urgent = !isOpen && [item.waiting > 0 && `${item.waiting} waiting`, item.review && 'Needs review'].filter(Boolean).join(' · ')
-      const rest = [tab === 'board' && TABS[item.kind], item.project, item.updated.slice(0, 10)].filter(Boolean).join(' · ')
+      const due = dueText(item, localDay(new Date()))
+      const urgent = !isOpen && [due.startsWith('Overdue') && due, item.waiting > 0 && `${item.waiting} waiting`, item.review && 'Needs review'].filter(Boolean).join(' · ')
+      const rest = [tab === 'board' && TABS[item.kind], (isOpen || !due.startsWith('Overdue')) && due, item.project, item.updated.slice(0, 10)].filter(Boolean).join(' · ')
       return (
         <Box key={`card-${item.id}`} flexDirection="column">
           <Button

@@ -47,6 +47,7 @@ Optional fields. Leave a field out when its value is not known; never write `nul
 | `reason` | Why `status` is `unknown`: `no-status`, `unrecognized`, `record-unreachable`, `repo-not-given`, `no-repo-match`, `unsafe-path` or `unreadable-page` |
 | `criteriaDone`, `criteriaTotal` | Ticked and total build checks; those that start with `After release:` are left out. The progress bar uses these |
 | `stepsDone`, `stepsTotal` | Ticked and total steps, for blueprints |
+| `due` | The record's `due:` date as `YYYY-MM-DD`, a calendar day with no time zone. The page and pane call it overdue when it is before the reader's today and `status` is `draft`, `approved` or `in-progress`. Left out for `none` or no date; a sync removes it |
 | `notes` | Follow-up notes, a list of plain strings, at most 20, each cut at 500 characters |
 | `developerTasks` | Open developer tasks from the Developer handoff, as `<checklist>: <task>` strings with the same limits as `notes`. The page shows them as waiting on the developer. A sync removes the field once none is open |
 | `review` | `true` when the kind was a guess and the developer should check it |

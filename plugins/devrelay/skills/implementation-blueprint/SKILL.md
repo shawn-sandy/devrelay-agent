@@ -55,6 +55,8 @@ Use your judgment about the order and depth of everything below, except that que
 
 **Check before handoff.** Where you can run Python 3, run `python3 scripts/blueprint.py check <spec>` from this skill's folder and fix every error in the markdown. Otherwise walk the check list in `references/spec-format.md` by hand. The check covers the required sections, Why and Verify on every step, lane ownership and dependencies, size, developer tasks, preview blocks, and status.
 
+**Ask when it is due.** With the first draft, ask once, "When is this due?", offering no due date. Save the answer as `due: YYYY-MM-DD`, or `due: none`. Turn a spoken date such as "Friday" into the date and say it back. With no one to ask, leave `due:` out; never guess a date. Do not ask when the draft has the key, which a blueprint keeps from the brief it came from, and do not ask about a record written without it. The developer can change it at any time. It never blocks approval, a status change, a pull request or a merge.
+
 **Show it and close the gaps.** Give a one-paragraph summary (objective, number of steps and lanes, the riskiest step, open questions) and the blueprint itself through the host's adapter. Then, once and without being asked, check the draft for gaps: fix what you can, and interview the developer on the rest, one question at a time. Follow `references/gap-check.md`.
 
 **Offer a split when it is long.** Run the check on the updated draft. If it warns about size, first regroup a lane that mixes unrelated work. If the blueprint still has more than 10 steps without lanes, or more than 4 lanes besides `lead`, offer once to split it into linked parts. The developer decides, and a no is final. Follow `references/splitting.md`.

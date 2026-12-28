@@ -13,6 +13,7 @@ updated: 2026-12-19  # YYYY-MM-DD, set on every change
 repo: owner/name     # from the origin remote; leave out if there is none (optional)
 priority: Medium     # Urgent | High | Medium | Low (see issue.md)
 difficulty: Medium   # Small | Medium | High
+due: 2026-12-31      # YYYY-MM-DD or none; left out when nobody was asked (optional)
 ---
 ```
 
@@ -115,6 +116,7 @@ Write for someone who was not in the planning session. Use plain language, expan
 
 Errors, all of which block handoff:
 
+- A `due:` that is not a real date as `YYYY-MM-DD` or `none`. A date before today, on a `draft`, `approved` or `in-progress` record, shows as Overdue on its page and in the plan hub.
 - An invalid `status` (a missing one means `draft`; an empty one is invalid), an invalid `type` (it is optional), or a missing title line.
 - No `## Objective`, or no `Done when:` in it.
 - No numbered steps, or a step without `Why:` or `Verify:`.

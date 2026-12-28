@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import re
+from datetime import date
 import subprocess
 import sys
 from pathlib import Path
@@ -128,6 +129,18 @@ def _is_new(spec, since=NEW_RULES_FROM):
     return bool(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", made)) and made >= since
 
 
+def due_date(value):
+    """A `due:` value as YYYY-MM-DD when it is a real day, else ""."""
+    text = value if isinstance(value, str) else ""
+    if not re.fullmatch(r"[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}", text):
+        return ""
+    try:
+        date.fromisoformat(text)
+    except ValueError:
+        return ""
+    return text
+
+
 def needs_verification(spec):
     """Whether this is a brief (it has no steps) made since briefs have a Verification section."""
     return "steps" not in spec and _is_new(spec, VERIFICATION_FROM)
@@ -150,6 +163,9 @@ def check_status(spec, status, add):
     """The rules on `built` and `done` that briefs and blueprints share."""
     open_build = [item for item in spec.get("steps", []) + build_checks(spec["criteria"]) if not item["done"]]
     open_criteria = [check for check in spec["criteria"] if not check["done"]]
+    due = spec["meta"].get("due")
+    if due is not None and due.lower() != "none" and not due_date(due):
+        add("error", "due", "due must be a real date as YYYY-MM-DD, or none")
     open_tasks = [task for task in spec["handoff"] if not task["done"]]
     if status == "built" and open_build:
         add("error", "built-open", f"status is built but {len(open_build)} steps or build checks are not ticked")
