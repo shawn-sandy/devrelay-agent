@@ -116,7 +116,7 @@ Write for someone who was not in the planning session. Use plain language, expan
 
 Errors, all of which block handoff:
 
-- A `due:` that is not a real date as `YYYY-MM-DD` or `none`. A date before today, on a `draft`, `approved` or `in-progress` record, shows as Overdue on its page and in the plan hub.
+- A `due:` that is not a real date as `YYYY-MM-DD` or `none`. A date before today, on a `draft`, `approved` or `in-progress` record, shows as Overdue on its page and in the plan hub. The hub lists a record with no `status:` line as unknown, so it marks that one Overdue only on its page.
 - An invalid `status` (a missing one means `draft`; an empty one is invalid), an invalid `type` (it is optional), or a missing title line.
 - No `## Objective`, or no `Done when:` in it.
 - No numbered steps, or a step without `Why:` or `Verify:`.

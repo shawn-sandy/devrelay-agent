@@ -8,7 +8,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
-- **Briefs and blueprints have due dates.** Both skills ask when the work is due, once, with the first draft, and take "no due date". The date shows on the document's page, the plan hub page and the `/devrelay-hub` pane, and unfinished work past its date is marked Overdue. Older records are unchanged and are not asked about. A plan hub set up earlier shows dates once its page is republished.
+- **Briefs and blueprints have due dates.** Both skills ask when the work is due, once, with the first draft, and take "no due date". The date shows on the document's page, the plan hub page and the `/devrelay-hub` pane, and unfinished work past its date is marked Overdue. Older records are unchanged and are not asked about. A plan hub set up earlier shows dates once you ask for its page to be republished. The Enterprise 1970 app's Plans view is not changed by this.
 - **The plan hub can live in the Enterprise 1970 app.** Ask to move it: the items, sorting fixes and settings are copied, running the copy twice adds nothing, and the brief and blueprint skills, a refresh and the `/devrelay-hub` pane on that computer then read and write there, and another computer switches the next time the plan hub skill runs on it. The app has to be a version with the Plans view. The old hub page is deleted only on your yes. Without the app, the plan hub works as before.
 
 ## [0.23.0] — 2026-12-28
