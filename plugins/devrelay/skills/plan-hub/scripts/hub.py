@@ -594,8 +594,16 @@ def move(run, prefix):
         if name == "settings":  # the old task and its run belong to the hub page
             usable = {key: {k: v for k, v in data.items() if k not in PAGE_SETTINGS} for key, data in usable.items()}
         copy = [write_row(run, "set", f"{prefix}{name}/{key}", data, None) for key, data in usable.items() if key not in there]
-        counts[name] = {"hub": len(old), "copy": len(copy), "skipped": len(old) - len(usable),
-                        "differs": sum(there[key][0] != data for key, data in usable.items() if key in there)}
+        both = [(data, *there[key], key) for key, data in usable.items() if key in there]
+        if name == "settings":  # the app may already hold some: add what it lacks, and compare only what both hold
+            for data, held, version, key in both:
+                lacking = {k: v for k, v in data.items() if k not in held}
+                if lacking:
+                    copy.append(write_row(run, "merge", f"{prefix}{name}/{key}", lacking, version))
+            differs = sum(any(k in held and held[k] != v and k != "lastRefresh" for k, v in data.items()) for data, held, _, _ in both)
+        else:
+            differs = sum(data != held for data, held, _, _ in both)
+        counts[name] = {"hub": len(old), "copy": len(copy), "skipped": len(old) - len(usable), "differs": differs}
         rows += copy
     batches = [{"files": rows[i:i + BATCH_SIZE]} for i in range(0, len(rows), BATCH_SIZE)]
     # A scheduled task made for the hub page still writes to the hub page, so it has to be made again.

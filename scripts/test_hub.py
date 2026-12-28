@@ -967,6 +967,19 @@ class EnterpriseTests(HubTest):
         got = hub.move(self.run_dir, self.PREFIX)
         self.assertEqual((got["corrections"]["differs"], got["batches"]), (1, []))
 
+    def test_settings_the_app_lacks_are_added_to_the_ones_it_has(self):
+        self.docs("settings", self.SETTINGS)
+        target = self.run_dir / "target"
+        target.mkdir()
+        there = {"refreshState": "idle", "lastRefresh": OLD, "daysBack": 30}
+        (target / "settings.jsonl").write_text(json.dumps({"id": "hub", "data": there, "version": 4}), encoding="utf-8")
+        got = hub.move(self.run_dir, self.PREFIX)
+        rows = [row for name in got["batches"] for row in json.loads(Path(name).read_text(encoding="utf-8"))["files"]]
+        self.assertEqual([(row["op"], row["ifVersion"]) for row in rows], [("merge", 4)])
+        self.assertEqual(json.loads(Path(rows[0]["file_path"]).read_text(encoding="utf-8")), {"schema": 1, "repos": [REPO]})
+        # Only the setting both hold with different values is left for the developer: not the run's own fields.
+        self.assertEqual(got["settings"]["differs"], 1)
+
     def test_a_refresh_writes_into_the_apps_folder_and_a_hub_page_stays_as_it_was(self):
         self.lists([entry("a", "Release plan")])
         self.page("a", "<title>Release plan</title>")
