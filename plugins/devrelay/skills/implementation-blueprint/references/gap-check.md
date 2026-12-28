@@ -37,13 +37,13 @@ If anything is left, end by offering to walk through it, one point at a time.
 
 On a yes, ask the questions that are left one at a time, the most important first, and wait for each answer before the next. Each question says in one sentence why it matters and gives your recommended answer. Word it so that it makes sense read aloud, with nothing on screen, and use whatever way the host has to ask. Let an answer change or remove the questions after it.
 
-- **The developer says no to the walk, or stops early** ("that's enough", "just go with it"): take the recommended answer for every question left.
+- **The developer says no to the walk, or stops early** ("that's enough", "just go with it"): take the recommended answer for every question left. A declined walk counts as stopping early.
 - **No gaps that need the developer:** the report says so; offer no walk and go on. Never invent a question to have one.
 - **No one to ask:** give the report, ask nothing and take the recommended answers.
 
 ## Update the draft
 
-1. Put the answers and your own fixes into the draft. Write each recommended answer nobody confirmed as a line starting with `Assumed:`. In a brief it goes under Constraints. In a blueprint it goes under `## Decisions` when the developer said no to the walk or stopped early, because approving the blueprint settles it, and under `## Open Questions` when there was no one to ask.
+1. Put the answers and your own fixes into the draft. Write each recommended answer nobody confirmed as a line starting with `Assumed:`. In a brief it goes under Constraints. In a blueprint it goes under `## Decisions` when the developer stopped early, because approving the blueprint settles it, and under `## Open Questions` when there was no one to ask.
 2. Run the document's check. For a brief, the size rule applies now, not before the interview.
 3. Refresh the view, then ask for approval. Say in a line or two what the gap check changed, and name every assumed answer.
 
