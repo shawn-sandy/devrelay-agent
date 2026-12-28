@@ -48,6 +48,19 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing twelve 
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
 
+## Brief or blueprint?
+
+A brief gives the builder freedom inside guardrails. A blueprint gives the builder a plan to follow.
+
+| | Brief | Blueprint |
+| --- | --- | --- |
+| **What it is** | The short spec, on one screen | The full spec |
+| **What it settles** | The goal, your decisions, the limits and the checks | All of that, plus the steps, their order and who owns which files |
+| **Who decides how** | The builder | The blueprint |
+| **Use it for** | A small or medium change with a clear outcome | A large or multi-part build, or one that several builders share |
+
+If you are not sure, start with a brief. The agent offers a blueprint when a brief gets too big.
+
 ## Implementation Brief
 
 Use this before coding when a concise agreement on scope is enough.
@@ -126,7 +139,7 @@ It needs git, Node 20 or newer, Python 3.9 or newer, and the GitHub CLI signed i
 
 ## Implementation Blueprint
 
-A blueprint is the full spec. Use it before a large or multi-part build: a migration, a feature spanning several pull requests, or work Build Team will run in parallel. For a small or medium change, Implementation Brief is enough.
+A blueprint is the full spec. Use it before a large or multi-part build: a migration, a feature spanning several pull requests, or work Build Team will run in parallel. For a small or medium change, Implementation Brief is enough; see [Brief or blueprint?](#brief-or-blueprint).
 
 **Example: plan a multi-part build**
 
@@ -150,11 +163,11 @@ After the first draft of a brief or blueprint, the agent checks it for gaps with
 
 Say no to the walk, or "that's enough" at any point, and the recommended answers fill in the rest; the approval question names them. With no gaps for you to settle, you go from the report straight to approval. The check runs once per document; ask for another whenever you want one.
 
-## Shorter plans
+## Shorter briefs
 
-Briefs and blueprints say what must be true, what you have decided and how it will be proven, and leave the method to the builder. After the gap check, the agent trims the draft once and tells you in one line what it cut. Your decisions, limits, checks, verification and own tasks always stay; how-to steps, file lists and repeated background go, unless you chose them or they matter.
+A brief says what must be true, what you have decided and how it will be proven, and leaves the method to the builder. After the gap check, the agent trims the draft once and tells you in one line what it cut. Your decisions, limits, checks, verification and own tasks always stay; how-to steps, file lists and repeated background go, unless you chose them or they matter.
 
-The check gives a reminder when a new draft is long: a brief over 600 words, a blueprint over 2,000, or a step over 60. It never blocks approval.
+The check gives a reminder when a new draft is over 600 words. It never blocks approval. Blueprints are full specs, so they keep their exact detail and are not trimmed.
 
 ## Issues for approved work
 

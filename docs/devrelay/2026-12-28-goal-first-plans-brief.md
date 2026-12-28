@@ -8,7 +8,7 @@ priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/102
 artifact: 5uZSx89zHXDShvfSaNS4Aw
-published: d245539bd766
+published: ea0786044eaa
 ---
 
 # Implementation brief: Plans that guide instead of instruct
@@ -16,6 +16,8 @@ published: d245539bd766
 **View:** [published page](https://claude.ai/artifact/5uZSx89zHXDShvfSaNS4Aw)
 
 **Issue:** [#102](https://github.com/shawn-sandy/devrelay-agent/issues/102)
+
+**Changed after the merge, by Shawn on 2026-12-28:** briefs keep everything below. Blueprints went back to their full detail, with no trim, length reminder or result-only steps, because their shorter versions did not build better. See [the trial record](2026-12-28-goal-first-plans-trial.md).
 
 **Goal:** A brief or blueprint tells Claude the result, the decisions, the limits and how to prove it, then leaves the method to Claude. Plans get shorter, and the builds are at least as good.
 

@@ -12,6 +12,8 @@ const BriefCore = (() => {
   // The size rule: a brief past any of these is flagged and a blueprint is offered. Keep in step with scripts/brief.py.
   const MAX_LINES = 200, MAX_SCOPE_ITEMS = 5, MAX_CRITERIA = 6;
   const MAX_WORDS = 600; // the length reminder: a new draft past this is trimmed, not turned into a blueprint
+  const WORDS_FROM = '2026-12-29'; // drafts made before this date are never asked
+  const FENCED_RE = /^[ \t]*(`{3,})(?!`)[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1`*[ \t]*$/gm; // the same as in the blueprint's core script
   const ITEM_RE = /^(?:[-*+]|\d+[.)])\s+\S/;
   const STATUSES = ['draft', 'approved', 'in-progress', 'built', 'done'];
   const TITLE_RE = /^# (?:Implementation brief|Brief):\s*(.+?)\s*$/i;
@@ -67,6 +69,10 @@ const BriefCore = (() => {
       handoff: BlueprintCore.parseHandoff(sections['developer handoff'] || '') };
   }
 
+  /** The words in a brief's sections, leaving out code blocks and the developer's own tasks. @param {Brief} brief */
+  const countWords = (brief) => Object.keys(brief.sections).filter((name) => name !== 'developer handoff')
+    .reduce((sum, name) => sum + (brief.sections[name].replace(FENCED_RE, '').match(/\S+/g) || []).length, 0);
+
   /** @param {Brief} brief */
   const statusOf = (brief) => (brief.meta.status === undefined ? 'draft' : brief.meta.status).toLowerCase();
 
@@ -89,7 +95,10 @@ const BriefCore = (() => {
     const over = [[brief.lines, 'lines', MAX_LINES], [brief.scopeItems, 'scope items', MAX_SCOPE_ITEMS], [BlueprintCore.buildChecks(brief.criteria).length, 'build checks', MAX_CRITERIA]]
       .filter(([n, , cap]) => n > cap).map(([n, what, cap]) => `${n} ${what} (limit ${cap})`);
     if (over.length) issues.push({ level: 'warning', code: 'oversized', message: `brief is too big for one screen: ${over.join(', ')}; offer an implementation blueprint instead` });
-    BlueprintCore.checkWords(brief, status, MAX_WORDS, (level, code, message) => { issues.push({ level, code, message }); });
+    const words = countWords(brief), made = brief.meta.created || '';
+    if (status === 'draft' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(made) && made >= WORDS_FROM && words > MAX_WORDS) {
+      issues.push({ level: 'warning', code: 'wordy', message: `${words} words, limit ${MAX_WORDS}; trim what a capable builder would get right anyway` });
+    }
     return issues;
   }
 

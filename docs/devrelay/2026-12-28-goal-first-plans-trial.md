@@ -7,7 +7,9 @@ repo: shawn-sandy/devrelay-agent
 
 Run on 2026-12-28 for [Plans that guide instead of instruct](2026-12-28-goal-first-plans-brief.md) ([#102](https://github.com/shawn-sandy/devrelay-agent/issues/102)).
 
-**Result:** builds from the shorter plans passed every check in the original plans, on both models. The shorter plans are quicker to read. They did not make building cheaper.
+**Decision, after the retest below:** briefs keep the new style. Blueprints went back to their full detail.
+
+**First result:** builds from the shorter plans passed every check in the original plans, on both models. The shorter plans are quicker to read. They did not make building cheaper.
 
 ## Method
 
@@ -46,7 +48,21 @@ One fresh session wrote a brief and a blueprint for new requests with the change
 | Brief | 699 words | 546 | None |
 | Blueprint | 2,164 words, 8 steps over 60 | 1,772 | None |
 
+## Retest: a blueprint that settles its shared names
+
+After the merge, the blueprint rule was changed so that a plan also lists the names its parts share. A fresh session applied it to the original blueprint, another built the same four steps, and a new judge compared all three builds unlabelled.
+
+| Blueprint | Words | Blind rank | Bugs found |
+| --- | --- | --- | --- |
+| Original | 2,981 | 1st | 4 |
+| Shorter | 2,362 | 2nd, slight gap | 9 |
+| Shorter, with shared names | 2,924 | 3rd, clear gap | 13 |
+
+The builder no longer had to guess a shared name, but its build accepted fields for tokens and passwords, which the plan forbids. The change was not merged, and Shawn chose to stop there: a blueprint is a spec, and its exact details are the point of it.
+
 ## Limits
+
+- One build for each blueprint version cannot separate the plan's effect from chance.
 
 - Six builds are a small sample, and slight differences can be chance.
 - The rewritten plans were still over the reminder limits, because they had to keep everything the originals decided.

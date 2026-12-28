@@ -43,7 +43,7 @@ On a yes, ask the questions that are left one at a time, the most important firs
 
 ## Update the draft
 
-1. Put the answers and your own fixes into the draft, then trim it once as `what-to-keep.md` says. Write each recommended answer nobody confirmed as a line starting with `Assumed:`. In a brief it goes under Constraints. In a blueprint it goes under `## Decisions` when the developer stopped early, because approving the blueprint settles it, and under `## Open Questions` when there was no one to ask.
+1. Put the answers and your own fixes into the draft. Write each recommended answer nobody confirmed as a line starting with `Assumed:`. In a brief it goes under Constraints. In a blueprint it goes under `## Decisions` when the developer stopped early, because approving the blueprint settles it, and under `## Open Questions` when there was no one to ask.
 2. Run the document's check. For a brief, the size rule applies now, not before the interview.
 3. Refresh the view, then ask for approval. Say in a line or two what the gap check changed, and name every assumed answer.
 
