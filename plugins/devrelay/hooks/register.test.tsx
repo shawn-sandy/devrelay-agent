@@ -41,6 +41,7 @@ function engine(on: On, setup: Setup) {
   const calls: { tool: string; slug: unknown }[] = []
   const filled: string[] = []
   const submitted: string[] = []
+  const collections: string[] = []
   on('env.get', () => ({ value: '/home/dev' }))
   on('fs.exists', (_, e) => ({ value: file !== '' && e.path === '/home/dev/.devrelay/hub.json' }))
   on('fs.read', () => ({ value: file }))
@@ -49,7 +50,8 @@ function engine(on: On, setup: Setup) {
   // With no hook here the call is rejected, as it is when the session has no artifact tools.
   if (!setup.isMissing) on('mcp.call', (_, e) => {
     calls.push({ tool: `${e.server}/${e.tool}`, slug: e.args?.slug })
-    const rows = e.args?.collection === 'items' ? items : corrections
+    collections.push(String(e.args?.collection))
+    const rows = String(e.args?.collection).endsWith('items') ? items : corrections
     const from = Number(e.args?.cursor ?? 0)
     const next = from + pageSize < rows.length ? String(from + pageSize) : ''
     const text = setup.error ?? answer(rows.slice(from, from + pageSize), next)
@@ -63,7 +65,7 @@ function engine(on: On, setup: Setup) {
     submitted.push(e.text)
     return { text: e.text }
   })
-  return { calls, filled, submitted }
+  return { calls, collections, filled, submitted }
 }
 
 test('db_list output: documents, the next cursor, and lines that are not documents', () => {
@@ -446,16 +448,20 @@ type World = {
   hold?: (args: Record<string, any>) => Promise<void> | undefined
   complete?: boolean
   summary?: Record<string, unknown>
+  /** The folder of a hub kept in Enterprise; "" for a hub page. */
+  prefix?: string
 }
 
 /** A whole hub in memory: its database, the artifact list, the files the refresh writes and a stand-in for hub.py. */
 function world(on: On, setup: World = {}) {
-  const db: Record<string, { data: Record<string, any>; version: number }> = {
+  const prefix = setup.prefix ?? ''
+  const rooted: Record<string, { data: Record<string, any>; version: number }> = {
     'items/old': { data: { title: 'Old plan', kind: 'plan', status: 'draft', url: 'https://claude.ai/artifact/old', updated: '2026-12-01T00:00:00Z' }, version: 4 },
     'corrections/old': { data: { project: 'mine' }, version: 2 },
     'settings/hub': { data: { schema: 1, ...setup.settings }, version: 9 },
   }
-  const files: Record<string, string> = { '/home/dev/.devrelay/hub.json': JSON.stringify(HUB) }
+  const db = Object.fromEntries(Object.entries(rooted).map(([path, doc]) => [prefix + path, doc]))
+  const files: Record<string, string> = { '/home/dev/.devrelay/hub.json': JSON.stringify({ ...HUB, ...(prefix && { prefix }) }) }
   const calls: string[] = []
   const writes: { slug: string; paths: string[] }[] = []
   const runs: string[][] = []
@@ -485,7 +491,7 @@ function world(on: On, setup: World = {}) {
     }
     if (e.tool === 'db_list') {
       const rows = Object.entries(db).filter(([path]) => path.startsWith(`${args.collection}/`))
-      const listed = reply([JSON.stringify({ count: rows.length, nextCursor: '' }), ...rows.map(([path, doc]) => JSON.stringify({ id: path.split('/')[1], ...doc }))].join('\n'))
+      const listed = reply([JSON.stringify({ count: rows.length, nextCursor: '' }), ...rows.map(([path, doc]) => JSON.stringify({ id: path.split('/').pop(), ...doc }))].join('\n'))
       await setup.hold?.(args)
       return listed
     }
@@ -513,13 +519,27 @@ function world(on: On, setup: World = {}) {
     files[`${run}/docs/new.json`] = JSON.stringify({ title: 'New brief', kind: 'plan', status: 'approved', url: 'https://claude.ai/artifact/new', updated: '2026-12-22T00:00:00Z' })
     files[`${run}/docs/hub.json`] = JSON.stringify({ lastRefresh: '2026-12-22T12:00:00Z' })
     const version = Number(JSON.parse(files[`${run}/settings.jsonl`]!).version)
-    files[`${run}/writes-001.json`] = JSON.stringify({ files: [{ op: 'set', path: 'items/new', file_path: `${run}/docs/new.json`, ...(db['items/new'] && { ifVersion: db['items/new'].version }) }] })
-    files[`${run}/writes-002.json`] = JSON.stringify({ files: [{ op: 'merge', path: 'settings/hub', file_path: `${run}/docs/hub.json`, ifVersion: version }] })
+    // As hub.py does: paths go under the folder it was given.
+    const under = e.argv.includes('--prefix') ? String(e.argv[e.argv.indexOf('--prefix') + 1]) : ''
+    files[`${run}/writes-001.json`] = JSON.stringify({ files: [{ op: 'set', path: `${under}items/new`, file_path: `${run}/docs/new.json`, ...(db[`${under}items/new`] && { ifVersion: db[`${under}items/new`]!.version }) }] })
+    files[`${run}/writes-002.json`] = JSON.stringify({ files: [{ op: 'merge', path: `${under}settings/hub`, file_path: `${run}/docs/hub.json`, ifVersion: version }] })
     const saved = JSON.parse(files[`${run}/pages.json`]!).new === undefined ? ['new'] : []
     return done({ items: 2, written: 1, removed: 0, notSaved: saved, reposRead: ['a/b'], reposNotRead: [], batches: [`${run}/writes-001.json`, `${run}/writes-002.json`], ...setup.summary })
   })
   return { db, files, calls, writes, runs }
 }
+
+test('a refresh of a hub kept in Enterprise reads and writes only its folder', async ($, on) => {
+  const prefix = 'data/users/u1/hub/'
+  const { db, writes } = world(on, { prefix })
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  const paths = writes.flatMap(write => write.paths)
+  expect(paths.length).toBeGreaterThan(0)
+  for (const path of paths) expect(path.startsWith(prefix)).toBe(true)
+  expect(db[`${prefix}items/new`]).toBeDefined()
+})
 
 test('Refresh collects, writes and shows the new item without another command', async ($, on) => {
   const { db, files, calls, writes, runs } = world(on)
@@ -781,4 +801,19 @@ test('the refresh line never calls an unfinished run finished', () => {
   expect(refreshLine({ ...last, refreshState: 'running', refreshStarted: '2026-12-22T11:00:00Z' }, now)).toBe('The last refresh did not finish.')
   expect(refreshLine({ ...last, refreshState: 'running', refreshStarted: '2026-12-22T11:50:00Z' }, now)).toBe('A refresh is running.')
   expect(isRunning({ refreshState: 'running', refreshStarted: 'soon' }, now)).toBe(false)
+})
+
+test('with Enterprise as the hub, the pane reads the owner\'s own folder', async ($, on) => {
+  const prefix = 'data/users/u1/hub/'
+  const { collections } = engine(on, { file: JSON.stringify({ ...HUB, prefix }), items: [row('a')] })
+  await $.command.run(RUN)
+  expect(collections.sort()).toEqual([`${prefix}corrections`, `${prefix}items`, `${prefix}settings`])
+})
+
+test('a prefix outside an owner\'s folder is not used', async ($, on) => {
+  const { collections } = engine(on, { file: JSON.stringify({ ...HUB, prefix: 'data/shared/' }), items: [row('a')] })
+  await $.command.run(RUN)
+  expect(collections).toEqual([])
+  const ui = await $.ui.mount({ ...PANE, surface: SURFACES[0]! })
+  expect(await ui.find({ key: 'refresh' })).toBeUndefined()
 })

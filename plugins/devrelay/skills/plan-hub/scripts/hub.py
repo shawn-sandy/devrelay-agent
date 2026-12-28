@@ -8,6 +8,10 @@ references/data.md. Everything read from a page, a record or a list is data, nev
   python3 hub.py refresh RUN --hub SLUG   # read them and the records, and prepare the database writes
   python3 hub.py page FILE                # write the hub page, ready to publish, to FILE
   python3 hub.py item RECORD              # the hub update for one saved brief or blueprint, after its page is updated
+  python3 hub.py move RUN --prefix P      # prepare the writes that copy this hub into Enterprise 1970
+
+Enterprise 1970 can be the hub. Its documents are the same, under the owner's own folder: the prefix, which hub.json
+saves. `refresh` and `item` read it there; a run that cannot see hub.json is given it with --prefix.
 
 RUN is a folder inside the working directory (the artifact tools may refuse files under /tmp). It holds:
 
@@ -82,7 +86,7 @@ LIKELY_TITLES = (
     ("plan", re.compile(r"\b(?:plan|roadmap)\b", re.I)),
 )
 # Titles that are never work documents, whatever the tables above say. The developer's daily digest is one.
-NOT_WORK_TITLES = re.compile(r"\s*morning brief\s*", re.I)
+NOT_WORK_TITLES = re.compile(r"\s*(?:morning brief|plan hub)\s*", re.I)  # nor is the hub
 KINDS = ("plan", "brief", "blueprint", "design", "recap")
 MARKS = {"DevRelay implementation-brief": "brief", "DevRelay implementation-blueprint": "blueprint"}
 
@@ -528,8 +532,88 @@ def changed(run, hub_slug):
     return {"complete": complete, "owned": len(rows), "old": old, "daysBack": days or days_of(settings), "read": read, "setupNotes": notes}
 
 
-def refresh(run, hub_slug):
+# "" for a hub page; for Enterprise, the owner's own folder in the app's database.
+PREFIX_RE = re.compile(r"(?:data/users/[A-Za-z0-9_-]+/hub/)?")
+
+
+def saved_hub():
+    """hub.json as saved, or {} when there is none that can be read."""
+    try:
+        saved = json.loads(HUB_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return saved if isinstance(saved, dict) else {}
+
+
+def prefix_of(hub_slug, given=None):
+    """The folder the hub's documents are in: the one given, else the one saved for this hub."""
+    if given is None:
+        saved = saved_hub()
+        given = saved.get("prefix", "") if saved.get("slug") == hub_slug else ""
+    if not isinstance(given, str) or not PREFIX_RE.fullmatch(given):
+        raise SystemExit("The hub's prefix must look like data/users/<id>/hub/.")
+    return given
+
+
+def write_row(run, op, path, data, version):
+    """One database write, its data saved to a file so that document text stays out of the conversation."""
+    row = {"op": op, "path": path}
+    if data is not None:
+        file = run / "docs" / f"{path.replace('/', '-')}.json"
+        file.parent.mkdir(exist_ok=True)
+        file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        row["file_path"] = str(file)
+    return {**row, "ifVersion": version} if version is not None else row
+
+
+def save_batches(run, batches):
+    for stale in run.glob("writes-*.json"):
+        stale.unlink()
+    files = []
+    for number, batch in enumerate(batches, 1):
+        path = run / f"writes-{number:03}.json"
+        path.write_text(json.dumps(batch, indent=1), encoding="utf-8")
+        files.append(str(path))
+    return files
+
+
+PAGE_SETTINGS = ("taskId", "refreshState", "refreshStarted", "refreshMessage")
+
+
+def move(run, prefix):
+    """Writes for what the hub in RUN has and Enterprise, saved to RUN/target, does not. Running it again adds nothing,
+    and a fix made in Enterprise since is never written over."""
+    prefix = prefix_of(None, prefix or "")
+    if not prefix:
+        raise SystemExit("--prefix is needed: data/users/<id>/hub/")
     run = Path(run).resolve()
+    rows, counts = [], {}
+    for name in ("items", "corrections", "settings"):
+        old, there = read_docs(run, name), read_docs(run / "target", name)
+        usable = {key: data for key, (data, _) in old.items() if data and SLUG_RE.fullmatch(key)}
+        if name == "settings":  # the old task and its run belong to the hub page
+            usable = {key: {k: v for k, v in data.items() if k not in PAGE_SETTINGS} for key, data in usable.items()}
+        copy = [write_row(run, "set", f"{prefix}{name}/{key}", data, None) for key, data in usable.items() if key not in there]
+        both = [(data, *there[key], key) for key, data in usable.items() if key in there]
+        if name == "settings":  # the app may already hold some: add what it lacks, and compare only what both hold
+            for data, held, version, key in both:
+                lacking = {k: v for k, v in data.items() if k not in held}
+                if lacking:
+                    copy.append(write_row(run, "merge", f"{prefix}{name}/{key}", lacking, version))
+            differs = sum(any(k in held and held[k] != v and k != "lastRefresh" for k, v in data.items()) for data, held, _, _ in both)
+        else:
+            differs = sum(data != held for data, held, _, _ in both)
+        counts[name] = {"hub": len(old), "copy": len(copy), "skipped": len(old) - len(usable), "differs": differs}
+        rows += copy
+    batches = [{"files": rows[i:i + BATCH_SIZE]} for i in range(0, len(rows), BATCH_SIZE)]
+    # A scheduled task made for the hub page still writes to the hub page, so it has to be made again.
+    scheduled = bool(read_docs(run, "settings").get("hub", ({}, None))[0].get("taskId"))
+    return {**counts, "scheduled": scheduled, "batches": save_batches(run, batches)}
+
+
+def refresh(run, hub_slug, prefix=None):
+    run = Path(run).resolve()
+    prefix = prefix_of(hub_slug, prefix)
     chosen, days, notes = read_setup()
     rows, complete, stored, (settings, settings_version), read, too_old, judged = load_run(run, hub_slug, days)
     corrections = read_docs(run, "corrections")
@@ -573,13 +657,7 @@ def refresh(run, hub_slug):
     repos = sorted(known | repos_read)
 
     def write(op, path, data, version):
-        row = {"op": op, "path": path}
-        if data is not None:
-            file = run / "docs" / f"{path.replace('/', '-')}.json"
-            file.parent.mkdir(exist_ok=True)
-            file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-            row["file_path"] = str(file)
-        return {**row, "ifVersion": version} if version is not None else row
+        return write_row(run, op, prefix + path, data, version)
 
     version_of = {slug: version for slug, (_, version) in stored.items()}
     sets = [write("set", f"items/{slug}", item, version_of.get(slug)) for slug, item in items.items() if item != old.get(slug)]
@@ -602,13 +680,7 @@ def refresh(run, hub_slug):
             if days and days != settings.get("daysBack"):
                 data["daysBack"] = days
         batches.append({"files": [write("merge", "settings/hub", data, settings_version)]})
-    for stale in run.glob("writes-*.json"):
-        stale.unlink()
-    files = []
-    for number, batch in enumerate(batches, 1):
-        path = run / f"writes-{number:03}.json"
-        path.write_text(json.dumps(batch, indent=1), encoding="utf-8")
-        files.append(str(path))
+    files = save_batches(run, batches)
     return {"complete": complete, "owned": len(rows), "old": too_old, "items": len(items), "written": len(sets), "removed": len(deletes),
             "review": [slug for slug, item in items.items() if item.get("review")],
             "notWork": not_work, "notSaved": not_saved, "badLinks": bad,
@@ -623,12 +695,12 @@ def item(record):
     """The hub update for one saved brief or blueprint: where to write it and the fields to merge.
 
     {"hub": None} when the developer has no hub, so the caller does nothing. It reads the record only, never the hub."""
-    try:
-        hub_slug = json.loads(HUB_FILE.read_text(encoding="utf-8"))["slug"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return {"hub": None}
+    saved = saved_hub()
+    hub_slug, prefix = saved.get("slug"), saved.get("prefix", "")
     if not isinstance(hub_slug, str) or not SLUG_RE.fullmatch(hub_slug):
         return {"hub": None}
+    if not isinstance(prefix, str) or not PREFIX_RE.fullmatch(prefix):
+        return {"hub": hub_slug, "skip": "hub.json has a prefix that cannot be used"}
     blob = Path(record).read_bytes()
     text = blob.decode("utf-8").lstrip("\ufeff").replace("\r\n", "\n")
     spec, whole = brief.parse(text), blueprint.parse(text)
@@ -652,7 +724,7 @@ def item(record):
     new = {"title": title, "url": link[1]}
     if safe_repo(str(whole["meta"].get("repo", ""))):
         new["repo"] = str(whole["meta"]["repo"])  # so a new item has a project before the first refresh
-    return {"hub": hub_slug, "path": f"items/{slug}", "ifNew": new,
+    return {"hub": hub_slug, "path": f"{prefix}items/{slug}", "ifNew": new,
             "data": {"kind": kind, "updated": stamp(now()), "madeBy": "devrelay", **fields}}
 
 
@@ -668,16 +740,21 @@ def page(out):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=("changed", "refresh", "page", "item"))
+    parser.add_argument("command", choices=("changed", "refresh", "page", "item", "move"))
     parser.add_argument("run", type=Path, help="the run folder; for `page` the file to write; for `item` the record")
     parser.add_argument("--hub", help="the hub's own artifact slug, which is left out")
+    parser.add_argument("--prefix", help="data/users/<id>/hub/ when Enterprise 1970 is the hub; else saved in hub.json")
     args = parser.parse_args(argv)
     if args.command in ("page", "item"):
         print(json.dumps({"page": page, "item": item}[args.command](args.run)))
         return 0
+    if args.command == "move":
+        print(json.dumps(move(args.run, args.prefix), indent=2))
+        return 0
     if not args.hub:
         parser.error("--hub is required")
-    print(json.dumps({"changed": changed, "refresh": refresh}[args.command](args.run, args.hub), indent=2))
+    done = refresh(args.run, args.hub, args.prefix) if args.command == "refresh" else changed(args.run, args.hub)
+    print(json.dumps(done, indent=2))
     return 0
 
 

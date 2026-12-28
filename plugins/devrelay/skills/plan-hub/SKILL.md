@@ -35,9 +35,11 @@ A developer's documents end up spread across many artifacts, and the artifact li
 
 Do this first for set up, open and refresh.
 
-1. Read `~/.devrelay/hub.json`. If it has a `slug`, ask the artifact tool for that artifact. If it exists and belongs to the developer, that is the hub.
-2. Otherwise search the developer's own artifacts for the title `Plan hub`. The search also returns longer titles, so keep only a title that is exactly `Plan hub`, and follow the cursor until there is none. A match is the hub only if it is theirs, is not deleted, and its declaration has a database. With one match, save its slug and link to `~/.devrelay/hub.json`. With more than one, show the links and ask which to keep; delete nothing.
-3. With no match, there is no hub yet.
+1. Read `~/.devrelay/hub.json`. If it has a `slug` and a `prefix`, ask the artifact tool for that artifact. If it exists and belongs to the developer, that is the hub: see below.
+2. Otherwise look for their own artifact titled exactly `Enterprise 1970` with a database. It is the hub only when `data/users/<id>/hub/settings/hub` in it has `movedAt`: save its slug, link and that `prefix` to the file, also in place of an old `Plan hub` the file names.
+3. Otherwise, if the file has a `slug` and that artifact exists and belongs to the developer, that is the hub.
+4. Otherwise search the developer's own artifacts for the title `Plan hub`. The search also returns longer titles, so keep only a title that is exactly `Plan hub`, and follow the cursor until there is none. A match is the hub only if it is theirs, is not deleted, and its declaration has a database. With one match, save its slug and link to `~/.devrelay/hub.json`. With more than one, show the links and ask which to keep; delete nothing.
+5. With no match, there is no hub yet.
 
 ## Set up
 
@@ -69,6 +71,22 @@ Find the hub. If there is none, say so and offer to set one up. Otherwise follow
 ## Review
 
 A refresh returns the slugs it was unsure of. For each, show the title, the kind it was given and its link, all in one list. Ask the developer to confirm or correct them in one round. They can also fix them on the page itself, where the "Needs review" filter gathers them. When nobody is there to answer, as on a scheduled refresh, ask nothing: the page shows them. For each answer, write `corrections/<slug>` with only the fields they chose (`kind`, `project` or `hidden`), as `references/data.md` describes. A correction always wins, so the next refresh keeps it. If they do not answer, leave the items marked for review.
+
+## Enterprise 1970 as the hub
+
+A developer who has the Enterprise 1970 app, from the `enterprise` plugin, can keep the hub in it: the app has the same list, so there is one app instead of two. Move only when they ask, or once offer it when step 2 above finds an app that has not taken the hub. Without the app, nothing here applies.
+
+The documents keep their shape and move under the owner's own folder, `data/users/<id>/hub/`, where `<id>` is the user id the database tool gives. Once `~/.devrelay/hub.json` has `"prefix"` set to that folder, with the app's `slug` and `url`, every read and write of the hub named in this skill and its references uses the prefixed path: `<prefix>items/<slug>`, `<prefix>corrections/<slug>`, `<prefix>settings/hub`.
+
+To move, in this order:
+
+1. Find the hub and the app, and get the user id. Read the app's page first: it must contain `panel-plans`. Without it the app cannot show plans, so ask them to update the app and stop.
+2. Make a run folder as `references/refresh.md` describes. Save the hub's three collections there, and the app's three, listed under the prefix, to `RUN/target/`.
+3. Run `python3 scripts/hub.py move RUN --prefix data/users/<id>/hub/` and send the files under `batches` in order. Running it again copies only what is missing.
+4. Read the hub's and the app's collections again, into a fresh run folder, and run step 3's command again. Items, sorting fixes and settings must show `copy` 0, `skipped` 0 and `differs` 0, and the app must hold as many items and sorting fixes as the hub. If not, say what differs and stop: the hub stays the hub. `differs` means a document changed after it was copied; ask which to keep.
+5. Merge `{"movedAt": "<now, ISO 8601>"}` into the app's `<prefix>settings/hub`, which tells other computers the app is the hub. Then save `{"slug", "url", "prefix"}` for the app to `~/.devrelay/hub.json`. Another computer switches the next time this skill runs there; until then its `/devrelay-hub` pane and brief updates still use the old hub.
+6. If `move` printed `"scheduled": true`, the scheduled task still writes to the old hub, and its `taskId` was not copied. Offer to make a new one as `references/refresh.md` describes; only on a yes, make it and save its id as `taskId` in the app's `settings/hub`. Ask before removing the old task.
+7. The old `Plan hub` page stays. The old task or another computer may have written to it since step 4, so first settle step 6, then run step 4 again. Only if it still passes, show those counts and ask whether to delete the old page; delete it only on a yes. If it does not pass, say what differs and keep the page.
 
 ## A host with no artifact tool
 
