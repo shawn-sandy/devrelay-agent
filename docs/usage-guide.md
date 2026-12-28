@@ -146,9 +146,9 @@ Expected: one round of questions, then a markdown blueprint. Every step carries 
 
 ## Gap check
 
-After the first draft of a brief or blueprint, the agent checks it for gaps without being asked: missing cases, weak checks, unstated assumptions, conflicts with the code, and work only you can do. It fixes what it can, then asks you about the rest, one question at a time, most important first, each with a recommended answer.
+After the first draft of a brief or blueprint, the agent checks it for gaps without being asked: missing cases, weak checks, unstated assumptions, conflicts with the code, and work only you can do. It fixes what it can, then reports that it ran, what it found, what it fixed and what is left, even when it found nothing. It offers to walk through the open points, one question at a time, most important first, each with a recommended answer.
 
-Say "that's enough" at any point and the recommended answers fill in the rest; the approval question names them. With no gaps for you to settle, you go straight to approval. The check runs once per document; ask for another whenever you want one.
+Say no to the walk, or "that's enough" at any point, and the recommended answers fill in the rest; the approval question names them. With no gaps for you to settle, you go from the report straight to approval. The check runs once per document; ask for another whenever you want one.
 
 ## Issues for approved work
 
