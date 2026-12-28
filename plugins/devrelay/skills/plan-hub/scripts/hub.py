@@ -92,7 +92,7 @@ MARKS = {"DevRelay implementation-brief": "brief", "DevRelay implementation-blue
 
 # What a document itself says, replaced as a whole when its record is read.
 DOC_FIELDS = ("status", "statusFrom", "reason", "criteriaDone", "criteriaTotal", "stepsDone", "stepsTotal", "notes",
-              "developerTasks", "unpushed")
+              "developerTasks", "unpushed", "due")
 LINK_FIELDS = ("recordUrl", "recordSha", "prUrl")
 
 
@@ -187,6 +187,9 @@ def read_document(text, kind):
             found = LINE_WORD_RE.match(line[1].strip())
             word = re.sub(r"[ _]", "-", found[1]) if found else line[1]
     fields = map_status(word)
+    due = blueprint.due_date(whole["meta"].get("due"))
+    if due:
+        fields["due"] = due
     done = brief.progress(spec) if is_brief else blueprint.progress(whole)
     for name in ("criteria", "steps"):
         if done.get(name, {}).get("total"):
@@ -713,6 +716,7 @@ def item(record):
     fields = record_fields(text, {"kind": kind})
     if fields["status"] != "unknown":
         fields["reason"] = {"__delete__": True}  # an earlier "unknown" must not stay beside a real status
+    fields.setdefault("due", {"__delete__": True})  # so may its date
     fields.setdefault("developerTasks", {"__delete__": True})  # the last one may just have been ticked
     fields["recordSha"] = {"__delete__": True}  # the record changed, so the next refresh reads it again
     # Git's own hash of the file, so a refresh can tell when GitHub has it. Until then the refresh keeps these fields.

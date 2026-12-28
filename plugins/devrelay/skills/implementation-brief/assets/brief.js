@@ -252,6 +252,7 @@ if (typeof document !== 'undefined') (() => {
     if (brief.meta.updated) chips.push(`<li class="chip">Updated: ${esc(brief.meta.updated)}</li>`);
     const issue = BlueprintCore.issueLink(brief.meta.issue);
     if (issue) chips.push(`<li class="chip"><a href="${esc(issue.url)}" rel="noopener noreferrer">${esc(issue.label)}</a></li>`);
+    chips.push(...BlueprintCore.dueChips(brief.meta.due, prog.status, BlueprintCore.localDate(new Date())));
     const priority = BlueprintCore.priorityName(brief.meta.priority);
     if (priority) chips.push(`<li class="chip">Priority: ${esc(priority)}</li>`);
     const difficulty = BlueprintCore.priorityName(brief.meta.difficulty);

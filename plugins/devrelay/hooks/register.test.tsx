@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { actionsFor, isRunning, mergeItems, parseList, refreshLine, requestText, safeUrl, visible } from './register'
+import { actionsFor, dueText, isRunning, mergeItems, parseList, refreshLine, requestText, safeUrl, visible } from './register'
 
 const PANE = {
   plugin: 'devrelay',
@@ -90,6 +90,27 @@ test('items come newest first, compared as times', () => {
     [],
   )
   expect(merged.map(item => item.id)).toEqual(['mid', 'new', 'old', 'none'])
+})
+
+test('a due date is kept when real, and overdue only while the work is unfinished', () => {
+  const [late, today, built, odd, none] = mergeItems(
+    [
+      row('late', { due: '2027-01-08', updated: '2026-12-05T00:00:00Z' }),
+      row('today', { due: '2027-01-09', updated: '2026-12-04T00:00:00Z' }),
+      row('built', { due: '2027-01-08', status: 'built', updated: '2026-12-03T00:00:00Z' }),
+      row('odd', { due: '2027-02-30', updated: '2026-12-02T00:00:00Z' }),
+      row('none'),
+    ],
+    [],
+  )
+  expect([late, today, built, odd, none].map(item => item!.due)).toEqual(['2027-01-08', '2027-01-09', '2027-01-08', '', ''])
+  expect([late, today, built, odd, none].map(item => dueText(item!, '2027-01-09'))).toEqual([
+    'Overdue, due 2027-01-08',
+    'Due 2027-01-09',
+    'Due 2027-01-08',
+    '',
+    '',
+  ])
 })
 
 test('a tab the developer chose is no longer a guess', () => {
@@ -305,6 +326,20 @@ test('a closed item is a title line and a detail line, both cut to fit', async (
   expect((await ui.find({ key: 'card-full' }))!.text).toMatch(/Waiting on you: 2.*tab is a guess/s)
   await ui.press({ key: 'tab-board' })
   expect((await ui.find({ key: 'item-bare' }))!.text).toContain('Plan')
+  await ui.unmount()
+})
+
+test('the pane shows a due date, says Overdue in words, and leaves an undated item as it was', async ($, on) => {
+  engine(on, { items: [row('late', { due: '2000-01-01' }), row('dated', { due: '2999-01-01' }), row('bare')] })
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'tab-plan' })
+  const label = async (id: string) => (await ui.find({ key: `item-${id}` }))!.props.label
+  expect(await label('late')).toBe('Title late · Draft · Overdue, due 2000-01-01 · 2026-12-01')
+  expect(await label('dated')).toBe('Title dated · Draft · Due 2999-01-01 · 2026-12-01')
+  expect(await label('bare')).toBe('Title bare · Draft · 2026-12-01')
+  await ui.press({ key: 'item-late' })
+  expect((await ui.find({ key: 'item-late' }))!.text).toContain('Overdue, due 2000-01-01')
   await ui.unmount()
 })
 
