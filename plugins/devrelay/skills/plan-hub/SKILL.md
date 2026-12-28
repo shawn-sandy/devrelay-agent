@@ -86,7 +86,7 @@ To move, in this order:
 4. Read the hub's and the app's collections again, into a fresh run folder, and run step 3's command again. Items, sorting fixes and settings must show `copy` 0, `skipped` 0 and `differs` 0, and the app must hold as many items and sorting fixes as the hub. If not, say what differs and stop: the hub stays the hub. `differs` means a document changed after it was copied; ask which to keep.
 5. Merge `{"movedAt": "<now, ISO 8601>"}` into the app's `<prefix>settings/hub`, which tells other computers the app is the hub. Then save `{"slug", "url", "prefix"}` for the app to `~/.devrelay/hub.json`. Another computer switches the next time this skill runs there; until then its `/devrelay-hub` pane and brief updates still use the old hub.
 6. If `move` printed `"scheduled": true`, the scheduled task still writes to the old hub, and its `taskId` was not copied. Offer to make a new one as `references/refresh.md` describes; only on a yes, make it and save its id as `taskId` in the app's `settings/hub`. Ask before removing the old task.
-7. The old `Plan hub` page stays. Show the counts from step 4 and ask whether to delete it; delete it only on a yes.
+7. The old `Plan hub` page stays. The old task or another computer may have written to it since step 4, so first settle step 6, then run step 4 again. Only if it still passes, show those counts and ask whether to delete the old page; delete it only on a yes. If it does not pass, say what differs and keep the page.
 
 ## A host with no artifact tool
 
