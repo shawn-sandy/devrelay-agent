@@ -8,11 +8,13 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
+- **The gap check reports its result.** After the first draft of a brief or blueprint, the developer is told that it ran, what it found, what was fixed and what is left, also when it found nothing, and is offered a walk through the open points, one at a time.
 - **Blueprint pages follow the same copy rules as briefs.** Every code block has its own Copy button, also inside a step, a check or a developer task. A draft's build prompt no longer has a path to fill in: copying adds the blueprint's full text. The prompt names the branch while the default branch does not have the file, and a `built` or `done` blueprint says why it has no prompt. A blueprint that is on the default branch keeps the same prompt. The two pages share the code, and both skills share the rules in `references/copy-rules.md`. ([#99](https://github.com/shawn-sandy/devrelay-agent/issues/99))
 - **Every code block on a brief's page has its own Copy button,** in every section, also inside a check or a developer task. It copies only that block, without the fence lines.
 
 ### Changed
 
+- **Briefs guide the builder instead of instructing it.** A brief keeps a detail only if a capable builder would otherwise get it wrong. After the gap check the draft is trimmed once and compared with the draft before it, and you are told in one line what was cut. Decisions, limits, checks, verification and your own tasks are never dropped. The check gives a reminder for a new draft over 600 words; it never blocks approval, and older briefs get none. Both skills and the usage guide now say how the two differ: a brief gives the builder freedom inside guardrails, a blueprint gives a plan to follow, with its exact detail: in a [small trial](docs/devrelay/2026-12-28-goal-first-plans-trial.md) shorter briefs did slightly better, and shorter blueprints did not. ([#102](https://github.com/shawn-sandy/devrelay-agent/issues/102))
 - The page of a `built` or `done` brief says in one line why it has no build prompt, and `brief.py render` prints a warning.
 - A brief's build prompt names its branch while the default branch does not have the brief yet, so an agent that starts from the default branch can find it. ([#94](https://github.com/shawn-sandy/devrelay-agent/issues/94))
 - Implementation Brief checks that an open brief's page has its build prompt before showing it.

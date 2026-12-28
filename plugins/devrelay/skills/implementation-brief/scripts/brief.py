@@ -33,6 +33,9 @@ _spec.loader.exec_module(blueprint)
 MAX_LINES = 200
 MAX_SCOPE_ITEMS = 5
 MAX_CRITERIA = 6
+# The length reminder: a new draft past this is trimmed, not turned into a blueprint.
+MAX_WORDS = 600
+WORDS_FROM = "2026-12-29"  # drafts made before this date are never asked
 
 STATUSES = blueprint.STATUSES
 TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
@@ -101,6 +104,11 @@ def parse(text):
             "criteria": blueprint._parse_checks(raw.get("acceptance criteria", []))}
 
 
+def count_words(spec):
+    """The words in a brief's sections, leaving out code blocks and the developer's own tasks."""
+    return sum(len(blueprint.FENCED_RE.sub("", text).split()) for name, text in spec["sections"].items() if name != "developer handoff")
+
+
 def _status(spec):
     return spec["meta"].get("status", "draft").lower()
 
@@ -131,6 +139,9 @@ def check(spec):
         (len(blueprint.build_checks(spec["criteria"])), "build checks", MAX_CRITERIA)) if n > cap]
     if over:
         issues.append(("warning", "oversized", f"brief is too big for one screen: {', '.join(over)}; offer an implementation blueprint instead"))
+    words = count_words(spec)
+    if status == "draft" and blueprint._is_new(spec, WORDS_FROM) and words > MAX_WORDS:
+        issues.append(("warning", "wordy", f"{words} words, limit {MAX_WORDS}; trim what a capable builder would get right anyway"))
     return issues
 
 

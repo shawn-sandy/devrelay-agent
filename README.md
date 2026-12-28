@@ -6,8 +6,8 @@ See the [changelog](CHANGELOG.md) for version history and verification limitatio
 
 DevRelay contains twelve independent, portable agent skills:
 
-- **Implementation Brief**: the short spec. Write an approval-gated development brief for a small or medium change, saved as a markdown record once approved, with an optional issue and an HTML view showing its status and progress.
-- **Implementation Blueprint**: the full spec. Plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
+- **Implementation Brief**: the short spec, which gives the builder freedom inside guardrails. Write an approval-gated development brief for a small or medium change, saved as a markdown record once approved, with an optional issue and an HTML view showing its status and progress.
+- **Implementation Blueprint**: the full spec, which gives the builder a plan to follow. Plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
 - **Live Verification**: verify real runtime behavior and persisted outcomes.
 - **Repository Security**: read-only GitHub security audit, scoped change preview, explicit approval, and independent verification.
 - **Dependency Alerts**: work through a repository's Dependabot alerts. Each fix is tested in the running app, before and after. One that works becomes a pull request; one that breaks something becomes a recommendation. It never merges, and covers npm only so far.
