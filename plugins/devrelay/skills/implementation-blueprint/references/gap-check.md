@@ -22,13 +22,24 @@ Reread the draft as someone who has to build it and was not in the conversation,
 
 Fix every gap that the code, the documents or the conversation already answers. Keep as a question only what changes scope, approach or acceptance. Something bigger than the request is a follow-up, not a question.
 
+## Report the review
+
+Always tell the developer the result, before asking anything about the draft, so they never have to ask whether the check ran. Keep it short and plain:
+
+- **Ran:** the gap review ran on this draft.
+- **Found:** how many gaps, or that it found none.
+- **Fixed:** what you fixed yourself, one line each, or nothing.
+- **Left:** each open point in one line, or nothing.
+
+If anything is left, end by offering to walk through it, one point at a time.
+
 ## Interview the developer
 
-Ask the questions that are left one at a time, the most important first, and wait for each answer before the next. Each question says in one sentence why it matters and gives your recommended answer. Word it so that it makes sense read aloud, with nothing on screen, and use whatever way the host has to ask. Let an answer change or remove the questions after it.
+On a yes, ask the questions that are left one at a time, the most important first, and wait for each answer before the next. Each question says in one sentence why it matters and gives your recommended answer. Word it so that it makes sense read aloud, with nothing on screen, and use whatever way the host has to ask. Let an answer change or remove the questions after it.
 
-- **The developer stops early** ("that's enough", "just go with it"): take the recommended answer for every question left.
-- **No gaps that need the developer:** say so in one line and go on. Never invent a question to have one.
-- **No one to ask:** ask nothing and take the recommended answers.
+- **The developer says no to the walk, or stops early** ("that's enough", "just go with it"): take the recommended answer for every question left. A declined walk counts as stopping early.
+- **No gaps that need the developer:** the report says so; offer no walk and go on. Never invent a question to have one.
+- **No one to ask:** give the report, ask nothing and take the recommended answers.
 
 ## Update the draft
 

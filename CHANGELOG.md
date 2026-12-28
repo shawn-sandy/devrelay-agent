@@ -6,6 +6,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
+- **The gap check reports its result.** After the first draft of a brief or blueprint, the developer is told that it ran, what it found, what was fixed and what is left, also when it found nothing, and is offered a walk through the open points, one at a time.
 - **Blueprint pages follow the same copy rules as briefs.** Every code block has its own Copy button, also inside a step, a check or a developer task. A draft's build prompt no longer has a path to fill in: copying adds the blueprint's full text. The prompt names the branch while the default branch does not have the file, and a `built` or `done` blueprint says why it has no prompt. A blueprint that is on the default branch keeps the same prompt. The two pages share the code, and both skills share the rules in `references/copy-rules.md`. ([#99](https://github.com/shawn-sandy/devrelay-agent/issues/99))
 - **Every code block on a brief's page has its own Copy button,** in every section, also inside a check or a developer task. It copies only that block, without the fence lines.
 
