@@ -211,7 +211,7 @@ async function collect($: EngineInterface, slug: string, prefix: string, run: st
     $.ui.invalidate('ui.render')
   }
   const python = async (command: string): Promise<unknown> => {
-    const args = ['python3', `${$.plugin.root}/skills/plan-hub/scripts/hub.py`, command, run, '--hub', slug]
+    const args = ['python3', `${$.plugin.root}/skills/plan-hub/scripts/hub.py`, command, run, '--hub', slug, ...(prefix && command === 'refresh' ? ['--prefix', prefix] : [])]
     const done = await $.process.run(args, { timeoutMs: 600_000 })
     if (done.exitCode !== 0) throw new Error(`hub.py ${command} failed: ${done.stderr.trim().split('\n').at(-1)}`)
     return JSON.parse(done.stdout)
