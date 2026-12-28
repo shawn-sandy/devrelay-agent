@@ -42,6 +42,14 @@ class GapCheckTests(unittest.TestCase):
                 self.assertLess(path.start(), body.index(after))
                 self.assertIn("one question at a time", body)
 
+    def test_a_plan_says_why_and_shows_visible_changes(self):
+        rule = section(text("implementation-blueprint/references/what-to-keep.md"), "Say why, and show what changes")
+        for part in ("says why, in one line", "wording only, or one nobody can see, that is enough", "**Before:**", "no private data",
+                     "**After:**", "leave it out and say so"):
+            self.assertIn(part, rule)
+        self.assertIn("Say why in `../implementation-blueprint/references/what-to-keep.md`", text("implementation-brief/SKILL.md"))
+        self.assertIn("a change with no reason", section(GAPS, "Look for gaps"))
+
     def test_it_runs_once_and_not_after_a_revision(self):
         when = section(GAPS, "When to run it")
         for rule in ("once per document", "Do not run it again after a revision", "still gets the check before building",

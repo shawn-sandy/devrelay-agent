@@ -63,7 +63,7 @@ git rev-parse HEAD
 - `--only` commits the spec and leaves every other change alone, staged or not. For a blueprint in parts, give every part's file: all of them go in one commit on the first part's branch.
 - The last line is the commit to link.
 
-**On a branch for other work,** do not mix the two. Make the work branch in a temporary worktree (`git worktree add -b <branch> <temporary folder> origin/<default branch>`), move the spec to the same path there, and run the commands from `git add` on in that folder. Remove the worktree once the issue is recorded, and tell the developer which branch holds the spec.
+**On a branch for other work,** do not mix the two. Make the work branch in a temporary worktree (`git worktree add -b <branch> <temporary folder> origin/<default branch>`), move the spec to the same path there (and any before screenshot it names, which stays uncommitted), and run the commands from `git add` on in that folder. Remove the worktree once the issue is recorded, and tell the developer which branch holds the spec.
 
 **It cannot be pushed** (no remote, no permission, unpushed commits, an ignored folder, or no git): say why in one line, create the issue with the path as plain text, and leave the rest of the repository as it was. Never force a push or change a setting to get a link.
 

@@ -13,6 +13,7 @@ Run it once per document, by itself: the developer does not have to ask. "Create
 
 Reread the draft as someone who has to build it and was not in the conversation, and look for:
 
+- a change with no reason, or a visible one that nothing shows (see `what-to-keep.md`);
 - a missing case: an error, an empty state, an edge, or what happens when someone says no or stops halfway;
 - a check that is weak, cannot be tested, or would pass while the goal still fails;
 - a check with no settled way for the agent to run it, or one only a person can make that is not under Developer handoff (see `checks.md`);

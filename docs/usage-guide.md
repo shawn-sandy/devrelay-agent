@@ -144,6 +144,10 @@ Expected: one round of questions, then a markdown blueprint. Every step carries 
 
 **Planning by default.** This is opt-in. Add `When I ask you to plan work, use the implementation-blueprint skill.` to your own `CLAUDE.md` or `AGENTS.md`.
 
+## Why, and before and after
+
+A brief or blueprint says why it proposes each change. For a change to how something looks or where it sits, it also gives you a screenshot of how it looks now and a quick sketch of how it will look. A change to wording only, or one you cannot see, gets the reason alone. When the screenshot cannot be taken or is hard to include, the plan says so.
+
 ## Gap check
 
 After the first draft of a brief or blueprint, the agent checks it for gaps without being asked: missing cases, weak checks, unstated assumptions, conflicts with the code, and work only you can do. It fixes what it can, then reports that it ran, what it found, what it fixed and what is left, even when it found nothing. It offers to walk through the open points, one question at a time, most important first, each with a recommended answer.
