@@ -33,6 +33,8 @@ _spec.loader.exec_module(blueprint)
 MAX_LINES = 200
 MAX_SCOPE_ITEMS = 5
 MAX_CRITERIA = 6
+# The length reminder: a new draft past this is trimmed, not turned into a blueprint.
+MAX_WORDS = 600
 
 STATUSES = blueprint.STATUSES
 TITLE_RE = re.compile(r"^# (?:Implementation brief|Brief):\s*(.+?)\s*$", re.I)
@@ -131,6 +133,7 @@ def check(spec):
         (len(blueprint.build_checks(spec["criteria"])), "build checks", MAX_CRITERIA)) if n > cap]
     if over:
         issues.append(("warning", "oversized", f"brief is too big for one screen: {', '.join(over)}; offer an implementation blueprint instead"))
+    blueprint.check_words(spec, status, MAX_WORDS, lambda *issue: issues.append(issue))
     return issues
 
 
