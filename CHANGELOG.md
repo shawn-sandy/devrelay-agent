@@ -4,7 +4,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
-## [0.23.0] — 2026-12-27
+## [0.23.0] — 2026-12-28
 
 ### Added
 
@@ -14,7 +14,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Changed
 
-- **Briefs guide the builder instead of instructing it.** A brief keeps a detail only if a capable builder would otherwise get it wrong. After the gap check the draft is trimmed once and compared with the draft before it, and you are told in one line what was cut. Decisions, limits, checks, verification and your own tasks are never dropped. The check gives a reminder for a new draft over 600 words; it never blocks approval, and older briefs get none. Both skills and the usage guide now say how the two differ: a brief gives the builder freedom inside guardrails, a blueprint gives a plan to follow, with its exact detail: in a [small trial](docs/devrelay/2026-12-28-goal-first-plans-trial.md) shorter briefs did slightly better, and shorter blueprints did not. ([#102](https://github.com/shawn-sandy/devrelay-agent/issues/102))
+- **Briefs guide the builder instead of instructing it.** A brief keeps a detail only if a capable builder would otherwise get it wrong. After the gap check the draft is trimmed once and compared with the draft before it, and you are told in one line what was cut. Decisions, limits, checks, verification and your own tasks are never dropped. The check gives a reminder for a new draft over 600 words; it never blocks approval, and older briefs get none. Both skills and the usage guide now say how the two differ: a brief gives the builder freedom inside guardrails, a blueprint gives a plan to follow, with its exact detail: in a [small trial](https://github.com/shawn-sandy/devrelay-agent/blob/main/docs/devrelay/2026-12-28-goal-first-plans-trial.md) shorter briefs did slightly better, and shorter blueprints did not. ([#102](https://github.com/shawn-sandy/devrelay-agent/issues/102))
 - The page of a `built` or `done` brief says in one line why it has no build prompt, and `brief.py render` prints a warning.
 - A brief's build prompt names its branch while the default branch does not have the brief yet, so an agent that starts from the default branch can find it. ([#94](https://github.com/shawn-sandy/devrelay-agent/issues/94))
 - Implementation Brief checks that an open brief's page has its build prompt before showing it.
@@ -29,6 +29,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 - A page made before this version gets the new buttons and prompt the next time it is rendered and updated.
 - The branch in a prompt is the one checked out at the render. `render` does not check that it has been pushed.
+- The gap check report has not been tried in a fresh session, and neither it nor the shorter briefs have been tried in ChatGPT.
 
 ## [0.22.0] — 2026-12-25
 
