@@ -372,8 +372,10 @@ def clean_shared(files, words):
         keep = 1 if parts[0] == "chatgpt" and len(parts) == 2 else 2
         clean = parts[:keep] + [scrub(p) for p in parts[keep:]]
         if len(parts) > keep:  # an address in a file name must not swallow the extension
-            stem, ext = os.path.splitext(parts[-1])
-            clean[-1] = scrub(stem) + ext
+            ext = os.path.splitext(parts[-1])[1]
+            # the whole name was scrubbed; put back only an extension that holds nothing personal
+            if ext == scrub(ext) and not clean[-1].endswith(ext):
+                clean[-1] += ext
         return "/".join(clean)
 
     out, dropped = {}, []

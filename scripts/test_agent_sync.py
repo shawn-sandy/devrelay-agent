@@ -581,6 +581,11 @@ class Share(Case):
         files, _ = agent_sync.clean_shared({"chatgpt/jordan@corp.io.txt": (b"x", False)}, [])
         self.assertEqual(list(files), ["chatgpt/you@example.com.txt"])
 
+    def test_a_file_named_as_an_address_loses_the_address(self):
+        files, _ = agent_sync.clean_shared({"claude/rules/alex@corp.io": (b"x", False),
+                                            "claude/rules/notes.Jordan": (b"x", False)}, ["Jordan"])
+        self.assertEqual([n for n in files if "alex" in n or "Jordan" in n], [], list(files))
+
     def test_a_link_in_the_shared_folder_is_not_written_through(self):
         self.fake_machine()
         out_dir = self.tmp / "public-copy"
