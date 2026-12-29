@@ -84,9 +84,9 @@ class Case(unittest.TestCase):
             "agent-sync/chatgpt/conversations.json": "[]",
         }
         if secrets:
-            for name, secret in PLANTED.items():
+            for name, planted in PLANTED.items():
                 agent, _, rel = name.partition("/")
-                files[f".{agent}/{rel}"] = f'{{"note": "{secret}"}}\n'
+                files[f".{agent}/{rel}"] = f'{{"note": "{planted}"}}\n'
         write(self.home, files)
 
 
@@ -131,9 +131,9 @@ class Backup(Case):
         code, out = self.run_tool("backup", "--repo", repo, "--machine", "laptop")
         self.assertEqual(code, 0, out)
         history = git(repo, "log", "-p", "--all")
-        for name, secret in PLANTED.items():
-            self.assertNotIn(secret, history)
-            self.assertNotIn(secret, out)
+        for name, planted in PLANTED.items():
+            self.assertNotIn(planted, history)
+            self.assertNotIn(planted, out)
             self.assertIn(f"{name} (line 1 looks like a secret)", out)
 
     def test_common_secret_shapes_are_caught_and_code_is_not(self):
@@ -374,7 +374,10 @@ class Restore(Case):
                            ("claude/skills/s/SKILL.MD", "--- \nallowed-tools: Bash\n--- \n"),
                            ("claude/commands/c.md", "\n---\ndescription: >\n  x\ntools: Bash\n"),
                            ("claude/agents/b.md", "---\nname: b\n  tools: Bash\n---\n"),
-                           ("claude/agents/u.md", "---\ndescription: x\u2028---\u2028\ntools: Bash\n---\n")):
+                           ("claude/agents/u.md", "---\ndescription: x\u2028---\u2028\ntools: Bash\n---\n"),
+                           ("claude/agents/n.md", "---\nname: n\n---\u0085\ntools: Bash\n---\n"),
+                           ("claude/agents/l.md", "---\nname: l\n---\u2028\ntools: Bash\n---\n"),
+                           ("claude/agents/o.md", "---\u2028\ntools: Bash\n---\n")):
             shown = agent_sync.runs({name: (text.encode(), False)}, False)
             self.assertTrue(any("front matter" in row for row in shown), name)
         plain = b"---\nname: a\ndescription: Tidy up.\n---\n"
@@ -497,8 +500,8 @@ class Share(Case):
 
     def test_utf16_files_are_checked_too(self):
         self.fake_machine()
-        secret = PLANTED["claude/settings.json"]
-        write(self.home, {".claude/rules/token.md": f"use {secret}\n".encode("utf-16"),
+        planted = PLANTED["claude/settings.json"]
+        write(self.home, {".claude/rules/token.md": f"use {planted}\n".encode("utf-16"),
                           ".claude/rules/who.md": f"ask {NAME}\n".encode("utf-16")})
         out_dir = self.tmp / "public-copy"
         code, out = self.run_tool("share", "--out", out_dir)

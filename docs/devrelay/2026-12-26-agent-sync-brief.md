@@ -36,14 +36,11 @@ difficulty: High
 
 **Developer handoff:**
 
-Before merging:
+After merge:
 
 - [ ] Read the shared export from a real backup and confirm nothing personal is in it.
 - [ ] Run one backup and restore preview on Windows.
 - [ ] Run a backup preview from inside Codex.
-
-After merge:
-
 - [ ] Create the private backup repo, then publish the release.
 - [ ] Restore a real backup with `agent-restore`, then retire `settings-sync` in `agentics`.
 

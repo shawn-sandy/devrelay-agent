@@ -775,11 +775,13 @@ def runs(files, own):
                 and name.lower().endswith(".md"):
             # only real line breaks: the other separators Python knows do not end a line in front matter
             rows = re.split(r"\r\n|\n|\r", data.decode("utf-8-sig", "replace").lstrip())
-            if rows[0].rstrip() == "---":
-                end = next((n for n, row in enumerate(rows[1:], 1) if row.rstrip() == "---"), None)
-                front = rows[1:end]
+            if rows[0].startswith("---"):
+                # a delimiter may trail only spaces and tabs: rstrip() alone would also accept U+0085 or U+2028
+                exact = rows[0].rstrip(" \t") == "---"
+                end = next((n for n, row in enumerate(rows[1:], 1) if row.rstrip(" \t") == "---"), None)
+                front = rows[1 if exact else 0:end]
                 # anything but one-line names and descriptions may grant tools or add hooks: show all of it
-                if end is None or not all(r.replace("\t", " ").isprintable() and
+                if not exact or end is None or not all(r.replace("\t", " ").isprintable() and
                                           re.match(r"(name|description):[ \t]*[^ \t>|]|[ \t]*$", r) for r in front):
                     found.append(f"{name} front matter: {json.dumps(front)}")
         if name in ("claude/settings.json", "codex/hooks.json"):
