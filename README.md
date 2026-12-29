@@ -4,7 +4,7 @@ Version 0.24.0 — adds due dates to briefs and blueprints, with overdue work ma
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
-DevRelay contains twelve independent, portable agent skills:
+DevRelay contains fourteen portable agent skills. Each works on its own, except Agent Restore, which runs the script installed with Agent Sync:
 
 - **Implementation Brief**: the short spec, which gives the builder freedom inside guardrails. Write an approval-gated development brief for a small or medium change, saved as a markdown record once approved, with an optional issue and an HTML view showing its status and progress.
 - **Implementation Blueprint**: the full spec, which gives the builder a plan to follow. Plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
@@ -18,6 +18,8 @@ DevRelay contains twelve independent, portable agent skills:
 - **Manage Setup**: open that form, change a setting by asking, or see the settings in force. Create Setup puts a copy in your plugin; in DevRelay it changes DevRelay's own settings.
 - **WCAG Guide**: build new UI to WCAG 2.2 AA, or review what exists. Every report gives two results, 2.1 AA (the minimum) and 2.2 AA (the target), with evidence for each finding and a list of what a person still has to check.
 - **Control Room**: run work across many repositories from one folder with no code. It starts one session per task, checks results and answers "what's going on?". Starting and tracking sessions needs the Claude desktop app. Only setup has been tried live.
+- **Agent Sync** (unreleased): back up the skills, instructions and settings of Claude Code, Codex and ChatGPT exports to a private git repository, one branch per computer, or write a cleaned copy to share. Needs Python and git.
+- **Agent Restore** (unreleased): preview, then restore an agent-sync backup, a shared copy or a `settings-sync` backup. It deletes nothing and keeps a copy of each file it replaces.
 
 The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is at `plugins/devrelay`; each skill has its own `SKILL.md`. Use the skills together or independently. No external tool is required by the manifests; live testing depends on the authorized capabilities of the host.
 
@@ -32,7 +34,7 @@ The project is called **DevRelay agent skills**.
 
 ## Plugin and slash commands
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing twelve independently invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing fourteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -48,6 +50,8 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing twelve 
 | [Manage Setup](plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
 | [WCAG Guide](plugins/devrelay/skills/wcag-guide/SKILL.md) | `/devrelay:wcag-guide` | Build UI to WCAG 2.2 AA, or review existing UI read-only, with a 2.1 AA and a 2.2 AA result and evidence for each finding. |
 | [Control Room](plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting and tracking sessions needs the Claude desktop app. |
+| [Agent Sync](plugins/devrelay/skills/agent-sync/SKILL.md) | `/devrelay:agent-sync` | Back up your coding-agent setup to a private git repository, or write a cleaned copy to share. Unreleased. |
+| [Agent Restore](plugins/devrelay/skills/agent-restore/SKILL.md) | `/devrelay:agent-restore` | Preview and restore that backup, a shared copy or a `settings-sync` backup. Unreleased. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
@@ -63,6 +67,8 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing twelve 
 /devrelay:manage-setup open
 /devrelay:wcag-guide Review the checkout page against WCAG 2.1 and 2.2 AA; do not change anything.
 /devrelay:control-room What is going on?
+/devrelay:agent-sync Back up my agent settings and tell me what was left out.
+/devrelay:agent-restore Preview a restore from my backup; change nothing until I say yes.
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.

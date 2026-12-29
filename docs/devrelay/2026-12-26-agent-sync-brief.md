@@ -1,7 +1,8 @@
 ---
-status: approved
+status: built
+branch: claude/agent-sync-3c2284
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-29
 repo: shawn-sandy/devrelay-agent
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/95
 priority: Medium
@@ -48,15 +49,19 @@ After merge:
 
 **Acceptance criteria:**
 
-- [ ] Unit test: a backup from a fake home with Claude Code, Codex and ChatGPT import files puts every listed item in a branch for that machine on a scratch remote, leaves out sign-in files and sessions, and a second unchanged run adds no commit.
-- [ ] Unit test: secrets planted in a settings file, a skill and an instructions file appear in no commit, attended or not, the report names each file to add back without printing the value, and a backup to a repository reported as public stops.
-- [ ] Unit test: restoring into a different fake home writes nothing before approval; after it, no local file is deleted, replaced files have copies, machine-only paths are skipped and listed, a malformed settings file is left untouched, a `settings-sync` `machines/<name>` backup restores from a path or clone URL, and someone else's repo shows the warning naming its hooks and scripts.
-- [ ] Unit test: the shared export holds none of the planted name, email, home path or secrets, is a git repo with none of the backup's history, includes the README, and is not pushed without a yes.
-- [ ] `python scripts/validate_marketplace.py` and `python -m unittest discover -s scripts -p "test_*.py"` pass, with both skills added to the README and changelog.
-- [ ] In Claude Code on this Mac, a preview of the real configuration into a scratch repo with no remote lists what would be saved and left out, the saved files show no secrets on a second scan, and the live configuration is unchanged.
+- [x] Unit test: a backup from a fake home with Claude Code, Codex and ChatGPT import files puts every listed item in a branch for that machine on a scratch remote, leaves out sign-in files and sessions, and a second unchanged run adds no commit.
+- [x] Unit test: secrets planted in a settings file, a skill and an instructions file appear in no commit, attended or not, the report names each file to add back without printing the value, and a backup to a repository reported as public stops.
+- [x] Unit test: restoring into a different fake home writes nothing before approval; after it, no local file is deleted, replaced files have copies, machine-only paths are skipped and listed, a malformed settings file is left untouched, a `settings-sync` `machines/<name>` backup restores from a path or clone URL, and someone else's repo shows the warning naming its hooks and scripts.
+- [x] Unit test: the shared export holds none of the planted name, email, home path or secrets, is a git repo with none of the backup's history, includes the README, and is not pushed without a yes.
+- [x] `python scripts/validate_marketplace.py` and `python -m unittest discover -s scripts -p "test_*.py"` pass, with both skills added to the README and changelog.
+- [x] In Claude Code on this Mac, a preview of the real configuration into a scratch repo with no remote lists what would be saved and left out, the saved files show no secrets on a second scan, and the live configuration is unchanged.
 
 **Verification:** Back up a fake machine with Claude Code and Codex set up, restore it into an empty home through the preview, then make the shared repo, open its README and restore it into another empty home. Anyone can repeat this with the unit tests.
 
 **Delivery:** A pull request with both skills, tests and test output. No release, no push to a real backup repo and no change to real agent settings without a separate yes. If the answers add scope (such as the Claude app), turn this into a blueprint.
 
 **Approval:** Approved by the developer on 2026-12-26.
+
+**Built 2026-12-29:** 26 new unit tests and the full suite pass on macOS with Python 3.9. A preview of this Mac saved 2,547 files, left out 16 that looked like secrets (all example values in skill documentation) and changed no live file. Not run: Windows, from inside Codex, a real remote backup or a restore of one.
+
+Ran: `python3 -m unittest discover -s scripts -p "test_*.py"` passed, 633 tests with 5 skipped; `python3 scripts/validate_marketplace.py` passed. A real backup into a scratch repository with no remote, then a restore preview into an empty home and a shared copy, completed without changing a live file.

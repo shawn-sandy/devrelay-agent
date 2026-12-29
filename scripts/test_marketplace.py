@@ -22,7 +22,7 @@ class SkillLineCapTests(unittest.TestCase):
     skills_dir = ROOT / "plugins/devrelay/skills"
 
     def test_every_skill_is_within_the_line_cap(self):
-        self.assertEqual(len(list(self.skills_dir.glob("*/SKILL.md"))), 12)
+        self.assertEqual(len(list(self.skills_dir.glob("*/SKILL.md"))), 14)
         self.assertEqual(oversized_skills(self.skills_dir), [])
 
     def test_an_oversized_skill_is_caught(self):
