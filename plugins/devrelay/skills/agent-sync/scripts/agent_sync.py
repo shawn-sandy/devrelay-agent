@@ -54,7 +54,7 @@ TOKENS = (
     rb"(?<![a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}"
     rb"|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[abprs]-[0-9a-z-]{10,}")
 # also a password in an address, when neither part could be shell syntax
-TOKEN = re.compile(rb"(?i)" + TOKENS + rb"|(?<=://)[a-z0-9._~%+-]*:[a-z0-9._~%+-]+(?=@)")
+TOKEN = re.compile(rb"(?i)" + TOKENS + rb"|(?<=://)[a-z0-9._~%+-]*:[a-z0-9._~%+,=!^-]+(?=@)")
 SECRET = re.compile(
     rb"(?i)" + TOKENS +
     rb"|hooks\.slack\.com/services/[a-z0-9/]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
@@ -370,7 +370,11 @@ def clean_shared(files, words):
     def rename(name):  # the agent and listed folder names must survive, or nothing can be restored
         parts = name.split("/")
         keep = 1 if parts[0] == "chatgpt" and len(parts) == 2 else 2
-        return "/".join(parts[:keep] + [scrub(p) for p in parts[keep:]])
+        clean = parts[:keep] + [scrub(p) for p in parts[keep:]]
+        if len(parts) > keep:  # an address in a file name must not swallow the extension
+            stem, ext = os.path.splitext(parts[-1])
+            clean[-1] = scrub(stem) + ext
+        return "/".join(clean)
 
     out, dropped = {}, []
     for name, (data, executable) in files.items():
@@ -695,6 +699,10 @@ def merge_toml(theirs, mine, skipped):
             label = head or block.split("=")[0].strip()
             skipped.append(f"codex/config.toml {label}: not taken from a repository that is not yours")
     if not taken:
+        return None
+    if any("\\" in block.split("=")[0] for head, block in toml_blocks(mine)
+           if not head and not block.lstrip().startswith("#")):
+        skipped.append("codex/config.toml: left untouched, this machine's file has an escaped key name")
         return None
     rest = "".join(block for head, block in toml_blocks(mine)
                    if head or block.split("=")[0].strip().strip("\"'") not in taken)

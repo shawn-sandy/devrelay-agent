@@ -405,13 +405,18 @@ class Restore(Case):
         self.assertIn(command, agent_sync.runs(files, False)[0])
 
     def test_the_warning_hides_a_password_in_an_address(self):
-        command = "curl https://build:" + "made-up-" + "pass9@services.example/check"
+        command = "curl https://build:" + "made-up," + "pass9!=@services.example/check"
         files = {"claude/settings.json": (json.dumps({"statusLine": {"command": command}}).encode(), False)}
         self.assertIn("curl https://***@services.example/check", agent_sync.runs(files, False)[0])
 
     def test_a_quoted_local_key_is_replaced_not_duplicated(self):
         merged = agent_sync.merge_toml('model = "o3"\n', '"model" = "mine"\n', [])
         self.assertNotIn("mine", merged)
+
+    def test_an_escaped_local_key_is_not_merged_into_a_duplicate(self):
+        skipped = []
+        self.assertIsNone(agent_sync.merge_toml('model = "o3"\n', '"mo\\u0064el" = "mine"\n', skipped))
+        self.assertTrue(skipped)
 
     def test_restores_from_a_shallow_clone(self):
         repo = self.theirs({"claude/CLAUDE.md": "x"})
@@ -571,6 +576,10 @@ class Share(Case):
         out_dir = self.tmp / "public-copy"
         self.run_tool("share", "--out", out_dir)
         self.assertNotIn("claude/rules/contact.md", snapshot(out_dir))
+
+    def test_an_email_file_name_keeps_its_extension(self):
+        files, _ = agent_sync.clean_shared({"chatgpt/jordan@corp.io.txt": (b"x", False)}, [])
+        self.assertEqual(list(files), ["chatgpt/you@example.com.txt"])
 
     def test_a_link_in_the_shared_folder_is_not_written_through(self):
         self.fake_machine()

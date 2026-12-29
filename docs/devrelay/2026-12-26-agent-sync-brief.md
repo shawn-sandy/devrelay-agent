@@ -55,10 +55,10 @@ After merge:
 
 **Verification:** Back up a fake machine with Claude Code and Codex set up, restore it into an empty home through the preview, then make the shared repo, open its README and restore it into another empty home. Anyone can repeat this with the unit tests.
 
-Ran: `python3 -m unittest discover -s scripts -p "test_*.py"` passed, 647 tests with 5 skipped; `python3 scripts/validate_marketplace.py` passed. A real backup into a scratch repository with no remote, then a restore preview into an empty home and a shared copy, completed without changing a live file.
+Ran: `python3 -m unittest discover -s scripts -p "test_*.py"` passed, 649 tests with 5 skipped; `python3 scripts/validate_marketplace.py` passed. A real backup into a scratch repository with no remote, then a restore preview into an empty home and a shared copy, completed without changing a live file.
 
 **Delivery:** A pull request with both skills, tests and test output. No release, no push to a real backup repo and no change to real agent settings without a separate yes. If the answers add scope (such as the Claude app), turn this into a blueprint.
 
 **Approval:** Approved by the developer on 2026-12-26.
 
-**Built 2026-12-29:** 40 unit tests and the full suite pass on macOS with Python 3.9. A preview of this Mac saved 2,547 files, left out 16 that looked like secrets (all example values in skill documentation) and changed no live file. Not run: Windows, from inside Codex, a real remote backup or a restore of one.
+**Built 2026-12-29:** 42 unit tests and the full suite pass on macOS with Python 3.9. A preview of this Mac saved 2,547 files, left out 16 that looked like secrets (all example values in skill documentation) and changed no live file. Not run: Windows, from inside Codex, a real remote backup or a restore of one.
