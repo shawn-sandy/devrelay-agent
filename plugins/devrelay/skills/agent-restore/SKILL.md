@@ -32,7 +32,7 @@ Put a saved coding-agent setup onto this computer. Nothing is written until the 
 
 - No local file is deleted. Each replaced file is first copied to `~/.agent-sync-backups/`.
 - This computer keeps its own permission rules (`permissions` and `autoMode` in Claude Code's `settings.json`).
-- A repository that is not the developer's own never sets permissions, environment values or key helpers, or Codex's approval, sandbox and model provider settings.
+- A repository that is not the developer's own sets only the model, look, status line and hooks in Claude Code, and the model lines in Codex's `config.toml`. Hooks are added to yours, not swapped for them. It adds no Codex rules or agent files. Anything else is listed as skipped. Skills, commands and agents still come across: read their front matter in the warning.
 - A setting that points at a path this computer does not have is left out and listed. A settings file here that cannot be read as JSON or TOML is left untouched; TOML is checked only with Python 3.11 or newer.
 - A file here that looks like it holds a secret is kept, not replaced.
 - Only the files `agent-sync` saves can be restored. Anything else in the source is skipped.

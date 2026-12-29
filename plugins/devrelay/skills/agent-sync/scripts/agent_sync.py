@@ -649,42 +649,29 @@ def toml_blocks(text):
 PRIVATE_TABLE = re.compile(r"\[\[?\s*(projects|shell_environment_policy|desktop|marketplaces|plugins)\b"
                            r"|\[.*\.(env|http_headers|env_http_headers)\b")
 PRIVATE_VALUE = re.compile(r"(^|[{,.\s])[\"']?(env|http_headers|env_http_headers|notify)[\"']?\s*[=.]")
-GUARDED_KEYS = ("approval_policy", "sandbox_mode", "sandbox_workspace_write", "shell_environment_policy",
-                "model_provider", "model_providers", "profile", "profiles", "projects")
-# what someone else's repository may not decide for this machine
-GUARDED = ("permissions", "autoMode", "env", "apiKeyHelper", "awsAuthRefresh", "awsCredentialExport",
-           "otelHeadersHelper")
-GUARDED_TOML = re.compile(rf"\s*(\[\[?\s*)?[\"']?({'|'.join(GUARDED_KEYS)})\b")
+# Someone else's repository may set only these. Everything else on this machine stays as it is.
+SAFE_JSON = {"claude/settings.json": ("$schema", "model", "outputStyle", "theme", "effortLevel", "tui",
+                                      "attribution", "statusLine", "hooks"),
+             "codex/hooks.json": ("hooks",)}
+SAFE_TOML = re.compile(r"""[ \t]*(model|model_reasoning_effort|model_reasoning_summary|model_verbosity|personality)"""
+                       r"""[ \t]*=[ \t]*(?:"[^"\\\r\n]*"|'[^'\r\n]*')[ \t]*(?:#[^\r\n]*)?\r?\n?""")
 
 
-def guard_toml(theirs, mine, skipped):
-    """Their config.toml with this machine's approval, sandbox and provider settings, never theirs."""
-    def split(text):
-        top, tables, guarded = [], [], []
-        for head, block in toml_blocks(text):
-            # an escaped key (sandbox\\u005fmode) could spell any of them, so it is guarded too
-            if GUARDED_TOML.match(head or block) or "\\" in (head or block.split("=")[0]):
-                guarded.append((head, block if block.endswith("\n") else block + "\n"))
-            else:
-                (tables if head else top).append(block if block.endswith("\n") else block + "\n")
-        return top, tables, guarded
-
-    mine_text = mine
-    top, tables, refused = split(theirs)
-    for head, block in refused:
-        skipped.append(f"codex/config.toml {head or block.split('=')[0].strip()}: "
-                       "not taken from a repository that is not yours")
-    kept = split(mine)[2]
-    result = "".join([b for h, b in kept if not h] + top + tables + [b for h, b in kept if h])
-    if tomllib:  # a second opinion from a real parser, where Python has one
-        try:
-            new, old = tomllib.loads(result), tomllib.loads(mine_text)
-        except ValueError:
-            new, old = None, None
-        if new is None or any(new.get(key) != old.get(key) for key in GUARDED_KEYS):
-            skipped.append("codex/config.toml: could not be checked safely, so none of it is taken")
-            return None
-    return result
+def merge_toml(theirs, mine, skipped):
+    """This machine's config.toml with only their safe top-level lines put into it."""
+    taken = {}
+    for head, block in toml_blocks(theirs):
+        match = None if head else SAFE_TOML.fullmatch(block)
+        if match:
+            taken[match[1]] = block.rstrip() + "\n"
+        elif block.strip() and not block.lstrip().startswith("#"):
+            label = head or block.split("=")[0].strip()
+            skipped.append(f"codex/config.toml {label}: not taken from a repository that is not yours")
+    if not taken:
+        return None
+    rest = "".join(block for head, block in toml_blocks(mine)
+                   if head or block.split("=")[0].strip() not in taken)
+    return "".join(taken.values()) + rest
 
 
 def adapt(name, data, local, skipped, coming, own):
@@ -704,13 +691,26 @@ def adapt(name, data, local, skipped, coming, own):
             except (ValueError, AssertionError):
                 skipped.append(f"{name}: this machine's file is not valid JSON and was left untouched")
                 return None
-        if own:  # this machine keeps its own permission rules
-            kept = ("permissions", "autoMode") if mine is not None and name == "claude/settings.json" else ()
-        else:
-            kept = GUARDED
-            for key in kept:
-                if key in new:
-                    skipped.append(f"{name} {key}: not taken from a repository that is not yours")
+        if not own:
+            for key in [k for k in new if k not in SAFE_JSON[name]]:
+                skipped.append(f"{name} {key}: not taken from a repository that is not yours")
+                del new[key]
+            merged = dict(mine or {})  # nothing here is removed, and hooks are added to, not replaced
+            for key, value in prune(new, name, skipped, coming).items():
+                if key != "hooks":
+                    merged[key] = value
+                elif isinstance(value, dict) and isinstance(merged.get(key, {}), dict):
+                    hooks = dict(merged.get(key, {}))
+                    for event, entries in value.items():
+                        have = hooks.get(event, [])
+                        if isinstance(entries, list) and isinstance(have, list):
+                            hooks[event] = have + [e for e in entries if e not in have]
+                    merged[key] = hooks
+            if merged == (mine or {}):
+                return local
+            return (json.dumps(merged, indent=2) + "\n").encode()
+        # this machine keeps its own permission rules
+        kept = ("permissions", "autoMode") if mine is not None and name == "claude/settings.json" else ()
         for key in kept:
             new.pop(key, None)
         new = prune(new, name, skipped, coming)
@@ -721,6 +721,9 @@ def adapt(name, data, local, skipped, coming, own):
         elif new == json.loads(data.decode("utf-8-sig")):
             return data
         return (json.dumps(new, indent=2) + "\n").encode()
+    if not own and (name.startswith("codex/rules/") or name.startswith("codex/agents/") and name.endswith(".toml")):
+        skipped.append(f"{name}: not taken from a repository that is not yours, it can change what Codex may do")
+        return None
     if name == "codex/config.toml":
         if local is not None and tomllib:
             try:
@@ -728,6 +731,10 @@ def adapt(name, data, local, skipped, coming, own):
             except ValueError:
                 skipped.append(f"{name}: this machine's file is not valid TOML and was left untouched")
                 return None
+        if not own:
+            text = merge_toml(data.decode("utf-8", "replace"),
+                              local.decode("utf-8", "replace") if local is not None else "", skipped)
+            return local if text is None else text.encode()
         kept = []
         for head, block in toml_blocks(data.decode("utf-8", "replace")):
             path = missing_path(block, coming)
@@ -735,10 +742,7 @@ def adapt(name, data, local, skipped, coming, own):
                 skipped.append(f"{name} {head or block.split('=')[0].strip()}: {path} is not on this machine")
             else:
                 kept.append(block)
-        text = "".join(kept)
-        if not own:
-            text = guard_toml(text, local.decode("utf-8", "replace") if local is not None else "", skipped)
-        return None if text is None else text.encode()
+        return "".join(kept).encode()
     return data
 
 
@@ -747,11 +751,19 @@ def runs(files, own):
     found = []
     for name, (data, executable) in sorted(files.items()):
         folder = name.split("/")[1] if name.count("/") > 1 else ""
+        if name.startswith(("codex/rules/", "codex/agents/")):
+            found.append(f"{name} can change what Codex may do")
         if folder in ("hooks", "scripts") or name.lower().endswith(RUNS) or executable or data[:2] == b"#!":
             found.append(name)
         if folder in ("skills", "agents", "commands", "prompts") and name.lower().endswith(".md") and (
                 re.search(rb"(?m)^hooks\s*:", data) or b"!`" in data):
             found.append(f"{name} holds hooks or shell commands")
+        if not own and folder in ("skills", "agents", "commands", "output-styles", "prompts") and name.endswith(".md"):
+            front = re.match(rb"(?:\xef\xbb\xbf)?---\r?\n(.*?)\r?\n---", data, re.S)
+            extra = [row for row in (front[1].decode("utf-8", "replace").splitlines() if front else [])
+                     if row.strip() and not re.match(r"(name|description):|\s", row)]
+            if extra:  # anything beyond a name and description may grant tools or add hooks
+                found.append(f"{name} front matter: {json.dumps(extra)}")
         if name in ("claude/settings.json", "codex/hooks.json"):
             def commands(value):
                 if isinstance(value, dict):
@@ -767,18 +779,18 @@ def runs(files, own):
                 value = json.loads(data.decode("utf-8-sig"))
             except ValueError:
                 continue
-            if not own:  # theirs: show every value, so nothing hides behind a key this script does not know
-                found.extend(f"{name} sets {json.dumps(k)}: {json.dumps(v)}" for k, v in value.items())
+            if not own:  # show the whole of each value that can be taken
+                found.extend(f"{name} sets {k}: {json.dumps(v)}" for k, v in value.items() if k in SAFE_JSON[name])
                 continue
             commands(value)
             for key in ("enabledPlugins", "extraKnownMarketplaces", "permissions", "autoMode", "env"):
                 if value.get(key):
                     detail = ", ".join(value[key]) if key != "permissions" else json.dumps(value[key])
                     found.append(f"{name} sets {key}: {detail}")
-        if name == "codex/config.toml":
+        if name == "codex/config.toml" and own:
             for head, row in toml_statements(data.decode("utf-8", "replace")):
-                if not own or re.search(r"(^|[{,.\s])[\"']?(command|args|notify)[\"']?\s*=", row):
-                    found.append(f"{name} {'sets' if not own else 'runs'}: {json.dumps(row.strip())}")
+                if re.search(r"(^|[{,.\s])[\"']?(command|args|notify)[\"']?\s*=", row):
+                    found.append(f"{name} runs: {json.dumps(row.strip())}")
     return found
 
 
@@ -819,6 +831,8 @@ def restore(args):
     except (KeyError, ValueError):
         marker = {}
     kind = marker.get("kind")
+    if kind and kind != "backup":
+        kind = "share"  # anything unknown is treated as someone else's
     if not kind:  # a settings-sync backup keeps Claude Code's files at the root
         kind, files = "settings-sync", {f"claude/{n}": v for n, v in files.items()}
     own = kind != "share" and (args.mine or is_own(args.source))
@@ -865,13 +879,16 @@ def restore(args):
         plan.append((name, target, new, executable, local is not None))
     print(f"Source: {redact(args.source)} ({kind}{', machine ' + args.machine if args.machine else ''})")
     source_os, here = marker.get("os"), platform.system()
+    if source_os not in ("Darwin", "Linux", "Windows"):
+        source_os = None
     print(f"Saved on: {source_os or 'unknown'}. This machine: {here}.")
     if source_os and source_os != here:
         print("Warning: a different operating system. Some hooks and commands may not run here.")
     for agent in sorted({name.split("/")[0] for name in wanted} & {"claude", "codex"}):
         if not places[agent].is_dir() and not shutil.which(agent):
             print(f"Note: {agent} does not look installed here; its files are restored all the same.")
-    executing = runs({name: (new, executable) for name, _, new, executable, _ in plan}, own)
+    executing = runs({name: (new if own else wanted[name][0], executable)
+                      for name, _, new, executable, _ in plan}, own)
     if executing:
         if not own:
             print("WARNING: this is not your own configured backup. Restoring it lets these run on this machine:")

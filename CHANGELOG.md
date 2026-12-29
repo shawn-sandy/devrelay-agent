@@ -12,6 +12,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 - A file that looks like it holds a secret is left out whole, so documentation with example passwords is left out too. Pattern matching can also miss a secret.
 - A shared copy does not detect project, company or other private words. Read it before sharing.
+- Restoring a repository that is not your own takes only a short list of settings. Skills, commands and agents are restored after a warning, and can ask for tools in their front matter.
 - Not run on Windows or from inside Codex, and no real backup has been restored. `settings-sync` stays until one has.
 
 ## [0.24.0] — 2026-12-28
