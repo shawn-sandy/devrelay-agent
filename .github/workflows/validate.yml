@@ -12,9 +12,13 @@ jobs:
     # Branch protection requires a check named "validate". A matrix would rename it, so both Python versions run here.
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Tags, for the version bump check.
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.9'
+      - run: python scripts/check_version_bump.py
       - run: python -m pip install -r requirements-dev.txt
       # The setup form's script and the typed reader made for a mod are type checked by the tests.
       - run: npm install --global typescript@5.9.3
