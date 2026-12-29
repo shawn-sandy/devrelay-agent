@@ -252,7 +252,8 @@ def commit(repo, ref, files, message):
     for name, (data, executable) in sorted(files.items()):
         quoted = '"' + name.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
         mode = "100755" if executable else "100644"
-        stream.append(f"M {mode} inline {quoted}\ndata {len(data)}\n".encode() + data + b"\n")
+        header = f"M {mode} inline {quoted}\ndata {len(data)}\n"  # a file name need not be valid UTF-8
+        stream.append(header.encode("utf-8", "surrogateescape") + data + b"\n")
     git(repo, "fast-import", "--quiet", "--force", data=b"".join(stream))
     new = line(repo, "rev-parse", "refs/agent-sync/new")
     changed = not parent or line(repo, "rev-parse", f"{new}^{{tree}}") != line(repo, "rev-parse", f"{parent}^{{tree}}")
@@ -390,7 +391,7 @@ def clean_shared(files, words):
         if name == "codex/config.toml":
             # these name this person's folders, private marketplaces and values
             text = "".join(row for head, row in toml_statements(text)
-                           if not private_table(head) and not PRIVATE_VALUE.search(row))
+                           if not private_table(head) and not private_statement(head, row))
         out[rename(name)] = (scrub(text).encode("utf-8"), executable)
     return out, dropped
 
@@ -454,7 +455,8 @@ def share(args):
         target.write_bytes(data)
         target.chmod(0o755 if executable else 0o644)
     groups = sorted({"/".join(n.split("/")[:2]) for n in files})
-    (out / "README.md").write_text(README.format(contents="\n".join(f"- `{g}`" for g in groups)), encoding="utf-8")
+    (out / "README.md").write_text(README.format(contents="\n".join(f"- `{g}`" for g in groups)), encoding="utf-8",
+                                  errors="replace")
     marker = {"kind": "share", "os": platform.system(), "files": sorted(files)}
     (out / MARKER).write_text(json.dumps(marker, indent=2) + "\n", encoding="utf-8")
     git(out, "read-tree", "--empty")
@@ -654,6 +656,12 @@ def private_table(head):
     return bool(PRIVATE_TABLE.match(plain)) or "\\" in head  # an escaped name could spell any of them
 
 
+def private_statement(head, row):
+    key = row.split("=")[0]
+    # before the first table, a dotted or inline key names the table itself
+    return bool(PRIVATE_VALUE.search(row)) or "\\" in key or (not head and private_table(f"[{key}]"))
+
+
 # Someone else's repository may set only these. Everything else on this machine stays as it is.
 SAFE_JSON = {"claude/settings.json": ("$schema", "model", "outputStyle", "theme", "effortLevel", "tui",
                                       "attribution", "statusLine", "hooks"),
@@ -765,12 +773,14 @@ def runs(files, own):
             found.append(f"{name} holds hooks or shell commands")
         if not own and folder in ("skills", "agents", "commands", "output-styles", "prompts") \
                 and name.lower().endswith(".md"):
-            rows = data.decode("utf-8-sig", "replace").lstrip().splitlines()
-            if rows and rows[0].rstrip() == "---":
+            # only real line breaks: the other separators Python knows do not end a line in front matter
+            rows = re.split(r"\r\n|\n|\r", data.decode("utf-8-sig", "replace").lstrip())
+            if rows[0].rstrip() == "---":
                 end = next((n for n, row in enumerate(rows[1:], 1) if row.rstrip() == "---"), None)
                 front = rows[1:end]
                 # anything but one-line names and descriptions may grant tools or add hooks: show all of it
-                if end is None or not all(re.match(r"(name|description):[ \t]*[^ \t>|]|[ \t]*$", r) for r in front):
+                if end is None or not all(r.replace("\t", " ").isprintable() and
+                                          re.match(r"(name|description):[ \t]*[^ \t>|]|[ \t]*$", r) for r in front):
                     found.append(f"{name} front matter: {json.dumps(front)}")
         if name in ("claude/settings.json", "codex/hooks.json"):
             def commands(value):

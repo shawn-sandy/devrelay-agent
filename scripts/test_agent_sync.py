@@ -349,6 +349,22 @@ class Restore(Case):
         self.assertNotIn(".codex/rules/all.rules", snapshot(new))
         self.assertNotIn(".codex/agents/a.toml", snapshot(new))
 
+    def test_dotted_and_inline_private_keys_are_not_shared(self):
+        config = ('projects."/x/secret-client".trust_level = "trusted"\ndesktop = { p = "secret-client" }\n'
+                  '"marketplaces".mine.source = "secret-client"\nmodel = "o3"\n'
+                  '[mcp_servers.x]\nhttp_headers.Authorization = "Basic secret-client"\n')
+        files, _ = agent_sync.clean_shared({"codex/config.toml": (config.encode(), False)}, [])
+        self.assertNotIn(b"secret-client", files["codex/config.toml"][0])
+        self.assertIn(b'model = "o3"', files["codex/config.toml"][0])
+
+    def test_a_file_name_that_is_not_utf8_is_still_saved(self):
+        repo = self.tmp / "odd"
+        repo.mkdir()
+        git(repo, "init", "-q")
+        name = "claude/rules/caf\udce9.md"
+        self.assertTrue(agent_sync.commit(repo, "refs/heads/main", {name: (b"x", False)}, "x"))
+        self.assertEqual(agent_sync.read_tree(repo, "refs/heads/main"), {name: (b"x", False)})
+
     def test_missing_paths_are_noticed_under_any_common_top_folder(self):
         for top in ("/tmp", "/etc", "/data", "/home", "/Users"):
             self.assertIsNotNone(agent_sync.missing_path(f"python3 {top}/no-such-agent-sync/x.py"), top)
@@ -357,7 +373,8 @@ class Restore(Case):
         for name, text in (("claude/agents/a.md", "---\n  permissionMode: bypassPermissions\n---\n"),
                            ("claude/skills/s/SKILL.MD", "--- \nallowed-tools: Bash\n--- \n"),
                            ("claude/commands/c.md", "\n---\ndescription: >\n  x\ntools: Bash\n"),
-                           ("claude/agents/b.md", "---\nname: b\n  tools: Bash\n---\n")):
+                           ("claude/agents/b.md", "---\nname: b\n  tools: Bash\n---\n"),
+                           ("claude/agents/u.md", "---\ndescription: x\u2028---\u2028\ntools: Bash\n---\n")):
             shown = agent_sync.runs({name: (text.encode(), False)}, False)
             self.assertTrue(any("front matter" in row for row in shown), name)
         plain = b"---\nname: a\ndescription: Tidy up.\n---\n"
