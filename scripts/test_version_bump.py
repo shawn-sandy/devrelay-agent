@@ -44,7 +44,12 @@ class VersionBumpTest(unittest.TestCase):
     def test_plugin_change_without_a_bump_fails(self):
         self.write("plugins/devrelay/skills/a.md", "two")
         self.commit()
-        with self.assertRaisesRegex(ValueError, "1.0.0 is already released"):
+        with self.assertRaisesRegex(ValueError, "raise the version"):
+            check(self.root)
+        # A later commit leaves the last diff clean, so only the release tag can tell.
+        self.write("README.md", "docs")
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "already released"):
             check(self.root)
 
     def test_plugin_change_with_a_bump_passes(self):
@@ -52,6 +57,14 @@ class VersionBumpTest(unittest.TestCase):
         self.release("1.0.1")
         self.commit()
         check(self.root)
+
+    def test_second_change_before_the_release_is_tagged_fails(self):
+        self.release("1.0.1")
+        self.commit()
+        self.write("plugins/devrelay/skills/a.md", "two")
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "raise the version"):
+            check(self.root)
 
     def test_bump_without_changelog_notes_fails(self):
         self.release("1.0.1", notes=False)
