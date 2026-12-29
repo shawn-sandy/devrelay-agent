@@ -155,6 +155,8 @@ These steps follow OpenAI's documentation as read on 2026-12-24. **Neither route
 
 OpenAI's [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) article lists Skills for eligible Business, Enterprise, Healthcare and Edu users, subject to workspace settings. It does not list Free, Plus or Pro.
 
+For Implementation Brief, run `python3 scripts/package_standalone_brief.py brief.zip` from the repository root. The exported copy bundles the Blueprint parser, template and reference notes. The full plugin continues to share these files. Run `python3 -m unittest discover -s scripts -p 'test_brief_standalone.py'` to compare the isolated and bundled commands. This checks the local package only. ChatGPT upload and activation still need a workspace test.
+
 1. Zip one skill folder. From the root of a clone of this repository, for WCAG Guide:
 
    ```bash
