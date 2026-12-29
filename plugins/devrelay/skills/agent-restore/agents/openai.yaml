@@ -1,0 +1,9 @@
+interface:
+  display_name: Agent Restore
+  short_description: Restore a coding-agent setup after a preview
+  default_prompt: Use $agent-restore to preview restoring my agent settings on
+    this computer, and change nothing until I say yes.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true

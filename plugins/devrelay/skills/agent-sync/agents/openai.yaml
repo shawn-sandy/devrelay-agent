@@ -1,0 +1,9 @@
+interface:
+  display_name: Agent Sync
+  short_description: Back up or share your coding-agent setup
+  default_prompt: Use $agent-sync to back up my agent settings to my private
+    repository and tell me what was left out.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true
