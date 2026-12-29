@@ -66,6 +66,13 @@ class VersionBumpTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "raise the version"):
             check(self.root)
 
+    def test_lower_version_fails(self):
+        self.write("plugins/devrelay/skills/a.md", "two")
+        self.release("0.9.9")
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "raise the version"):
+            check(self.root)
+
     def test_bump_without_changelog_notes_fails(self):
         self.release("1.0.1", notes=False)
         self.commit()

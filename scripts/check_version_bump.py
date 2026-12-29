@@ -1,6 +1,6 @@
-"""Fail when a plugin change keeps a version already used, so every plugin change ships.
+"""Fail when a plugin change does not raise the version, so every plugin change ships.
 
-Used means the last commit's first parent has it (in CI, the base branch) or its release is tagged.
+The version must be above the one on the last commit's first parent (in CI, the base branch) and not yet tagged.
 """
 import json
 import subprocess
@@ -26,13 +26,19 @@ def changed(root, ref):
     return code == 1
 
 
+def number(version):
+    return tuple(int(part) for part in version.split("."))
+
+
 def check(root=ROOT):
     version = json.loads((root / MANIFEST).read_text(encoding="utf-8"))["version"]
     advice = "raise the version in plugin.json and add its CHANGELOG.md section"
     # The tag appears only once the release job has run, so the base is compared as well.
     base = git(root, "show", f"HEAD^1:{MANIFEST}")
-    if not base.returncode and json.loads(base.stdout)["version"] == version and changed(root, "HEAD^1"):
-        raise ValueError(f"plugins/devrelay changed but the base already has {version}: {advice}")
+    if not base.returncode and changed(root, "HEAD^1"):
+        previous = json.loads(base.stdout)["version"]
+        if number(version) <= number(previous):
+            raise ValueError(f"plugins/devrelay changed and the base has {previous}, not below {version}: {advice}")
     if git(root, "rev-parse", "-q", "--verify", f"refs/tags/v{version}").returncode:
         notes((root / "CHANGELOG.md").read_text(encoding="utf-8"), version)  # A new version needs its release notes.
         return
