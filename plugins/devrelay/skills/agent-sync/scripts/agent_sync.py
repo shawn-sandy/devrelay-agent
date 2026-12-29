@@ -50,9 +50,12 @@ BY_HAND = ["sign-ins and API keys", "plugins (settings.json lists them)", "MCP s
            "settings.local.json", "sessions, history and memories"]
 
 # Pattern matching cannot catch every secret; the allow list above is the other half of the defence.
+TOKENS = (
+    rb"(?<![a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}"
+    rb"|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[abprs]-[0-9a-z-]{10,}")
+TOKEN = re.compile(rb"(?i)" + TOKENS)
 SECRET = re.compile(
-    rb"(?i)(?<![a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}"
-    rb"|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[abprs]-[0-9a-z-]{10,}"
+    rb"(?i)" + TOKENS +
     rb"|hooks\.slack\.com/services/[a-z0-9/]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
     rb"|eyJ[a-z0-9_-]{10,}\.eyJ[a-z0-9_-]{10,}\.[a-z0-9_-]{10,}|bearer\s+(?=[a-z_-]*[0-9])[a-z0-9_-]{24,}"
     rb"|://[^/\s:@'\"$<{]+:(?!password@|pass@)[^/\s:@'\"$<{*]{8,}@"
@@ -375,14 +378,7 @@ def clean_shared(files, words):
                 raise UnicodeError
             text = data.decode("utf-8-sig")
         except UnicodeError:
-            if name in ("claude/settings.json", "codex/hooks.json", "codex/config.toml"):
-                dropped.append(f"{name} (not UTF-8 text, so it cannot be cleaned)")
-                continue
-            plain = data.replace(b"\0", b"").lower()
-            if any(w.encode().lower() in plain for w in words):
-                dropped.append(f"{name} (not UTF-8 text, and it holds personal words)")
-            else:
-                out[rename(name)] = (data, executable)
+            dropped.append(f"{name} (not UTF-8 text, so it cannot be cleaned)")
             continue
         if name in ("claude/settings.json", "codex/hooks.json"):
             try:
@@ -502,11 +498,14 @@ def push_share(out, args):
     """Push the copy as it was reviewed. Nothing is built again."""
     if not (out / ".git").is_dir() or not (out / MARKER).is_file():
         raise Stop(f"{out} holds no shared copy yet. Run share without --push first.")
+    if not line(out, "rev-parse", "-q", "--verify", WRITTEN):
+        raise Stop(f"{out} has no record of what was written. Run share without --push again, then read it.")
     git(out, "-c", "core.autocrlf=false", "add", "-u")
-    edited = line(out, "diff", "--cached", "--name-only", WRITTEN).splitlines()
     show("Not included, not part of the copy", line(out, "ls-files", "--others").splitlines())
     pushed_ref = f"refs/agent-sync/pushed/{hashlib.sha256(args.push.encode()).hexdigest()[:16]}"
     commit_share(out, pushed_ref)  # rebuilt every time, so commits made by hand are never sent
+    commit = line(out, "rev-parse", "refs/heads/main")
+    edited = git(out, "diff", "--name-only", WRITTEN, commit).stdout.decode(errors="replace").splitlines()
     if edited:
         git(out, "update-ref", WRITTEN, "refs/heads/main^{tree}")  # shown once, then it counts as read
         show("Changed by hand since it was written, now in the copy", edited)
@@ -514,8 +513,8 @@ def push_share(out, args):
     elif not args.yes:
         print(f"Not pushed. To push to {redact(args.push)}, run again with --yes after the developer agrees.")
     else:
-        git(out, "push", "-q", "--", args.push, "refs/heads/main:refs/heads/main")
-        git(out, "update-ref", pushed_ref, "refs/heads/main")
+        git(out, "push", "-q", "--", args.push, f"{commit}:refs/heads/main")
+        git(out, "update-ref", pushed_ref, commit)
         print(f"Pushed to {redact(args.push)}")
 
 
@@ -697,7 +696,7 @@ def merge_toml(theirs, mine, skipped):
     if not taken:
         return None
     rest = "".join(block for head, block in toml_blocks(mine)
-                   if head or block.split("=")[0].strip() not in taken)
+                   if head or block.split("=")[0].strip().strip("\"'") not in taken)
     return "".join(taken.values()) + rest
 
 
@@ -825,7 +824,7 @@ def runs(files, own):
             for head, row in toml_statements(data.decode("utf-8", "replace")):
                 if re.search(r"(^|[{,.\s])[\"']?(command|args|notify)[\"']?\s*=", row):
                     found.append(f"{name} runs: {json.dumps(row.strip())}")
-    return [SECRET.sub(b"***", row.encode("utf-8", "surrogateescape")).decode("utf-8", "replace")
+    return [TOKEN.sub(b"***", row.encode("utf-8", "surrogateescape")).decode("utf-8", "replace")
             for row in found]
 
 

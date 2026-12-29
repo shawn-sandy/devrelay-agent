@@ -399,6 +399,15 @@ class Restore(Case):
         self.assertIn("echo ***", out)
         self.assertNotIn(planted, out)
 
+    def test_the_warning_hides_no_part_of_a_command(self):
+        command = "git clone https://u:;reboot;true;@host"
+        files = {"claude/settings.json": (json.dumps({"statusLine": {"command": command}}).encode(), False)}
+        self.assertIn(command, agent_sync.runs(files, False)[0])
+
+    def test_a_quoted_local_key_is_replaced_not_duplicated(self):
+        merged = agent_sync.merge_toml('model = "o3"\n', '"model" = "mine"\n', [])
+        self.assertNotIn("mine", merged)
+
     def test_restores_from_a_shallow_clone(self):
         repo = self.theirs({"claude/CLAUDE.md": "x"})
         write(repo, {"claude/CLAUDE.md": "y"})
@@ -540,6 +549,23 @@ class Share(Case):
         self.assertNotIn(b"secret-client", copy["codex/config.toml"])
         self.assertEqual([n for n in copy if "Jordan" in n], [])
         self.assertIn("chatgpt/you-you.txt", copy)
+
+    def test_nothing_is_pushed_without_the_record_of_what_was_written(self):
+        self.fake_machine()
+        bare = self.tmp / "shared.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)
+        out_dir = self.tmp / "public-copy"
+        self.run_tool("share", "--out", out_dir)
+        git(out_dir, "update-ref", "-d", "refs/agent-sync/written")
+        code, out = self.run_tool("share", "--out", out_dir, "--push", bare, "--yes")
+        self.assertEqual((code, git(bare, "for-each-ref")), (1, ""), out)
+
+    def test_text_that_cannot_be_cleaned_is_not_shared(self):
+        self.fake_machine()
+        write(self.home, {".claude/rules/contact.md": "mail other@corp.io\n".encode("utf-16")})
+        out_dir = self.tmp / "public-copy"
+        self.run_tool("share", "--out", out_dir)
+        self.assertNotIn("claude/rules/contact.md", snapshot(out_dir))
 
     def test_a_link_in_the_shared_folder_is_not_written_through(self):
         self.fake_machine()
