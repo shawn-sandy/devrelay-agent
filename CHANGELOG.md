@@ -4,6 +4,8 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-29
+
 ### Added
 
 - **Agent Sync and Agent Restore, two new skills.** Agent Sync saves the skills, instructions and settings of Claude Code, Codex and ChatGPT exports to a private git repository, one branch per computer, or writes a cleaned copy with its own history to share. Agent Restore previews a restore, writes only after a yes, deletes nothing, keeps a copy of each replaced file and reads `settings-sync` backups. ([#95](https://github.com/shawn-sandy/devrelay-agent/issues/95))

@@ -1,6 +1,6 @@
 # DevRelay agent skills
 
-Version 0.24.0 — adds due dates to briefs and blueprints, with overdue work marked on their pages and in the plan hub, and lets the plan hub live in the Enterprise 1970 app. It includes Dependency Alerts, Control Room, WCAG Guide, an optional spec review after a pull request opens (in Claude, ChatGPT, Codex and other agents), Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do and say how the finished result will be proven. The agent runs its own acceptance checks, and a brief or blueprint is built, and can merge, when they pass; it is done when the checks after the release and your own tasks are ticked too. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
+Version 0.25.0 — adds Agent Sync and Agent Restore, to back up, share and restore your coding-agent setup. It includes due dates on briefs and blueprints, a plan hub that can live in the Enterprise 1970 app, Dependency Alerts, Control Room, WCAG Guide, an optional spec review after a pull request opens (in Claude, ChatGPT, Codex and other agents), Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do and say how the finished result will be proven. The agent runs its own acceptance checks, and a brief or blueprint is built, and can merge, when they pass; it is done when the checks after the release and your own tasks are ticked too. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
@@ -18,8 +18,8 @@ DevRelay contains fourteen portable agent skills. Each works on its own, except 
 - **Manage Setup**: open that form, change a setting by asking, or see the settings in force. Create Setup puts a copy in your plugin; in DevRelay it changes DevRelay's own settings.
 - **WCAG Guide**: build new UI to WCAG 2.2 AA, or review what exists. Every report gives two results, 2.1 AA (the minimum) and 2.2 AA (the target), with evidence for each finding and a list of what a person still has to check.
 - **Control Room**: run work across many repositories from one folder with no code. It starts one session per task, checks results and answers "what's going on?". Starting and tracking sessions needs the Claude desktop app. Only setup has been tried live.
-- **Agent Sync** (unreleased): back up the skills, instructions and settings of Claude Code, Codex and ChatGPT exports to a private git repository, one branch per computer, or write a cleaned copy to share. Needs Python and git.
-- **Agent Restore** (unreleased): preview, then restore an agent-sync backup, a shared copy or a `settings-sync` backup. It deletes nothing and keeps a copy of each file it replaces.
+- **Agent Sync**: back up the skills, instructions and settings of Claude Code, Codex and ChatGPT exports to a private git repository, one branch per computer, or write a cleaned copy to share. Needs Python and git.
+- **Agent Restore**: preview, then restore an agent-sync backup, a shared copy or a `settings-sync` backup. It deletes nothing and keeps a copy of each file it replaces.
 
 The marketplace manifest is at `.claude-plugin/marketplace.json`. The plugin is at `plugins/devrelay`; each skill has its own `SKILL.md`. Use the skills together or independently. No external tool is required by the manifests; live testing depends on the authorized capabilities of the host.
 
@@ -50,8 +50,8 @@ DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing fourtee
 | [Manage Setup](plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
 | [WCAG Guide](plugins/devrelay/skills/wcag-guide/SKILL.md) | `/devrelay:wcag-guide` | Build UI to WCAG 2.2 AA, or review existing UI read-only, with a 2.1 AA and a 2.2 AA result and evidence for each finding. |
 | [Control Room](plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting and tracking sessions needs the Claude desktop app. |
-| [Agent Sync](plugins/devrelay/skills/agent-sync/SKILL.md) | `/devrelay:agent-sync` | Back up your coding-agent setup to a private git repository, or write a cleaned copy to share. Unreleased. |
-| [Agent Restore](plugins/devrelay/skills/agent-restore/SKILL.md) | `/devrelay:agent-restore` | Preview and restore that backup, a shared copy or a `settings-sync` backup. Unreleased. |
+| [Agent Sync](plugins/devrelay/skills/agent-sync/SKILL.md) | `/devrelay:agent-sync` | Back up your coding-agent setup to a private git repository, or write a cleaned copy to share. |
+| [Agent Restore](plugins/devrelay/skills/agent-restore/SKILL.md) | `/devrelay:agent-restore` | Preview and restore that backup, a shared copy or a `settings-sync` backup. |
 
 **Example commands** (enter each in an interactive Claude Code session):
 
