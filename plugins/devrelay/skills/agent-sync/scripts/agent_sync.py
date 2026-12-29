@@ -103,7 +103,7 @@ def listed(agent, rel):
     return parts[0] in spec["dirs"]
 
 
-def secret_line(data):
+def flagged_line(data):
     """The line number of something that looks like a secret, or None."""
     for text in (data, data.replace(b"\0", b"")):  # the second reading sees through UTF-16
         found = SECRET.search(text)
@@ -154,7 +154,7 @@ def collect(places):
             except OSError:
                 left.append(f"{where} (could not be read)")
                 continue
-            found = secret_line(data)
+            found = flagged_line(data)
             if found:
                 left.append(f"{where} (line {found} looks like a secret)")
                 continue
@@ -390,7 +390,7 @@ def clean_shared(files, words):
         if name == "codex/config.toml":
             # these name this person's folders, private marketplaces and values
             text = "".join(row for head, row in toml_statements(text)
-                           if not PRIVATE_TABLE.match(head) and not PRIVATE_VALUE.search(row))
+                           if not private_table(head) and not PRIVATE_VALUE.search(row))
         out[rename(name)] = (scrub(text).encode("utf-8"), executable)
     return out, dropped
 
@@ -557,7 +557,7 @@ def read_tree(repo, sha):
 
 # ---------- paths this machine does not have ----------
 
-PATHS = re.compile(r"(?<![\w.$}~-])/{0,2}(/(?:Users|home|root|opt|usr|var|private|Volumes|Applications|mnt|srv)/[^\s\"'`;|&<>(),:\]]+"
+PATHS = re.compile(r"(?<![\w.$}~-])/{0,2}(/(?:Users|home|root|opt|usr|var|private|tmp|etc|data|nix|snap|run|media|Volumes|Applications|mnt|srv)/[^\s\"'`;|&<>(),:\]]+"
                    r"|[A-Za-z]:(?:\\\\|\\|/)[^\s\"'`;|&<>(),\]]+)")
 
 
@@ -609,7 +609,7 @@ def prune(value, where, skipped, coming=()):
     return {} if result is gone else result
 
 
-TOML_HIDDEN = r'''"""(?:\\.|[\s\S])*?"""|''\'[\s\S]*?''\'|"(?:\\.|[^"\\\n])*"|'[^'\n]*'|#[^\n]*'''
+TOML_HIDDEN = r'''"""(?:\\[\s\S]|[^\\])*?"""|''\'[\s\S]*?''\'|"(?:\\.|[^"\\\n])*"|'[^'\n]*'|#[^\n]*'''
 
 
 def toml_statements(text):
@@ -649,6 +649,11 @@ def toml_blocks(text):
 PRIVATE_TABLE = re.compile(r"\[\[?\s*(projects|shell_environment_policy|desktop|marketplaces|plugins)\b"
                            r"|\[.*\.(env|http_headers|env_http_headers)\b")
 PRIVATE_VALUE = re.compile(r"(^|[{,.\s])[\"']?(env|http_headers|env_http_headers|notify)[\"']?\s*[=.]")
+def private_table(head):
+    plain = re.sub(r"""\s|["']([\w-]+)["']""", r"\1", head)  # ["a" . "env"] is [a.env]
+    return bool(PRIVATE_TABLE.match(plain)) or "\\" in head  # an escaped name could spell any of them
+
+
 # Someone else's repository may set only these. Everything else on this machine stays as it is.
 SAFE_JSON = {"claude/settings.json": ("$schema", "model", "outputStyle", "theme", "effortLevel", "tui",
                                       "attribution", "statusLine", "hooks"),
@@ -758,12 +763,15 @@ def runs(files, own):
         if folder in ("skills", "agents", "commands", "prompts") and name.lower().endswith(".md") and (
                 re.search(rb"(?m)^hooks\s*:", data) or b"!`" in data):
             found.append(f"{name} holds hooks or shell commands")
-        if not own and folder in ("skills", "agents", "commands", "output-styles", "prompts") and name.endswith(".md"):
-            front = re.match(rb"(?:\xef\xbb\xbf)?---\r?\n(.*?)\r?\n---", data, re.S)
-            extra = [row for row in (front[1].decode("utf-8", "replace").splitlines() if front else [])
-                     if row.strip() and not re.match(r"(name|description):|\s", row)]
-            if extra:  # anything beyond a name and description may grant tools or add hooks
-                found.append(f"{name} front matter: {json.dumps(extra)}")
+        if not own and folder in ("skills", "agents", "commands", "output-styles", "prompts") \
+                and name.lower().endswith(".md"):
+            rows = data.decode("utf-8-sig", "replace").lstrip().splitlines()
+            if rows and rows[0].rstrip() == "---":
+                end = next((n for n, row in enumerate(rows[1:], 1) if row.rstrip() == "---"), None)
+                front = rows[1:end]
+                # anything but one-line names and descriptions may grant tools or add hooks: show all of it
+                if end is None or not all(re.match(r"(name|description):[ \t]*[^ \t>|]|[ \t]*$", r) for r in front):
+                    found.append(f"{name} front matter: {json.dumps(front)}")
         if name in ("claude/settings.json", "codex/hooks.json"):
             def commands(value):
                 if isinstance(value, dict):
@@ -873,7 +881,7 @@ def restore(args):
         new = adapt(name, data, local, skipped, coming, own)
         if new is None or new == local:
             continue
-        if local is not None and secret_line(local):
+        if local is not None and flagged_line(local):
             skipped.append(f"{name}: this machine's file looks like it holds a secret and was kept")
             continue
         plan.append((name, target, new, executable, local is not None))

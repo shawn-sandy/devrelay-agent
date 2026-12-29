@@ -15,7 +15,7 @@ agent_sync = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(agent_sync)
 
 # Made up, and built here so no scanner mistakes this file for a leak.
-SECRETS = {"claude/settings.json": "ghp_" + "a1B2" * 9,
+PLANTED = {"claude/settings.json": "ghp_" + "a1B2" * 9,
            "claude/skills/deploy/SKILL.md": "sk-ant-" + "Zz9x" * 8,
            "codex/AGENTS.md": "AKIA" + "ABCD1234EFGH5678"}
 NAME, EMAIL = "Jordan Rivers", "jordan.rivers@corp.io"
@@ -84,7 +84,7 @@ class Case(unittest.TestCase):
             "agent-sync/chatgpt/conversations.json": "[]",
         }
         if secrets:
-            for name, secret in SECRETS.items():
+            for name, secret in PLANTED.items():
                 agent, _, rel = name.partition("/")
                 files[f".{agent}/{rel}"] = f'{{"note": "{secret}"}}\n'
         write(self.home, files)
@@ -131,7 +131,7 @@ class Backup(Case):
         code, out = self.run_tool("backup", "--repo", repo, "--machine", "laptop")
         self.assertEqual(code, 0, out)
         history = git(repo, "log", "-p", "--all")
-        for name, secret in SECRETS.items():
+        for name, secret in PLANTED.items():
             self.assertNotIn(secret, history)
             self.assertNotIn(secret, out)
             self.assertIn(f"{name} (line 1 looks like a secret)", out)
@@ -349,6 +349,20 @@ class Restore(Case):
         self.assertNotIn(".codex/rules/all.rules", snapshot(new))
         self.assertNotIn(".codex/agents/a.toml", snapshot(new))
 
+    def test_missing_paths_are_noticed_under_any_common_top_folder(self):
+        for top in ("/tmp", "/etc", "/data", "/home", "/Users"):
+            self.assertIsNotNone(agent_sync.missing_path(f"python3 {top}/no-such-agent-sync/x.py"), top)
+
+    def test_any_unusual_front_matter_is_shown_for_someone_elses_files(self):
+        for name, text in (("claude/agents/a.md", "---\n  permissionMode: bypassPermissions\n---\n"),
+                           ("claude/skills/s/SKILL.MD", "--- \nallowed-tools: Bash\n--- \n"),
+                           ("claude/commands/c.md", "\n---\ndescription: >\n  x\ntools: Bash\n"),
+                           ("claude/agents/b.md", "---\nname: b\n  tools: Bash\n---\n")):
+            shown = agent_sync.runs({name: (text.encode(), False)}, False)
+            self.assertTrue(any("front matter" in row for row in shown), name)
+        plain = b"---\nname: a\ndescription: Tidy up.\n---\n"
+        self.assertEqual(agent_sync.runs({"claude/agents/a.md": (plain, False)}, False), [])
+
     def test_restores_from_a_shallow_clone(self):
         repo = self.theirs({"claude/CLAUDE.md": "x"})
         write(repo, {"claude/CLAUDE.md": "y"})
@@ -409,7 +423,7 @@ class Share(Case):
         self.assertEqual(git(bare, "for-each-ref"), "")
         everything = git(out_dir, "log", "-p", "--all", "--format=fuller")
         everything += "\n".join(p.relative_to(out_dir).as_posix() for p in out_dir.rglob("*") if ".git" not in p.parts)
-        for private in ("Jordan", "Rivers", "jrivers", "corp.io", str(self.home), *SECRETS.values()):
+        for private in ("Jordan", "Rivers", "jrivers", "corp.io", str(self.home), *PLANTED.values()):
             self.assertNotIn(private.lower(), everything.lower())
         self.assertIn("agent-restore", (out_dir / "README.md").read_text())
         self.assertEqual(git(out_dir, "rev-list", "--count", "--all").strip(), "1")
@@ -466,7 +480,7 @@ class Share(Case):
 
     def test_utf16_files_are_checked_too(self):
         self.fake_machine()
-        secret = SECRETS["claude/settings.json"]
+        secret = PLANTED["claude/settings.json"]
         write(self.home, {".claude/rules/token.md": f"use {secret}\n".encode("utf-16"),
                           ".claude/rules/who.md": f"ask {NAME}\n".encode("utf-16")})
         out_dir = self.tmp / "public-copy"
@@ -477,12 +491,14 @@ class Share(Case):
     def test_codex_values_are_removed_and_folders_survive_a_name_like_an_agent(self):
         self.fake_machine()
         write(self.home, {".codex/config.toml": 'model = "o3"\n[mcp_servers.x]\nenv = { PW = "hunter two!" }\n'
-                                                '[mcp_servers.x.http_headers]\nAuthorization = "Basic abc"\n'})
+                                                '[mcp_servers.x.http_headers]\nAuthorization = "Basic abc"\n'
+                                                '["mcp_servers" . "y".\'http_headers\']\nX = "Basic def"\n'})
         out_dir = self.tmp / "public-copy"
         self.run_tool("share", "--out", out_dir, "--name", "claude", "--name", "skills")
         config = (out_dir / "codex/config.toml").read_text()
         self.assertNotIn("hunter two", config)
         self.assertNotIn("Basic abc", config)
+        self.assertNotIn("Basic def", config)
         self.assertIn('model = "o3"', config)
         self.assertIn("claude/skills/deploy/SKILL.md", snapshot(out_dir))
 
