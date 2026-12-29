@@ -192,13 +192,15 @@ def public(url):
     """True: anyone can read it. False: they cannot. None: could not tell."""
     if url.startswith("git://"):
         return True  # that protocol has no sign-in
-    match = (re.match(r"(?:https?|ssh)://(?:[^/@]*@)?([^/:]+)(?::\d+)?/(.+)", url)
-             or re.match(r"(?:[^/@]+@)?([^/:]{2,}):(?!//)(.+)", url))
+    web = re.match(r"(https?)://(?:[^/@]*@)?([^/]+)/(.+)", url)
+    match = web or (re.match(r"(ssh)://(?:[^/@]*@)?([^/:]+)(?::\d+)?/(.+)", url)
+                    or re.match(r"(?:[^/@]+@)?()([^/:]{2,}):(?!//)(.+)", url))
     if not match or url.startswith("file:"):
         return False  # a local folder
-    host, path = match[1], match[2].rstrip("/")
+    # an ssh port says nothing about where the web side listens
+    scheme, host, path = "http" if match[1] == "http" else "https", match[2], match[3].rstrip("/")
     path = path if path.endswith(".git") else path + ".git"
-    request = urllib.request.Request(f"https://{host}/{path}/info/refs?service=git-upload-pack",
+    request = urllib.request.Request(f"{scheme}://{host}/{path}/info/refs?service=git-upload-pack",
                                      headers={"User-Agent": "git/agent-sync"})
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
@@ -363,15 +365,19 @@ def clean_shared(files, words):
 
     def rename(name):  # the agent and listed folder names must survive, or nothing can be restored
         parts = name.split("/")
-        return "/".join(parts[:2] + [scrub(p) for p in parts[2:]])
+        keep = 1 if parts[0] == "chatgpt" and len(parts) == 2 else 2
+        return "/".join(parts[:keep] + [scrub(p) for p in parts[keep:]])
 
     out, dropped = {}, []
     for name, (data, executable) in files.items():
         try:
             if b"\0" in data:
                 raise UnicodeError
-            text = data.decode("utf-8")
+            text = data.decode("utf-8-sig")
         except UnicodeError:
+            if name in ("claude/settings.json", "codex/hooks.json", "codex/config.toml"):
+                dropped.append(f"{name} (not UTF-8 text, so it cannot be cleaned)")
+                continue
             plain = data.replace(b"\0", b"").lower()
             if any(w.encode().lower() in plain for w in words):
                 dropped.append(f"{name} (not UTF-8 text, and it holds personal words)")
@@ -449,6 +455,9 @@ def share(args):
         target = out / name
         if name not in files and out in target.resolve().parents and target.is_file():
             target.unlink()
+    for name in [*files, "README.md", MARKER]:
+        if out not in (out / name).resolve().parents:
+            raise Stop(f"{out / name} leads outside the shared folder. Remove that link first.")
     for name, (data, executable) in files.items():
         target = out / name
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -464,10 +473,14 @@ def share(args):
     git(out, "-c", "core.autocrlf=false", "--literal-pathspecs", "add", "-f", "--pathspec-from-file=-",
         "--pathspec-file-nul", data=names)
     commit_share(out)
+    git(out, "update-ref", WRITTEN, "refs/heads/main^{tree}")
     print(f"Shared copy: {out} ({len(files)} files)")
     show("Left out", left + dropped)
     print("Read every file before you share it: project, company and other private words are not detected.")
     print("Not pushed.")
+
+
+WRITTEN = "refs/agent-sync/written"
 
 
 def commit_share(out, pushed_ref=None):
@@ -490,11 +503,12 @@ def push_share(out, args):
     if not (out / ".git").is_dir() or not (out / MARKER).is_file():
         raise Stop(f"{out} holds no shared copy yet. Run share without --push first.")
     git(out, "-c", "core.autocrlf=false", "add", "-u")
-    edited = line(out, "diff", "--cached", "--name-only", "main").splitlines()
+    edited = line(out, "diff", "--cached", "--name-only", WRITTEN).splitlines()
     show("Not included, not part of the copy", line(out, "ls-files", "--others").splitlines())
     pushed_ref = f"refs/agent-sync/pushed/{hashlib.sha256(args.push.encode()).hexdigest()[:16]}"
     commit_share(out, pushed_ref)  # rebuilt every time, so commits made by hand are never sent
     if edited:
+        git(out, "update-ref", WRITTEN, "refs/heads/main^{tree}")  # shown once, then it counts as read
         show("Changed by hand since it was written, now in the copy", edited)
         print("Not pushed. Read those changes, then run the same command again.")
     elif not args.yes:
@@ -811,7 +825,8 @@ def runs(files, own):
             for head, row in toml_statements(data.decode("utf-8", "replace")):
                 if re.search(r"(^|[{,.\s])[\"']?(command|args|notify)[\"']?\s*=", row):
                     found.append(f"{name} runs: {json.dumps(row.strip())}")
-    return found
+    return [SECRET.sub(b"***", row.encode("utf-8", "surrogateescape")).decode("utf-8", "replace")
+            for row in found]
 
 
 def is_own(source):

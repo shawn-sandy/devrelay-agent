@@ -149,6 +149,14 @@ class Backup(Case):
     def test_the_git_protocol_counts_as_public(self):
         self.assertTrue(agent_sync.public("git://example.com/me/repo"))
 
+    def test_the_privacy_check_asks_the_same_scheme_and_port(self):
+        with patch.object(agent_sync.urllib.request, "urlopen", side_effect=OSError) as ask:
+            for url in ("https://git.example:8443/me/repo", "http://git.example/me/repo",
+                        "ssh://git@git.example:2222/me/repo"):
+                agent_sync.public(url)
+        self.assertEqual([c.args[0].full_url.split("/me/")[0] for c in ask.call_args_list],
+                         ["https://git.example:8443", "http://git.example", "https://git.example"])
+
     def test_stops_before_a_public_repository(self):
         self.fake_machine()
         bare, repo = self.remote()
@@ -383,6 +391,14 @@ class Restore(Case):
         plain = b"---\nname: a\ndescription: Tidy up.\n---\n"
         self.assertEqual(agent_sync.runs({"claude/agents/a.md": (plain, False)}, False), [])
 
+    def test_the_warning_does_not_print_a_secret(self):
+        planted = PLANTED["claude/settings.json"]
+        settings = {"statusLine": {"type": "command", "command": f"echo {planted}"}}
+        repo = self.theirs({"claude/settings.json": json.dumps(settings)})
+        code, out = self.run_tool("restore", repo)
+        self.assertIn("echo ***", out)
+        self.assertNotIn(planted, out)
+
     def test_restores_from_a_shallow_clone(self):
         repo = self.theirs({"claude/CLAUDE.md": "x"})
         write(repo, {"claude/CLAUDE.md": "y"})
@@ -490,7 +506,10 @@ class Share(Case):
         self.assertEqual((code, git(first, "for-each-ref")), (1, ""), out)
         write(out_dir, {"claude/CLAUDE.md": "Removed by hand.\n"})
         git(out_dir, "commit", "-qam", "by hand")
+        code, out = self.run_tool("share", "--out", out_dir, "--push", first, "--yes")
+        self.assertIn("Not pushed", out)  # a committed edit is still an edit to review
         self.run_tool("share", "--out", out_dir, "--push", first, "--yes")
+        self.assertIn("Removed by hand.", git(first, "log", "-p", "--all"))
         self.assertNotIn("Initech", git(first, "log", "-p", "--all"))
         write(out_dir, {"claude/CLAUDE.md": "Again.\n"})
         for _ in range(2):
@@ -507,6 +526,30 @@ class Share(Case):
         code, out = self.run_tool("share", "--out", out_dir)
         self.assertIn("claude/rules/token.md (line 1 looks like a secret)", out)
         self.assertNotIn("claude/rules/who.md", snapshot(out_dir))
+
+    def test_chatgpt_file_names_and_undecodable_settings_do_not_leak(self):
+        self.fake_machine()
+        write(self.home, {"agent-sync/chatgpt/Jordan-Rivers.txt": "notes\n",
+                          ".claude/settings.json": json.dumps({"env": {"PW": "hunter two!"}}).encode("utf-16"),
+                          ".codex/config.toml": b'\xef\xbb\xbf[projects."/x/secret-client"]\ntrust_level = "trusted"\n'})
+        out_dir = self.tmp / "public-copy"
+        code, out = self.run_tool("share", "--out", out_dir)
+        self.assertEqual(code, 0, out)
+        copy = snapshot(out_dir)
+        self.assertNotIn("claude/settings.json", copy)
+        self.assertNotIn(b"secret-client", copy["codex/config.toml"])
+        self.assertEqual([n for n in copy if "Jordan" in n], [])
+        self.assertIn("chatgpt/you-you.txt", copy)
+
+    def test_a_link_in_the_shared_folder_is_not_written_through(self):
+        self.fake_machine()
+        out_dir = self.tmp / "public-copy"
+        self.run_tool("share", "--out", out_dir)
+        (out_dir / "claude").rename(out_dir / "claude.old")
+        (out_dir / "claude").symlink_to(self.home / ".claude", target_is_directory=True)
+        before = snapshot(self.home)
+        code, out = self.run_tool("share", "--out", out_dir)
+        self.assertEqual((code, snapshot(self.home)), (1, before), out)
 
     def test_codex_values_are_removed_and_folders_survive_a_name_like_an_agent(self):
         self.fake_machine()
