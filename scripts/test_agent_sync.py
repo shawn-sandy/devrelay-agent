@@ -404,6 +404,11 @@ class Restore(Case):
         files = {"claude/settings.json": (json.dumps({"statusLine": {"command": command}}).encode(), False)}
         self.assertIn(command, agent_sync.runs(files, False)[0])
 
+    def test_the_warning_hides_a_password_in_an_address(self):
+        command = "curl https://build:" + "made-up-" + "pass9@services.example/check"
+        files = {"claude/settings.json": (json.dumps({"statusLine": {"command": command}}).encode(), False)}
+        self.assertIn("curl https://***@services.example/check", agent_sync.runs(files, False)[0])
+
     def test_a_quoted_local_key_is_replaced_not_duplicated(self):
         merged = agent_sync.merge_toml('model = "o3"\n', '"model" = "mine"\n', [])
         self.assertNotIn("mine", merged)

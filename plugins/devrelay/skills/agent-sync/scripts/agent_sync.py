@@ -53,7 +53,8 @@ BY_HAND = ["sign-ins and API keys", "plugins (settings.json lists them)", "MCP s
 TOKENS = (
     rb"(?<![a-z0-9_-])sk-[a-z0-9_-]{16,}|sk_live_[a-z0-9]{16,}|gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}"
     rb"|glpat-[a-z0-9_-]{20,}|AKIA[0-9a-z]{16}|AIza[0-9a-z_-]{30,}|xox[abprs]-[0-9a-z-]{10,}")
-TOKEN = re.compile(rb"(?i)" + TOKENS)
+# also a password in an address, when neither part could be shell syntax
+TOKEN = re.compile(rb"(?i)" + TOKENS + rb"|(?<=://)[a-z0-9._~%+-]*:[a-z0-9._~%+-]+(?=@)")
 SECRET = re.compile(
     rb"(?i)" + TOKENS +
     rb"|hooks\.slack\.com/services/[a-z0-9/]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
