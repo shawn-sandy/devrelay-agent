@@ -106,3 +106,45 @@ test('a list file elsewhere is read, and a missing one is said', { options: { li
   expect(await ui.find({ type: 'Text', text: /No list saved yet/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: `${HOME}/elsewhere.md` })).toBeDefined()
 })
+
+/** Marketplaces as `claude` would hold them: an add puts one there, and each command run is recorded. */
+export function installer(on: Parameters<typeof computer>[0], fail: Record<string, string> = {}, markets: Record<string, string> = { acme: 'acme/plugins' }) {
+  const ran: string[] = []
+  const table = { ...answers() }
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('process.run', (_, e) => {
+    const line = e.argv.join(' ')
+    const [, repo] = /plugin marketplace add (\S+)$/.exec(line) ?? []
+    const installs = /plugin (?:install|add) \S+@\S+$/.test(line)
+    if (repo || installs) ran.push(line)
+    if (repo && !(line in fail)) markets[`${repo.split('/').pop()!}-market`] = repo
+    if (line === 'claude plugin marketplace list --json') {
+      table[line] = JSON.stringify(Object.entries(markets).map(([name, at]) => ({ name, source: 'github', repo: at })))
+    }
+    const failed = fail[line]
+    const stdout = repo || installs ? '' : table[line]
+    return { value: { exitCode: failed !== undefined || stdout === undefined ? 1 : 0, stdout: stdout ?? '', stderr: failed ?? '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  return ran
+}
+
+export const words = async (ui: { findAll: (query: { type: 'Text' }) => Promise<{ text: string }[]> }) =>
+  (await ui.findAll({ type: 'Text' })).map(found => found.text).join('\n')
+
+test('cancel runs nothing, and confirm adds the marketplace and installs', async ($, on) => {
+  computer(on, disk(), answers(), true, false)
+  const ran = installer(on)
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  await ui.press({ key: 'install:fresh' })
+  expect(await words(ui)).toContain('claude plugin marketplace add acme/fresh\n')
+  expect(await words(ui)).toContain('claude plugin install fresh@fresh-market')
+  await ui.press({ key: 'cancel' })
+  expect(ran).toEqual([])
+
+  await ui.press({ key: 'install:fresh' })
+  await ui.press({ key: 'confirm' })
+  expect(ran).toEqual(['claude plugin marketplace add acme/fresh', 'claude plugin install fresh@fresh-market'])
+  expect(await words(ui)).toContain('Installed fresh.')
+})

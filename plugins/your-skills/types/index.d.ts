@@ -18,6 +18,10 @@ export type Panel = {
   notes: string[]
   tab: Tab
   page: number
+  /** What Confirm will run, shown before anything does. */
+  asking: { item: PanelItem; commands: string[][]; added: boolean } | null
+  running: string
+  outcome: { ok: boolean; title: string; output: string } | null
 }
 
 declare module 'claude-code' {

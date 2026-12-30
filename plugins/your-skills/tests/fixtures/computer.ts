@@ -3,7 +3,7 @@ import type { On } from 'claude-code'
 import { commands, files, HOME } from './machine'
 
 /** Stands for the computer beneath the mod: files in memory, and each command answered from a table. */
-export function computer(on: On, disk = files(), run = commands(), withClock = true) {
+export function computer(on: On, disk = files(), run = commands(), withClock = true, withProcess = true) {
   const under = (folder: string) => Object.keys(disk).filter(path => path.startsWith(`${folder}/`))
   on('env.get', (_, e) => ({ value: e.name === 'HOME' ? HOME : undefined }))
   on('session.cwd', () => ({ value: `${HOME}/work` }))
@@ -20,7 +20,7 @@ export function computer(on: On, disk = files(), run = commands(), withClock = t
     disk[e.path] = e.text
     return { value: { isSet: true, version: 1 } }
   })
-  on('process.run', (_, e) => {
+  if (withProcess) on('process.run', (_, e) => {
     const stdout = run[e.argv.join(' ')]
     return { value: { exitCode: stdout === undefined ? 1 : 0, stdout: stdout ?? '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })

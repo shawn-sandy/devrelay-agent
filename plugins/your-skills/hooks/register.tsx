@@ -1,9 +1,10 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
+import { install, plan } from './install'
 import { saveList } from './list'
 import { load } from './status'
-import type { Panel, Tab } from '../types'
+import type { Panel, PanelItem, Tab } from '../types'
 
 const PANE = 'your-skills'
 const TITLE = 'Your skills'
@@ -15,16 +16,36 @@ const TABS: [Tab, string, string][] = [
   ['installed', 'b', 'Installed'],
   ['manual', 'c', 'No install'],
 ]
-const EMPTY: Panel = { phase: 'loading', path: '', saved: '', rows: [], notes: [], tab: 'installable', page: 0 }
+const EMPTY: Panel = { phase: 'loading', path: '', saved: '', rows: [], notes: [], tab: 'installable', page: 0, asking: null, running: '', outcome: null }
 const panel = atom({ plugin: 'your-skills', key: 'panel' } as const, EMPTY, { shape: 'panel-1' })
 
 async function refresh($: EngineInterface, listPath: string): Promise<void> {
   const loaded = await load($, listPath)
-  await update($, panel, now => ({ ...EMPTY, ...loaded, tab: now.tab }))
+  // An install under way, or its result, outlasts the panel being reopened.
+  await update($, panel, now => ({ ...EMPTY, ...loaded, tab: now.tab, running: now.running, outcome: now.outcome }))
 }
 
 async function open($: EngineInterface, listPath: string): Promise<void> {
   await $.ui.open({ id: PANE, title: TITLE, focus: true })
+  await refresh($, listPath)
+}
+
+async function ask($: EngineInterface, item: PanelItem): Promise<void> {
+  const planned = await plan($, item)
+  await update($, panel, now => ('ok' in planned ? { ...now, outcome: planned } : { ...now, asking: planned }))
+}
+
+async function confirm($: EngineInterface, listPath: string): Promise<void> {
+  const { asking, running } = await read($, panel)
+  if (!asking || running) return
+  await update($, panel, now => ({ ...now, asking: null, running: asking.item.name }))
+  let outcome: Panel['outcome']
+  try {
+    outcome = await install($, asking)
+  } catch (error) {
+    outcome = { ok: false, title: 'Nothing more was done.', output: String(error) }
+  }
+  await update($, panel, now => ({ ...now, running: '', outcome }))
   await refresh($, listPath)
 }
 
@@ -80,11 +101,45 @@ export const register: Register = (on, options) => {
       )
     }
 
+    const set = (to: Partial<Panel>) => () => update($, panel, was => ({ ...was, ...to }))
+    if (now.running) return <Text>Installing {now.running}...</Text>
+    if (now.outcome) {
+      return (
+        <Box flexDirection="column" gap={1}>
+          <Text>{now.outcome.title}</Text>
+          <Text dimColor>{now.outcome.output}</Text>
+          <Button key="ok" hotkey="o" label="[o] Back to the list" onPress={set({ outcome: null })} />
+          <Text dimColor>{HINT}</Text>
+        </Box>
+      )
+    }
+    if (now.asking?.item.source) {
+      const { item, commands } = now.asking
+      return (
+        <Box flexDirection="column" gap={1}>
+          <Text>
+            Install {item.name}? From {now.asking.item.source.repo}, marketplace {now.asking.item.source.marketplace}.
+          </Text>
+          <Box flexDirection="column">
+            <Text>These commands will run:</Text>
+            {commands.map(argv => (
+              <Text dimColor>  {argv.join(' ')}</Text>
+            ))}
+          </Box>
+          <Text dimColor>A plugin can run code as you, and a skill gives Claude instructions.</Text>
+          <Box gap={2}>
+            <Button key="confirm" hotkey="y" label="[y] Confirm" onPress={() => confirm($, listPath)} />
+            <Button key="cancel" hotkey="n" label="[n] Cancel" onPress={set({ asking: null })} />
+          </Box>
+          <Text dimColor>{HINT}</Text>
+        </Box>
+      )
+    }
+
     const shown = now.rows.filter(row => row.status === now.tab)
     const size = now.tab === 'installable' ? 6 : 12
     const pages = Math.max(1, Math.ceil(shown.length / size))
     const page = Math.min(now.page, pages - 1)
-    const turn = (to: Partial<Panel>) => () => update($, panel, was => ({ ...was, ...to }))
 
     return (
       <Box flexDirection="column" gap={1}>
@@ -95,17 +150,22 @@ export const register: Register = (on, options) => {
               key={tab}
               hotkey={key}
               label={`[${key}] ${label} (${now.rows.filter(row => row.status === tab).length})${tab === now.tab ? ' *' : ''}`}
-              onPress={turn({ tab, page: 0 })}
+              onPress={set({ tab, page: 0 })}
             />
           ))}
         </Box>
         <Box flexDirection="column">
           {shown.length === 0 && <Text dimColor>Nothing here.</Text>}
-          {shown.slice(page * size, page * size + size).map(row => (
+          {shown.slice(page * size, page * size + size).map((row, at) => (
             <Box flexDirection="column">
-              <Text>
-                {row.item.name} ({row.item.tool === 'codex' ? 'Codex' : row.item.kind})
-              </Text>
+              <Box gap={2}>
+                <Text>
+                  {row.item.name} ({row.item.tool === 'codex' ? 'Codex' : row.item.kind})
+                </Text>
+                {now.tab === 'installable' && row.item.tool === 'claude' && (
+                  <Button key={`install:${row.item.name}`} hotkey={String(at + 1)} label={`[${at + 1}] Install`} onPress={() => ask($, row.item)} />
+                )}
+              </Box>
               {now.tab === 'installable' && row.item.source && <Text dimColor>  from {row.item.source.repo}</Text>}
               {row.note !== '' && <Text dimColor>  {row.note}</Text>}
             </Box>
@@ -116,8 +176,8 @@ export const register: Register = (on, options) => {
             <Text dimColor>
               Page {page + 1} of {pages}
             </Text>
-            <Button key="previous" hotkey="p" label="[p] Previous" onPress={turn({ page: Math.max(0, page - 1) })} />
-            <Button key="next" hotkey="n" label="[n] Next" onPress={turn({ page: Math.min(pages - 1, page + 1) })} />
+            <Button key="previous" hotkey="p" label="[p] Previous" onPress={set({ page: Math.max(0, page - 1) })} />
+            <Button key="next" hotkey="n" label="[n] Next" onPress={set({ page: Math.min(pages - 1, page + 1) })} />
           </Box>
         )}
         {now.notes.map(line => (
