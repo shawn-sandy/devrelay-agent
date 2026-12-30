@@ -4,6 +4,12 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-30
+
+### Changed
+
+- **A shared copy leaves out your skills list.** `~/.claude/reference/my-skills.md`, the list the Your skills plugin saves, is backed up and never shared, because it can name private skills.
+
 ## [0.26.0] — 2026-12-30
 
 ### Added

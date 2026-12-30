@@ -151,7 +151,8 @@ What a second plugin changes here (read on 2026-12-30):
    - `validate_marketplace.py` passes, 662 tests pass (5 skipped), including the case where a mod change without a version bump fails. `claude plugin validate --strict` passes and the mod's 4 tests pass, on Claude Code 2.1.358. The `validate` workflow has not run, so 2.1.353 is untried.
    - Live: with this checkout added as a marketplace and `your-skills@devrelay` installed in the test folder, typing "show me skills" in a terminal session opened the panel.
    - The install warns that the hooks module "couldn't be checked, so it may approve or rewrite" tool calls, though it hooks none. Not looked into.
-3. Bring `main` into this branch, which predates PR 114, and make `share` in `agent_sync.py` leave out `claude/reference/my-skills.md`, with its test, documentation and version bump. Why: a shared copy made by agent sync does not hold the list file; this lands before the save command writes a real one. Verify: `python3 scripts/test_agent_sync.py` passes, with a case where `backup` holds the file and `share` does not.
+3. [x] Bring `main` into this branch, which predates PR 114, and make `share` in `agent_sync.py` leave out `claude/reference/my-skills.md`, with its test, documentation and version bump. Why: a shared copy made by agent sync does not hold the list file; this lands before the save command writes a real one. Verify: `python3 scripts/test_agent_sync.py` passes, with a case where `backup` holds the file and `share` does not.
+   Result (2026-12-30): passes. `main` merged in; `python3 scripts/test_agent_sync.py` passes (50 tests), including one where a backup holds the list and a shared copy holds neither it nor a link to it. `devrelay` is 0.28.0, because PR 117 takes 0.27.0.
 4. Write the save command in `hooks/list.ts`, reading account files, settings (including a second settings file for the old Mac), local and project skills, `codex plugin list` and the `anthropics/skills` bundles, and writing the one list file. Why: the list saved from fixtures holds every plugin and skill in them, with its source. Verify: `claude plugin test` compares the saved list with the fixtures item by item.
 5. Add to the saved file each installable item's commands, the source reasons for manual items, and redaction of secrets, email addresses and home paths. Why: the list opened without the mod shows each item's commands, and holds no secrets, email address or home path. Verify: `claude plugin test` on a fixture that plants each of the three; then read the file as plain Markdown.
 
@@ -179,7 +180,7 @@ What a second plugin changes here (read on 2026-12-30):
 - [ ] A missing list or Codex CLI, a repo without access, a flagged or blocked source, or a failure after the marketplace was added shows what happened and installs nothing (`claude plugin test`).
 - [ ] The saved list, opened without the mod, shows each installable item's commands, ready to copy (test).
 - [ ] The saved list holds no secrets, email address or home path (test on a fixture).
-- [ ] A shared copy made by agent sync does not hold the list file, while a backup does (test).
+- [x] A shared copy made by agent sync does not hold the list file, while a backup does (test).
 - [ ] `claude plugin validate` and `claude plugin test` pass for `plugins/your-skills`, in this checkout and in the `validate` workflow.
 
 ## Verification

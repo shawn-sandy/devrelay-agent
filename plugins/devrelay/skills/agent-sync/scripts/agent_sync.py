@@ -30,6 +30,7 @@ except ImportError:  # Python 3.9 and 3.10
 
 MARKER = ".agent-sync.json"
 SKILL_LIST = "SKILLS.md"  # a backup's list of skills: for reading, never restored
+MY_SKILLS = "reference/my-skills.md"  # Your skills' list, under Claude Code's folder: backed up, never shared
 
 # What is saved, per agent. Nothing outside these lists is ever read.
 AGENTS = {
@@ -554,6 +555,11 @@ def share(args):
     places = roots(args.chatgpt)
     account = synced_count(find_skills(places))  # the skill list itself is not shared: it can name private skills
     files, left = collect(places)
+    # The list can name private skills, so neither it nor a link to it is shared.
+    own = os.path.realpath(places["claude"] / MY_SKILLS)
+    files = {name: value for name, value in files.items()
+             if name.lower() != f"claude/{MY_SKILLS}"
+             and os.path.realpath(places[name.partition("/")[0]] / name.partition("/")[2]) != own}
     files, dropped = clean_shared(files, personal(args.name or []))
     if not files:
         raise Stop("Nothing to share.")

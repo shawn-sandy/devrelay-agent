@@ -529,6 +529,23 @@ class Skills(Case):
         self.assertEqual([n for n in copy if "synced" in n or "pdf" in n], [])
         self.assertIn("codex/skills/mine/notes.txt", copy)
 
+    def test_a_backup_holds_your_skills_list_and_a_shared_copy_does_not(self):
+        self.fake_machine()
+        listed = "claude/reference/my-skills.md"
+        write(self.home, {".claude/reference/my-skills.md": "secret-client-skill\n",
+                          ".claude/reference/notes.md": "kept\n"})
+        (self.home / ".claude/rules").mkdir()
+        (self.home / ".claude/rules/link.md").symlink_to(self.home / ".claude/reference/my-skills.md")
+        repo, _ = self.backed_up()
+        self.assertIn(listed, git(repo, "ls-tree", "-r", "--name-only", "machines/laptop").split())
+        out_dir = self.tmp / "public-copy"
+        code, out = self.run_tool("share", "--out", out_dir, "--repo", repo)
+        self.assertEqual(code, 0, out)
+        copy = snapshot(out_dir)
+        self.assertIn("claude/reference/notes.md", copy)
+        self.assertNotIn(listed, copy)
+        self.assertNotIn("claude/rules/link.md", copy)
+
     def test_restore_skips_synced_skills_from_older_backups(self):
         old = {"skills/synced/bucket-1/pdf/SKILL.md": "old copy\n", "skills/synced/bucket-1/manifest.json": "{}",
                "skills/own/SKILL.md": "own\n"}
