@@ -42,7 +42,7 @@ difficulty: High
 
 Before merging:
 
-- [ ] Confirm that the work computer's settings may be kept in a personal private repository.
+- [x] Confirm that the work computer's settings may be kept in a personal private repository. Confirmed by the developer on 2026-12-30, relayed by another session, for their one work computer only. It is not a yes for work computers in general.
 
 **Acceptance criteria:**
 
