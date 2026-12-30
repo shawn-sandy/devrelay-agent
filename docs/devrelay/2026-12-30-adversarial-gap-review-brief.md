@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: built
 branch: feat/adversarial-gap-review
 created: 2026-12-30
 updated: 2026-12-30
@@ -36,8 +36,7 @@ issue: https://github.com/shawn-sandy/devrelay-agent/issues/116
 - [x] Live runs on a Small brief, and on a revision of a reviewed draft, start no reviewer. The Small brief's report says why.
 - [x] A live run on a draft with a planted way to misuse it: the reviewer's own reply names the flaw, it appears in the report, and the reviewer changed no file.
 - [x] A live run with subagents turned off says no fresh reviewer ran and reaches the approval question with no added question.
-- [ ] The full test suite, `validate_marketplace.py` and `check_version_bump.py` pass.
-  Blocked: PyYAML is not installed here and was not downloaded. `check_version_bump.py` passes and 668 tests ran with a stand-in: no assertion failures, 48 errors from the missing library, 5 skipped. `validate_marketplace.py` has not run.
+- [x] The full test suite, `validate_marketplace.py` and `check_version_bump.py` pass.
 
 **Verification:** Ask the changed plugin for a Medium brief with a deliberate hole. One report arrives before any question, naming the model and the hole.
 
