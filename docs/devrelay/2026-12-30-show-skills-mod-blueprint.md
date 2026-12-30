@@ -1,5 +1,6 @@
 ---
-status: approved
+status: in-progress
+branch: feat/show-skills-mod
 type: feature
 priority: Medium
 difficulty: Medium
@@ -122,6 +123,7 @@ The first seven paths are in the mod's new repository; the rest are in `devrelay
 ### Phase: Prove the untried parts
 
 1. Build a throwaway mod in a scratch folder with one panel and one Install button, and run it, then `claude plugin install` and `codex plugin add` against empty `CLAUDE_CONFIG_DIR` and `CODEX_HOME` folders. Why: "show me skills" opens the panel and confirming Install shows the item in `claude plugin list` and `codex plugin list` all rest on behaviour nobody has tried. Verify: a short note of what opened and what installed; if the panel or an install fails, stop and report before step 2.
+   Blocked: the panel has not been opened in a live session; it waits on the sign-in to the test folder. Done so far (2026-12-30, Claude Code 2.1.358, codex-cli 0.180.0-alpha.5.1): `impeccable` 4.13.22 installed from `pbakaus/impeccable` into an empty `CLAUDE_CONFIG_DIR` and into an empty `CODEX_HOME`, which read its `.claude-plugin/marketplace.json`, and each tool listed it. The throwaway mod passes its 2 tests.
 
 ### Phase: The list
 
