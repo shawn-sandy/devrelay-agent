@@ -149,6 +149,29 @@ def outermost(folders):
     return {f for f in folders if not any(f.startswith(other + "/") for other in folders)}
 
 
+def split_synced(files, wanted):
+    """Take account-synced skills out of wanted. Returns their folders, and the folders that are copies of them.
+
+    Before they were skipped, a link to one was saved as ordinary files under the link's name, so in a source that
+    still holds synced skills a skill with exactly the same files is one of those.
+    """
+    def skill_folders(names):
+        return {n.rsplit("/", 1)[0] for n in names if n.lower().endswith("/skill.md") and n.count("/") >= 3}
+
+    def contents(folder):
+        return {n[len(folder):]: data for n, (data, _) in files.items() if n.startswith(folder + "/")}
+
+    stored = [n for n in wanted if n.lower().startswith("claude/skills/synced/")]
+    account = skill_folders(stored)
+    originals = [contents(folder) for folder in account]
+    for name in stored:
+        del wanted[name]
+    copies = outermost({folder for folder in skill_folders(wanted) if contents(folder) in originals})
+    for name in [n for n in wanted if any(n.startswith(folder + "/") for folder in copies)]:
+        del wanted[name]
+    return outermost(account), sorted(copies)
+
+
 def find_skills(places):
     """[(agent, name, folder on disk, synced)] for every folder under an agent's skills that holds a SKILL.md."""
     found = []
@@ -969,18 +992,20 @@ def restore(args):
     own = kind != "share" and (args.mine or is_own(args.source))
     places = roots(args.chatgpt)
     skipped, plan, wanted = [], [], {}
-    account = set()  # folders of account-synced skills an older backup still holds
     for name, (data, executable) in sorted(files.items()):
         agent, _, rel = name.partition("/")
         if not listed(agent, rel):
             if name not in ("README.md", "claude/.gitignore", "claude/.settings-sync-meta.json"):
                 skipped.append(f"{name}: not on the list of what may be restored")
             continue
-        if synced(places, agent, rel):
-            if rel.lower().endswith("/skill.md"):
-                account.add(name.rsplit("/", 1)[0])
-            continue
         wanted[name] = (data, executable)
+    account, copies = split_synced(files, wanted)
+    skipped.extend(f"{folder}: the same files as an account-synced skill in this source" for folder in copies)
+    for name in list(wanted):
+        agent, _, rel = name.partition("/")
+        if synced(places, agent, rel):
+            skipped.append(f"{name}: leads to an account-synced skill on this computer")
+            del wanted[name]
     # two names that are one file on macOS and Windows would overwrite each other
     folded = {}
     for name in wanted:
@@ -1033,7 +1058,7 @@ def restore(args):
          [f"{'replace' if exists else 'add'}: {target}" for _, target, _, _, exists in plan])
     show("Skipped", skipped)
     if account:
-        print(f"Skipped: {len(outermost(account))} account-synced skill(s). They are not restored: sign in to "
+        print(f"Skipped: {len(account)} account-synced skill(s). They are not restored: sign in to "
               "claude.ai to get them back.")
     if listing:
         print(f"Skill list: {SKILL_LIST} in the source names the skills on that computer. It is not restored.")

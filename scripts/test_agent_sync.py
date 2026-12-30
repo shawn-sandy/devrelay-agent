@@ -551,6 +551,42 @@ class Skills(Case):
             self.assertEqual(sorted(snapshot(new)), [".claude/skills/own/SKILL.md"])
 
 
+    def test_restore_skips_a_synced_skill_an_older_backup_saved_under_a_link_name(self):
+        pdf = {"SKILL.md": "from the account\n", "scripts/run.py": "x"}
+        files = {".agent-sync.json": '{"kind": "backup"}',
+                 **{f"{folder}/{name}": text for name, text in pdf.items()
+                    for folder in ("claude/skills/synced/bucket-1/pdf", "claude/skills/pdf-link", "codex/skills/pdf")},
+                 "codex/skills/edited/SKILL.md": "from the account\n", "codex/skills/edited/scripts/run.py": "mine"}
+        source = self.tmp / "old"
+        write(source, files)
+        git(source, "init", "-q")
+        git(source, "add", "-A")
+        git(source, "commit", "-qm", "backup")
+        new = self.tmp / "sam"
+        self.use(new)
+        code, preview = self.run_tool("restore", source)
+        self.assertIn("Skipped: 1 account-synced skill(s)", preview)
+        for folder in ("claude/skills/pdf-link", "codex/skills/pdf"):
+            self.assertIn(f"{folder}: the same files as an account-synced skill", preview)
+        self.run_tool("restore", source, "--apply", preview.rsplit("--apply ", 1)[1].strip())
+        self.assertEqual(sorted(snapshot(new)), [".codex/skills/edited/SKILL.md", ".codex/skills/edited/scripts/run.py"])
+
+    def test_restore_writes_nothing_through_a_link_into_the_synced_folder(self):
+        source = self.tmp / "old"
+        write(source, {".agent-sync.json": '{"kind": "backup"}', "codex/skills/pdf/SKILL.md": "old\n"})
+        git(source, "init", "-q")
+        git(source, "add", "-A")
+        git(source, "commit", "-qm", "backup")
+        new = self.tmp / "sam"
+        self.use(new)
+        write(new, {f"{SYNCED}/pdf/SKILL.md": "current\n"})
+        (new / ".codex/skills").mkdir(parents=True)
+        (new / ".codex/skills/pdf").symlink_to(new / SYNCED / "pdf", target_is_directory=True)
+        code, preview = self.run_tool("restore", source)
+        self.assertIn("leads to an account-synced skill on this computer", preview)
+        self.assertNotIn("--apply", preview)
+
+
 class Share(Case):
     def test_shared_copy_holds_nothing_personal_has_its_own_history_and_is_not_pushed(self):
         self.fake_machine(secrets=True)

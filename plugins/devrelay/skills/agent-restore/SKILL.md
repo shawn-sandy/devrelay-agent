@@ -36,6 +36,6 @@ Put a saved coding-agent setup onto this computer. Nothing is written until the 
 - A setting that points at a path this computer does not have is left out and listed. A settings file here that cannot be read as JSON or TOML is left untouched; TOML is checked only with Python 3.11 or newer.
 - A file here that looks like it holds a secret is kept, not replaced.
 - Only the files `agent-sync` saves can be restored. Anything else in the source is skipped.
-- Skills synced from the claude.ai account (`skills/synced/`) are not restored, even from an older backup that holds them. Say how many were skipped: signing in to claude.ai brings them back.
+- Skills synced from the claude.ai account (`skills/synced/`) are not restored, even from an older backup that holds them. In such a backup, a skill folder with exactly the same files as a synced one is skipped too, because a link to a synced skill was saved that way. Name those folders: one may be the developer's own copy. Say how many were skipped: signing in to claude.ai brings them back.
 - `SKILLS.md`, the backup's list of skills, is not restored. It is on the computer's branch in the source. If the developer asks what else was installed, read it from there and show it; install nothing from it unasked.
 - A `settings-sync` backup restores its Claude Code files. `settings.local.json` is not restored.

@@ -12,7 +12,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Changed
 
-- **Account-synced skills are no longer backed up, shared or restored.** Skills under `~/.claude/skills/synced/`, and links that lead there, come back when you sign in to claude.ai. Each command says how many it skipped, also when restoring an older or `settings-sync` backup. The files of every other skill are saved as before. Earlier commits in a backup repository still hold the synced files.
+- **Account-synced skills are no longer backed up, shared or restored.** Skills under `~/.claude/skills/synced/`, and links that lead there, come back when you sign in to claude.ai. Each command says how many it skipped, also when restoring an older or `settings-sync` backup, where a skill folder with exactly the same files as a synced one is skipped and named too. The files of every other skill are saved as before. Earlier commits in a backup repository still hold the synced files.
 
 ## [0.25.0] — 2026-12-29
 
