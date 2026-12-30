@@ -121,6 +121,10 @@ export function installer(on: Parameters<typeof computer>[0], fail: Record<strin
     if (line === 'claude plugin marketplace list --json') {
       table[line] = JSON.stringify(Object.entries(markets).map(([name, at]) => ({ name, source: 'github', repo: at })))
     }
+    if (line === 'codex plugin marketplace list --json') {
+      const listed = Object.entries(markets).map(([name, at]) => ({ name, marketplaceSource: { sourceType: 'git', source: at } }))
+      table[line] = JSON.stringify({ marketplaces: listed })
+    }
     const failed = fail[line]
     const stdout = repo || installs ? '' : table[line]
     return { value: { exitCode: failed !== undefined || stdout === undefined ? 1 : 0, stdout: stdout ?? '', stderr: failed ?? '', isStdoutTruncated: false, isStderrTruncated: false } }
@@ -147,4 +151,18 @@ test('cancel runs nothing, and confirm adds the marketplace and installs', async
   await ui.press({ key: 'confirm' })
   expect(ran).toEqual(['claude plugin marketplace add acme/fresh', 'claude plugin install fresh@fresh-market'])
   expect(await words(ui)).toContain('Installed fresh.')
+})
+
+test('a Codex item is installed with the Codex program found on this computer', async ($, on) => {
+  computer(on, disk(), answers(), true, false)
+  const ran = installer(on)
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+
+  await ui.press({ key: 'install:codex-fresh' })
+  expect(await words(ui)).toContain('codex plugin add codex-fresh@fresh-market')
+  await ui.press({ key: 'confirm' })
+
+  expect(ran).toEqual(['codex plugin marketplace add acme/fresh', 'codex plugin add codex-fresh@fresh-market'])
+  expect(await words(ui)).toContain('Installed codex-fresh.')
 })

@@ -162,7 +162,7 @@ export const register: Register = (on, options) => {
                 <Text>
                   {row.item.name} ({row.item.tool === 'codex' ? 'Codex' : row.item.kind})
                 </Text>
-                {now.tab === 'installable' && row.item.tool === 'claude' && (
+                {now.tab === 'installable' && (
                   <Button key={`install:${row.item.name}`} hotkey={String(at + 1)} label={`[${at + 1}] Install`} onPress={() => ask($, row.item)} />
                 )}
               </Box>
