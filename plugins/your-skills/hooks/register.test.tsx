@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
 
 import { computer } from '../tests/fixtures/computer'
 import { commands, files, HOME, LIST } from '../tests/fixtures/machine'
@@ -165,4 +166,105 @@ test('a Codex item is installed with the Codex program found on this computer', 
 
   expect(ran).toEqual(['codex plugin marketplace add acme/fresh', 'codex plugin add codex-fresh@fresh-market'])
   expect(await words(ui)).toContain('Installed codex-fresh.')
+})
+
+const RAN_ADD = 'claude plugin marketplace add acme/fresh'
+const RAN_INSTALL = 'claude plugin install fresh@fresh-market'
+
+/** Opens the panel over the given pretend computer. */
+async function panel($: Engine) {
+  await $.command.run(OPEN)
+  return $.ui.mount({ ...PANE, surface: 'terminal' })
+}
+
+test('a missing list is said, and nothing is run', async ($, on) => {
+  computer(on, files(), answers(), true, false)
+  const ran = installer(on)
+  const ui = await panel($)
+
+  expect(await words(ui)).toContain('No list saved yet.')
+  expect(await ui.findAll({ type: 'Button' })).toEqual([])
+  expect(ran).toEqual([])
+})
+
+test('a file without the data is said to be unreadable', async ($, on) => {
+  computer(on, { ...files(), [LIST]: '# Mine\n' }, answers(), true, false)
+  installer(on)
+
+  expect(await words(await panel($))).toContain('The list could not be read.')
+})
+
+test('without Codex, its items say so and have no Install button', async ($, on) => {
+  computer(on, disk(), answers(), true, false)
+  const table = installer(on, { 'codex --version': 'not found', '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex --version': 'not found' })
+  const ui = await panel($)
+
+  expect(await ui.find({ key: 'install:codex-fresh' })).toBeUndefined()
+  await ui.press({ key: 'manual' })
+  expect(await words(ui)).toContain('Codex was not found on this computer')
+  expect(table).toEqual([])
+})
+
+test('a repository without access installs nothing and says what git said', async ($, on) => {
+  computer(on, disk(), answers(), true, false)
+  const ran = installer(on, { [RAN_ADD]: 'fatal: could not read Username for https://github.com' })
+  const ui = await panel($)
+
+  await ui.press({ key: 'install:fresh' })
+  await ui.press({ key: 'confirm' })
+
+  expect(ran).toEqual([RAN_ADD])
+  expect(await words(ui)).toContain('The marketplace could not be added, so nothing was installed.')
+  expect(await words(ui)).toContain('could not read Username')
+})
+
+test('a blocked source shows the refusal and is not worked around', async ($, on) => {
+  computer(on, disk(), answers(), true, false)
+  const ran = installer(on, { [RAN_ADD]: 'This marketplace source is blocked by enterprise policy.' })
+  const ui = await panel($)
+
+  await ui.press({ key: 'install:fresh' })
+  await ui.press({ key: 'confirm' })
+
+  expect(ran).toEqual([RAN_ADD])
+  expect(await words(ui)).toContain('blocked by enterprise policy')
+})
+
+test('a marketplace that comes to point elsewhere is flagged, not installed from', async ($, on) => {
+  computer(on, disk(), answers(), true, false)
+  const markets: Record<string, string> = { acme: 'acme/plugins' }
+  const ran = installer(on, {}, markets)
+  const ui = await panel($)
+  await ui.press({ key: 'install:fresh' })
+  markets['fresh-market'] = 'someone/else'
+
+  await ui.press({ key: 'confirm' })
+
+  expect(ran).toEqual([])
+  expect(await words(ui)).toContain('Nothing was installed: flagged.')
+})
+
+test('a failure after the marketplace was added says so and how to remove it', async ($, on) => {
+  computer(on, disk(), answers(), true, false)
+  const ran = installer(on, { [RAN_INSTALL]: 'Plugin "fresh" not found' })
+  const ui = await panel($)
+
+  await ui.press({ key: 'install:fresh' })
+  await ui.press({ key: 'confirm' })
+
+  expect(ran).toEqual([RAN_ADD, RAN_INSTALL])
+  expect(await words(ui)).toContain('fresh did not install.')
+  expect(await words(ui)).toContain('claude plugin marketplace remove fresh-market')
+})
+
+test('a list edited to carry shell syntax offers no Install', async ($, on) => {
+  const bad = item('bad', source('acme/x; rm -rf ~', 'm', 'bad'))
+  const flag = item('flag', source('acme/fine', 'm', '--accept-command'))
+  computer(on, disk([bad, flag]), answers(), true, false)
+  installer(on)
+  const ui = await panel($)
+
+  expect(await ui.findAll({ type: 'Button', text: /Install$/ })).toEqual([])
+  await ui.press({ key: 'manual' })
+  expect(await words(ui)).toContain('cannot be used in a command')
 })

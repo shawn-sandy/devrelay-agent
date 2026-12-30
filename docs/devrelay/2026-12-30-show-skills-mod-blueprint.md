@@ -172,7 +172,8 @@ What a second plugin changes here (read on 2026-12-30):
    Result (2026-12-30): passes. Live in a terminal session in the test folder: "show me skills" opened the panel with the keys (the prompt is now emptied, so `1` worked without ctrl+x), Cancel left the computer unchanged, and Confirm added `pbakaus/impeccable` and installed `impeccable`, which `claude plugin list` shows. A dialog from another plugin holding the prompt stopped the phrase on the first run.
 8. [x] Add the Codex Install button, finding the `codex` program on `PATH` or inside the ChatGPT app. Why: confirming Install on a Codex item shows it in `codex plugin list`. Verify: live run using an empty `CODEX_HOME`.
    Result (2026-12-30): passes. Live with an empty `CODEX_HOME`: Confirm on the Codex item added `pbakaus/impeccable` and installed it, and `codex plugin list` shows `impeccable@impeccable` installed and enabled. It takes a minute or more on an empty Codex folder.
-9. Handle a missing list or Codex CLI, a repository without access, a flagged or blocked source and a failure after the marketplace was added. Why: each shows what happened and installs nothing. Verify: `claude plugin test`, one case for each.
+9. [x] Handle a missing list or Codex CLI, a repository without access, a flagged or blocked source and a failure after the marketplace was added. Why: each shows what happened and installs nothing. Verify: `claude plugin test`, one case for each.
+   Result (2026-12-30): passes. `claude plugin test` has one case each for a missing list, a missing Codex program, a repository without access, a blocked source, a source that points elsewhere and a failure after the marketplace was added, plus a list edited to carry shell syntax.
 
 ### Phase: Ship
 
@@ -185,7 +186,7 @@ What a second plugin changes here (read on 2026-12-30):
 - [x] With that list, each item shows installed, installable or why not; manual, local and project items have no Install button (`claude plugin test`).
 - [x] Confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing (live run, throwaway folder).
 - [x] Confirming Install on a Codex item shows it in `codex plugin list`, using an empty `CODEX_HOME` (live run).
-- [ ] A missing list or Codex CLI, a repo without access, a flagged or blocked source, or a failure after the marketplace was added shows what happened and installs nothing (`claude plugin test`).
+- [x] A missing list or Codex CLI, a repo without access, a flagged or blocked source, or a failure after the marketplace was added shows what happened and installs nothing (`claude plugin test`).
 - [x] The saved list, opened without the mod, shows each installable item's commands, ready to copy (test).
 - [x] The saved list holds no secrets, email address or home path (test on a fixture).
 - [x] A shared copy made by agent sync does not hold the list file, while a backup does (test).
