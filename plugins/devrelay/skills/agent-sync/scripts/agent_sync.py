@@ -564,12 +564,8 @@ def share(args):
         # samefile, not the spelled path: a link can differ in case where the filesystem ignores it.
         return own.exists() and path.exists() and path.samefile(own)
 
-    def copy_of_list(data):
-        # A restore writes a link to the list back as an ordinary file, so know the list by what it holds.
-        return data.startswith(b"# My skills and plugins") and b"```json your-skills" in data
-
     files = {name: value for name, value in files.items()
-             if name.lower() != f"claude/{MY_SKILLS}" and not links_to_list(name) and not copy_of_list(value[0])}
+             if not holds_list(name, value[0]) and not links_to_list(name)}
     files, dropped = clean_shared(files, personal(args.name or []))
     if not files:
         raise Stop("Nothing to share.")
@@ -626,6 +622,12 @@ def commit_share(out, pushed_ref=None):
     git(out, "update-ref", "refs/heads/main", new)
 
 
+def holds_list(name, data):
+    """Whether a file is Your skills' list, under its own name or another: a restore writes a link to it as a file."""
+    return name.lower() == f"claude/{MY_SKILLS}" or (
+        data.startswith(b"# My skills and plugins") and b"```json your-skills" in data)
+
+
 def push_share(out, args):
     """Push the copy as it was reviewed. Nothing is built again."""
     if not (out / ".git").is_dir() or not (out / MARKER).is_file():
@@ -633,6 +635,10 @@ def push_share(out, args):
     if not line(out, "rev-parse", "-q", "--verify", WRITTEN):
         raise Stop(f"{out} has no record of what was written. Run share without --push again, then read it.")
     git(out, "-c", "core.autocrlf=false", "add", "-u")
+    # A copy written before the list was left out can still hold it.
+    for name in map(os.fsdecode, git(out, "ls-files", "-z").stdout.split(b"\0")):
+        if name and (out / name).is_file() and holds_list(name, (out / name).read_bytes()):
+            raise Stop(f"{name} holds your skills list. Run share without --push to write the copy again.")
     show("Not included, not part of the copy", line(out, "ls-files", "--others").splitlines())
     pushed_ref = f"refs/agent-sync/pushed/{hashlib.sha256(args.push.encode()).hexdigest()[:16]}"
     commit_share(out, pushed_ref)  # rebuilt every time, so commits made by hand are never sent
@@ -1014,6 +1020,9 @@ def restore(args):
         if not listed(agent, rel):
             if name not in ("README.md", "claude/.gitignore", "claude/.settings-sync-meta.json"):
                 skipped.append(f"{name}: not on the list of what may be restored")
+            continue
+        if kind == "share" and holds_list(name, data):
+            skipped.append(f"{name}: a skills list is not restored from a shared copy")
             continue
         wanted[name] = (data, executable)
     account, copies = split_synced(files, wanted)
