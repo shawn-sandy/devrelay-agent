@@ -146,7 +146,11 @@ What a second plugin changes here (read on 2026-12-30):
 
 ### Phase: The list
 
-2. Add the plugin in `plugins/your-skills/` with its manifest and an empty panel opened by a command and by "show me skills", list it in `.claude-plugin/marketplace.json`, and update the marketplace check, version check and workflow for two plugins. Why: after installing the mod from a local folder marketplace, "show me skills" opens the panel. Verify: `python3 scripts/validate_marketplace.py` and `python3 -m unittest discover -s scripts -p "test_*.py"` pass, with a case where a mod change without a version bump fails; then add this checkout as a marketplace, install `your-skills@devrelay`, and say "show me skills" in a terminal session.
+2. [x] Add the plugin in `plugins/your-skills/` with its manifest and an empty panel opened by a command and by "show me skills", list it in `.claude-plugin/marketplace.json`, and update the marketplace check, version check and workflow for two plugins. Why: after installing the mod from a local folder marketplace, "show me skills" opens the panel. Verify: `python3 scripts/validate_marketplace.py` and `python3 -m unittest discover -s scripts -p "test_*.py"` pass, with a case where a mod change without a version bump fails; then add this checkout as a marketplace, install `your-skills@devrelay`, and say "show me skills" in a terminal session.
+   Result (2026-12-30): passes.
+   - `validate_marketplace.py` passes, 662 tests pass (5 skipped), including the case where a mod change without a version bump fails. `claude plugin validate --strict` passes and the mod's 4 tests pass, on Claude Code 2.1.358. The `validate` workflow has not run, so 2.1.353 is untried.
+   - Live: with this checkout added as a marketplace and `your-skills@devrelay` installed in the test folder, typing "show me skills" in a terminal session opened the panel.
+   - The install warns that the hooks module "couldn't be checked, so it may approve or rewrite" tool calls, though it hooks none. Not looked into.
 3. Bring `main` into this branch, which predates PR 114, and make `share` in `agent_sync.py` leave out `claude/reference/my-skills.md`, with its test, documentation and version bump. Why: a shared copy made by agent sync does not hold the list file; this lands before the save command writes a real one. Verify: `python3 scripts/test_agent_sync.py` passes, with a case where `backup` holds the file and `share` does not.
 4. Write the save command in `hooks/list.ts`, reading account files, settings (including a second settings file for the old Mac), local and project skills, `codex plugin list` and the `anthropics/skills` bundles, and writing the one list file. Why: the list saved from fixtures holds every plugin and skill in them, with its source. Verify: `claude plugin test` compares the saved list with the fixtures item by item.
 5. Add to the saved file each installable item's commands, the source reasons for manual items, and redaction of secrets, email addresses and home paths. Why: the list opened without the mod shows each item's commands, and holds no secrets, email address or home path. Verify: `claude plugin test` on a fixture that plants each of the three; then read the file as plain Markdown.
@@ -154,6 +158,7 @@ What a second plugin changes here (read on 2026-12-30):
 ### Phase: The panel and Install
 
 6. Draw the panel from the list file, taking its path as a setting, with the date and each item's status and reason. Why: each item shows installed, installable or why not; manual, local and project items have no Install button. Verify: `claude plugin test` with one fixture item of each kind.
+   Found in step 2: after the hook drops the typed phrase, Claude Code puts it back in the prompt, so the composer is not empty and focus is refused. Try to clear it before asking for focus.
    Found in step 1: `focus: true` on `$.ui.open` is only a request, honoured while the prompt has the keys over an empty composer. Ask for focus on open, test it from the typed phrase, and always show on screen how to reach the panel and which keys press Install, Confirm and Cancel (ctrl+x then Tab, then `i`, `y` or `n` in the test), without relying on clicks.
 
 7. Add the Claude Code Install button with a confirm showing the source and exact commands. Why: confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing. Verify: live run in the throwaway folder, once cancelling and once confirming.
@@ -166,7 +171,7 @@ What a second plugin changes here (read on 2026-12-30):
 
 ## Acceptance Criteria
 
-- [ ] After installing the mod from a local folder marketplace, "show me skills" opens the panel (terminal run).
+- [x] After installing the mod from a local folder marketplace, "show me skills" opens the panel (terminal run).
 - [ ] The list saved from fixture settings and account files holds every plugin and skill in them, with its source (test).
 - [ ] With that list, each item shows installed, installable or why not; manual, local and project items have no Install button (`claude plugin test`).
 - [ ] Confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing (live run, throwaway folder).

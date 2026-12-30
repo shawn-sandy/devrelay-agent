@@ -34,6 +34,8 @@ jobs:
       - run: claude plugin validate --strict .
       - run: claude plugin validate --strict plugins/devrelay
       - run: claude plugin test plugins/devrelay
+      - run: claude plugin validate --strict plugins/your-skills
+      - run: claude plugin test plugins/your-skills
       - run: npx --yes --package typescript@7.1.2 tsc --noEmit --allowJs --checkJs --strict --target es2022 --lib es2022,dom plugins/devrelay/skills/plan-hub/assets/hub.js
       # The app check of Dependency Alerts, against the real types of Node and Playwright.
       - run: |

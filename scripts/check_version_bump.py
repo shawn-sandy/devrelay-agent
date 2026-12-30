@@ -19,8 +19,8 @@ def git(root, *args):
 MANIFEST = "plugins/devrelay/.claude-plugin/plugin.json"
 
 
-def changed(root, ref):
-    code = git(root, "diff", "--quiet", ref, "HEAD", "--", "plugins/devrelay").returncode
+def changed(root, ref, folder="plugins/devrelay"):
+    code = git(root, "diff", "--quiet", ref, "HEAD", "--", folder).returncode
     if code not in (0, 1):
         raise ValueError(f"git could not compare with {ref}")
     return code == 1
@@ -30,7 +30,24 @@ def number(version):
     return tuple(int(part) for part in version.split("."))
 
 
+def check_bump(root, folder):
+    """A plugin that differs from the base must have a higher version than the base."""
+    manifest = f"{folder}/.claude-plugin/plugin.json"
+    base = git(root, "show", f"HEAD^1:{manifest}")
+    if base.returncode or not changed(root, "HEAD^1", folder):
+        return
+    version = json.loads((root / manifest).read_text(encoding="utf-8"))["version"]
+    previous = json.loads(base.stdout)["version"]
+    if number(version) <= number(previous):
+        raise ValueError(f"{folder} changed and the base has {previous}, not below {version}: raise the version in its plugin.json")
+
+
 def check(root=ROOT):
+    # Only devrelay is tagged, released and described in CHANGELOG.md. The other plugins only need a higher version.
+    for manifest in sorted(root.glob("plugins/*/.claude-plugin/plugin.json")):
+        folder = manifest.parents[1].relative_to(root).as_posix()
+        if folder != "plugins/devrelay":
+            check_bump(root, folder)
     version = json.loads((root / MANIFEST).read_text(encoding="utf-8"))["version"]
     advice = "raise the version in plugin.json and add its CHANGELOG.md section"
     # The tag appears only once the release job has run, so the base is compared as well.

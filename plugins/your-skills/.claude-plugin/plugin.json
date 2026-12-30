@@ -1,0 +1,8 @@
+{
+  "name": "your-skills",
+  "version": "0.1.0",
+  "description": "A Claude Code panel for your skills and plugins, opened by saying \"show me skills\" or with /your-skills. This version shows an empty panel.",
+  "author": {
+    "name": "Shawn Sandy"
+  }
+}
