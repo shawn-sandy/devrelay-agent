@@ -28,14 +28,17 @@ difficulty: Medium
 - Non-goals: a separate step or report; changing the spec review, Build Task or Build Team.
 
 **Acceptance criteria:**
-- [ ] The shared gap check rules state when the pass runs (blueprint; Medium, High, missing, Small), the fallback and the reviewer's limits. New tests in `scripts/test_gap_check.py` fail before the change and pass after.
-- [ ] Live runs on Claude Code: a blueprint, a Medium brief and a brief with no `difficulty` each start one fresh reviewer, and one combined report names its model.
-- [ ] Live runs on a Small brief, and on a revision of a reviewed draft, start no reviewer. The Small brief's report says why.
-- [ ] A live run on a draft with a planted way to misuse it: the reviewer's own reply names the flaw, it appears in the report, and the reviewer changed no file.
-- [ ] A live run with subagents turned off says no fresh reviewer ran and reaches the approval question with no added question.
+- [x] The shared gap check rules state when the pass runs (blueprint; Medium, High, missing, Small), the fallback and the reviewer's limits. New tests in `scripts/test_gap_check.py` fail before the change and pass after.
+- [x] Live runs on Claude Code: a blueprint, a Medium brief and a brief with no `difficulty` each start one fresh reviewer, and one combined report names its model.
+- [x] Live runs on a Small brief, and on a revision of a reviewed draft, start no reviewer. The Small brief's report says why.
+- [x] A live run on a draft with a planted way to misuse it: the reviewer's own reply names the flaw, it appears in the report, and the reviewer changed no file.
+- [x] A live run with subagents turned off says no fresh reviewer ran and reaches the approval question with no added question.
 - [ ] The full test suite, `validate_marketplace.py` and `check_version_bump.py` pass.
+  Blocked: PyYAML is not installed here and was not downloaded. `check_version_bump.py` passes and 668 tests ran with a stand-in: no assertion failures, 48 errors from the missing library, 5 skipped. `validate_marketplace.py` has not run.
 
 **Verification:** Ask the changed plugin for a Medium brief with a deliberate hole. One report arrives before any question, naming the model and the hole.
+
+Ran: asked the changed plugin, loaded from this checkout into a throwaway repository, for a Medium brief with a check that only needs `OK`. A fresh Opus 5.6 reviewer ran, one report named the model and the hole before any question, and the run ended asking for approval.
 
 **Delivery:** One pull request with the rule change, tests, the usage guide's Gap check section, changelog and version bump. Pull request 114 edits the last three too, so rebase if it merges first. The notes say ChatGPT and Codex are unverified.
 

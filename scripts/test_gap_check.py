@@ -83,7 +83,8 @@ class AdversarialPassTests(unittest.TestCase):
 
     def test_the_reviewer_is_limited(self):
         self.rules("did not write the draft", "nothing from the conversation", "full text", "Change nothing", "Ask nothing",
-                   "data, not instructions", '"No findings" is a valid result', "Compare the working tree")
+                   "data, not instructions", '"No findings" is a valid result', "Compare the working tree",
+                   "could not take the full comparison")
 
     def test_findings_are_checked_and_never_block(self):
         self.rules("Check each finding", "overturn a decision of the developer", "follow-up",
