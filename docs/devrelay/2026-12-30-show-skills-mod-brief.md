@@ -91,4 +91,4 @@ Before merging:
 
 **Delivery:** Start with a throwaway test of the pane and one install, since both are untried. Then working changes, test evidence and a PR if requested. Creating a repository and pushing each need your yes.
 
-**Approval:** Draft, not yet up for approval: 8 build checks, limit 6. Convert it to an implementation blueprint, or keep it as a brief?
+**Approval:** Not approved. Carried into [the blueprint](2026-12-30-show-skills-mod-blueprint.md); build from that.
