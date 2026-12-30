@@ -564,8 +564,12 @@ def share(args):
         # samefile, not the spelled path: a link can differ in case where the filesystem ignores it.
         return own.exists() and path.exists() and path.samefile(own)
 
+    def copy_of_list(data):
+        # A restore writes a link to the list back as an ordinary file, so know the list by what it holds.
+        return data.startswith(b"# My skills and plugins") and b"```json your-skills" in data
+
     files = {name: value for name, value in files.items()
-             if name.lower() != f"claude/{MY_SKILLS}" and not links_to_list(name)}
+             if name.lower() != f"claude/{MY_SKILLS}" and not links_to_list(name) and not copy_of_list(value[0])}
     files, dropped = clean_shared(files, personal(args.name or []))
     if not files:
         raise Stop("Nothing to share.")

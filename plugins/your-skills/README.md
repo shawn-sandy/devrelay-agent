@@ -61,4 +61,4 @@ To read the list from another place, set `listPath` in the plugin's settings.
 
 ## Where the panel cannot run
 
-If your company blocks mods, open `my-skills.md` as text and copy the commands. If it blocks a marketplace, the refusal is shown; this plugin does not work around it.
+If your company blocks mods, open `my-skills.md` as text and copy the commands. Copied commands skip the panel's marketplace check: first run `claude plugin marketplace list` (or `codex plugin marketplace list`), and if the marketplace name already points somewhere else, run neither line. If it blocks a marketplace, the refusal is shown; this plugin does not work around it.

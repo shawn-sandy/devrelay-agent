@@ -39,12 +39,14 @@ const object = (raw: string | null): Record<string, unknown> => {
 }
 
 /** One spelling for the ways a GitHub repository is written. */
-export const same = (address: string): string =>
-  address
-    .toLowerCase()
+export const same = (address: string): string => {
+  // GitHub ignores case; another host may not.
+  const github = /^(?:(?:https:\/\/|ssh:\/\/git@)github\.com\/|git@github\.com:|[\w.-]+\/[\w.-]+$)/i.test(address)
+  return (github ? address.toLowerCase() : address)
     .replace(/^(?:https:\/\/github\.com\/|ssh:\/\/git@github\.com\/|git@github\.com:)/, '')
     .replace(/\/+$/, '')
     .replace(/\.git$/, '')
+}
 
 export async function claudeMarkets($: EngineInterface): Promise<Map<string, string | null>> {
   const listed = rows(await run($, ['claude', 'plugin', 'marketplace', 'list', '--json']))

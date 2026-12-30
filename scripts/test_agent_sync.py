@@ -540,6 +540,8 @@ class Skills(Case):
         other_case = self.home / ".claude/REFERENCE/MY-SKILLS.MD"
         if other_case.exists():
             (self.home / ".claude/rules/shout.md").symlink_to(other_case)
+        # What a restore makes of a link to the list: an ordinary file, here an older one.
+        write(self.home, {".claude/rules/restored.md": "# My skills and plugins\n\n```json your-skills\n{}\n```\n"})
         repo, _ = self.backed_up()
         self.assertIn(listed, git(repo, "ls-tree", "-r", "--name-only", "machines/laptop").split())
         out_dir = self.tmp / "public-copy"
@@ -550,6 +552,7 @@ class Skills(Case):
         self.assertNotIn(listed, copy)
         self.assertNotIn("claude/rules/link.md", copy)
         self.assertNotIn("claude/rules/shout.md", copy)
+        self.assertNotIn("claude/rules/restored.md", copy)
 
     def test_restore_skips_synced_skills_from_older_backups(self):
         old = {"skills/synced/bucket-1/pdf/SKILL.md": "old copy\n", "skills/synced/bucket-1/manifest.json": "{}",

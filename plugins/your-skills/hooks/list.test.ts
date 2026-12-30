@@ -3,6 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { computer } from '../tests/fixtures/computer'
 import { commands, files, HOME, LIST, OLD_SETTINGS } from '../tests/fixtures/machine'
 import { readList } from './list'
+import { same } from './status'
 
 const save = (args: string) => ({ command: 'your-skills', args, origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } }) as const
 
@@ -170,4 +171,31 @@ test('same-named plugins from two marketplaces stay two entries', async ($, on) 
   await $.command.run(save('save'))
 
   expect(readList(disk[LIST]!)!.items.filter(item => item.name === 'twin').length).toBe(2)
+})
+
+test('an account folder without its list saves nothing', async ($, on) => {
+  const disk = files()
+  disk[`${HOME}/.claude/plugins/synced/a2/manifest.json`] = '{}'
+  disk[LIST] = 'earlier'
+  computer(on, disk)
+
+  const answer = await $.command.run(save('save'))
+
+  expect(answer.text).toContain('Nothing was saved')
+  expect(disk[LIST]).toBe('earlier')
+})
+
+test('a hidden file beside the account folders is not an account', async ($, on) => {
+  const disk = files()
+  disk[`${HOME}/.claude/plugins/synced/.DS_Store`] = 'x'
+  computer(on, disk)
+
+  const answer = await $.command.run(save('save'))
+
+  expect(answer.text).toContain('Saved ')
+})
+
+test('letter case matters in a repository address only off GitHub', () => {
+  expect(same('https://github.com/Pat/Tools.git')).toBe(same('pat/tools'))
+  expect(same('https://git.example/Team/Tools.git') === same('https://git.example/team/tools.git')).toBe(false)
 })

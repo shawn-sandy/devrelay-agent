@@ -129,21 +129,19 @@ export async function run($: EngineInterface, argv: string[], timeoutMs = 60000)
 /** The account's manifests under a synced folder. The layout is undocumented, so an unexpected one stops the save. */
 async function synced($: EngineInterface, folder: string, key: 'plugins' | 'skills'): Promise<Record<string, unknown>[] | null> {
   const found: Record<string, unknown>[] = []
-  let manifests = 0
-  const accounts = (await $.fs.exists(folder)) ? await $.fs.list(folder) : []
+  const entries = (await $.fs.exists(folder)) ? await $.fs.list(folder) : []
+  // One folder for each account; files such as .DS_Store sit beside them.
+  const accounts = entries.filter(entry => entry.kind !== 'file' && !entry.name.startsWith('.'))
   // Nothing synced at all: a computer with no account list, not a layout that changed.
   if (!accounts.length) return null
   for (const account of accounts) {
     const manifest = record(await json($, `${folder}/${account.name}/manifest.json`))
-    if (!Object.keys(manifest).length) continue
     const rows = manifest[key]
     if (!Array.isArray(rows) || rows.some(row => !text(record(row).name))) {
-      throw new Stop(`The account's list of ${key} under ${folder} has a layout this version does not know.`)
+      throw new Stop(`The account's list of ${key} under ${folder}/${account.name} is missing or has a layout this version does not know.`)
     }
-    manifests += 1
     found.push(...rows.map(record))
   }
-  if (!manifests) throw new Stop(`No account list of ${key} was found under ${folder}. Claude Code may have moved it.`)
   return found
 }
 
@@ -223,6 +221,8 @@ export function renderList(list: SkillList): string {
     '# My skills and plugins',
     '',
     `Saved ${list.saved}. ${list.items.length} items. Installing on one computer does not install anywhere else.`,
+    '',
+    'Before you run a command below, look at `claude plugin marketplace list` (or `codex plugin marketplace list`). If it already shows that marketplace name with another source, run neither line: the install would come from there. If the first line fails, do not run the second.',
     '',
     ...list.notes.flatMap(line => [`> ${line}`, '']),
     ...section('Install in Claude Code', [], list.items.filter(item => item.source && item.tool === 'claude')),
