@@ -13,7 +13,9 @@ Installation steps are in the README for [Claude Code](../README.md#install-in-c
 
 ## Plugin and command reference
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing fourteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+This marketplace also lists [Your skills](../plugins/your-skills/README.md) (`your-skills@devrelay`), a separate Claude Code panel.
+
+DevRelay (`devrelay@devrelay`) is one plugin containing fourteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |

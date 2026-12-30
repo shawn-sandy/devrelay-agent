@@ -34,7 +34,9 @@ The project is called **DevRelay agent skills**.
 
 ## Plugin and slash commands
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing fourteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+This marketplace also lists [Your skills](plugins/your-skills/README.md) (`your-skills@devrelay`), a separate Claude Code panel that lists your skills and plugins and installs them on another computer.
+
+DevRelay (`devrelay@devrelay`) is one plugin containing fourteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |

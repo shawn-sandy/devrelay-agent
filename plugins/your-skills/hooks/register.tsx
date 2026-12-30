@@ -20,7 +20,8 @@ const EMPTY: Panel = { phase: 'loading', path: '', saved: '', rows: [], notes: [
 const panel = atom({ plugin: 'your-skills', key: 'panel' } as const, EMPTY, { shape: 'panel-1' })
 
 async function refresh($: EngineInterface, listPath: string): Promise<void> {
-  const loaded = await load($, listPath)
+  // A panel left on "Reading" would say nothing at all.
+  const loaded = await load($, listPath).catch(() => ({ phase: 'unreadable' as const, path: listPath }))
   // An install under way, or its result, outlasts the panel being reopened.
   await update($, panel, now => ({ ...EMPTY, ...loaded, tab: now.tab, running: now.running, outcome: now.outcome }))
 }
