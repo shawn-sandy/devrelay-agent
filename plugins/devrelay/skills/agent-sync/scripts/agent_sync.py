@@ -29,6 +29,7 @@ except ImportError:  # Python 3.9 and 3.10
     tomllib = None
 
 MARKER = ".agent-sync.json"
+SKILL_LIST = "SKILLS.md"  # a backup's list of skills: for reading, never restored
 
 # What is saved, per agent. Nothing outside these lists is ever read.
 AGENTS = {
@@ -133,6 +134,97 @@ def walk(folder, seen=()):
             yield Path(entry.path)
 
 
+# ---------- skills ----------
+
+def synced(places, agent, rel):
+    """Whether this path is, or leads into, a skill synced from the claude.ai account. Those are never copied."""
+    if agent == "claude" and rel.lower().startswith("skills/synced/"):
+        return True
+    folder = os.path.realpath(places["claude"] / "skills/synced")
+    return os.path.realpath(places[agent] / rel).startswith(folder + os.sep)
+
+
+def outermost(folders):
+    """The folders that are not inside another of them, so a skill's own parts are not counted as skills."""
+    return {f for f in folders if not any(f.startswith(other + "/") for other in folders)}
+
+
+def split_synced(files, wanted):
+    """Take account-synced skills out of wanted. Returns their folders, and the folders that are copies of them.
+
+    Before they were skipped, a link to one was saved as ordinary files under the link's name, so in a source that
+    still holds synced skills a skill with exactly the same files is one of those. Only a whole skill counts: a
+    matching folder inside another skill is part of that skill, which would break without it.
+    """
+    def skill_folders(names):
+        return {n.rsplit("/", 1)[0] for n in names if n.lower().endswith("/skill.md") and n.count("/") >= 3}
+
+    def contents(folder):
+        return {n[len(folder):]: data for n, (data, _) in files.items() if n.startswith(folder + "/")}
+
+    stored = [n for n in wanted if n.lower().startswith("claude/skills/synced/")]
+    account = skill_folders(stored)
+    originals = [contents(folder) for folder in account]
+    for name in stored:
+        del wanted[name]
+    copies = {folder for folder in outermost(skill_folders(wanted)) if contents(folder) in originals}
+    for name in [n for n in wanted if any(n.startswith(folder + "/") for folder in copies)]:
+        del wanted[name]
+    return outermost(account), sorted(copies)
+
+
+def find_skills(places):
+    """[(agent, name, folder on disk, synced)] for every folder under an agent's skills that holds a SKILL.md."""
+    found = []
+    for agent in AGENTS:
+        root = places[agent]
+        for path in walk(root / "skills"):
+            parts = path.relative_to(root).parts
+            if path.name.lower() != "skill.md" or len(parts) < 3:
+                continue
+            account = synced(places, agent, "/".join(parts))
+            name = parts[-2] if account else "/".join(parts[1:-1])  # the account's folders are only ids
+            found.append((agent, name, Path(os.path.realpath(path.parent)).as_posix(), account))
+    return sorted(found)
+
+
+def synced_count(skills):
+    return len(outermost({folder for _, _, folder, account in skills if account}))
+
+
+def install_sources(places):
+    """{skill folder on disk: where it was installed from}, as far as the install record says."""
+    try:
+        records = json.loads((places["agents"] / ".skill-lock.json").read_text(encoding="utf-8-sig"))["skills"]
+        records = records.items()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+    found = {}
+    for name, record in records:
+        source = record.get("source") or record.get("sourceUrl") if isinstance(record, dict) else None
+        if isinstance(source, str):
+            # keyed by the folder on disk, so a link from another agent's skills has the same source
+            folder = Path(os.path.realpath(places["agents"] / "skills" / name)).as_posix()
+            hidden = flagged_line(source.encode("utf-8", "replace"))
+            found[folder] = "hidden, it looks like a secret" if hidden else redact(source)
+    return found
+
+
+def skill_list(places, skills):
+    """The readable list kept in a backup. No dates, so an unchanged computer adds no commit."""
+    def cell(text):
+        return (text if text.isprintable() else repr(text)).replace("|", "\\|")
+
+    sources = install_sources(places)
+    rows = [f"| {cell(name)} | {agent}/skills | {cell(sources.get(folder, ''))} | {'yes' if account else ''} |"
+            for agent, name, folder, account in skills]
+    text = ["# Skills on this computer", "",
+            "For reading only: a restore installs nothing from this list. A synced skill comes from the",
+            "claude.ai account. Its files are not in the backup, and it returns when you sign in.", "",
+            "| Skill | Folder | Source | Synced |", "| --- | --- | --- | --- |", *rows, ""]
+    return "\n".join(text).encode("utf-8", "replace")
+
+
 def collect(places):
     """Return ({repo path: (bytes, executable)}, [left out, one line each, never a value])."""
     files, left = {}, []
@@ -146,7 +238,7 @@ def collect(places):
                 candidates += walk(root / name)
         for path in candidates:
             rel = path.relative_to(root).as_posix()
-            if not listed(agent, rel):
+            if not listed(agent, rel) or synced(places, agent, rel):
                 continue
             where = f"{agent}/{rel}"
             if never(Path(os.path.realpath(path)).name):
@@ -272,10 +364,19 @@ def commit(repo, ref, files, message):
 def backup(args):
     places = roots(args.chatgpt)
     files, left = collect(places)
-    if not files:
+    skills = find_skills(places)
+    if not files and not skills:
         raise Stop("Nothing to save: no listed file was found in any agent folder.")
+    count = len(files)
+    if skills:
+        files[SKILL_LIST] = (skill_list(places, skills), False)
+    account = synced_count(skills)
+    skipped = (f"Skipped: {account} account-synced skill(s). Their files are not saved: they return when you sign "
+               f"in to claude.ai. {SKILL_LIST} names them.") if account else ""
     if args.dry_run:
         show("Would save", sorted(files))
+        if skipped:
+            print(skipped)
         show("Left out, add back by hand", left)
         show("Never saved", BY_HAND)
         return
@@ -313,7 +414,7 @@ def backup(args):
     marker = {"kind": "backup", "machine": name, "os": platform.system()}
     files[MARKER] = ((json.dumps(marker, indent=2) + "\n").encode(), False)
     changed = commit(repo, ref, files, f"backup: {name} agent settings")
-    print(f"Repo: {repo}\nBranch: {branch}\nSaved: {len(files) - 1} files")
+    print(f"Repo: {repo}\nBranch: {branch}\nSaved: {count} files")
     print(f"Commit: {line(repo, 'rev-parse', '--short', ref) if changed else 'none, no changes'}")
     if not urls:
         print("Pushed: no, the repo has no remote")
@@ -322,6 +423,10 @@ def backup(args):
                    f"as '{name}', give one of them another --machine name.")
     else:
         print("Pushed: yes")
+    if skills:
+        print(f"Skill list: {SKILL_LIST}, {len(skills)} entries")
+    if skipped:
+        print(skipped)
     show("Left out, add back by hand", left)
     show("Never saved", BY_HAND)
 
@@ -446,7 +551,9 @@ def share(args):
         if args.name:
             raise Stop("--name only works while the copy is written. Write it again with --name, read it, then push.")
         return push_share(out, args)
-    files, left = collect(roots(args.chatgpt))
+    places = roots(args.chatgpt)
+    account = synced_count(find_skills(places))  # the skill list itself is not shared: it can name private skills
+    files, left = collect(places)
     files, dropped = clean_shared(files, personal(args.name or []))
     if not files:
         raise Stop("Nothing to share.")
@@ -478,6 +585,8 @@ def share(args):
     commit_share(out)
     git(out, "update-ref", WRITTEN, "refs/heads/main^{tree}")
     print(f"Shared copy: {out} ({len(files)} files)")
+    if account:
+        print(f"Skipped: {account} account-synced skill(s). Skills from your claude.ai account are not shared.")
     show("Left out", left + dropped)
     print("Read every file before you share it: project, company and other private words are not detected.")
     print("Not pushed.")
@@ -880,6 +989,7 @@ def restore(args):
         kind = "share"  # anything unknown is treated as someone else's
     if not kind:  # a settings-sync backup keeps Claude Code's files at the root
         kind, files = "settings-sync", {f"claude/{n}": v for n, v in files.items()}
+    listing = kind == "backup" and files.pop(SKILL_LIST, None) is not None
     own = kind != "share" and (args.mine or is_own(args.source))
     places = roots(args.chatgpt)
     skipped, plan, wanted = [], [], {}
@@ -890,6 +1000,13 @@ def restore(args):
                 skipped.append(f"{name}: not on the list of what may be restored")
             continue
         wanted[name] = (data, executable)
+    account, copies = split_synced(files, wanted)
+    skipped.extend(f"{folder}: the same files as an account-synced skill in this source" for folder in copies)
+    for name in list(wanted):
+        agent, _, rel = name.partition("/")
+        if synced(places, agent, rel):
+            skipped.append(f"{name}: leads to an account-synced skill on this computer")
+            del wanted[name]
     # two names that are one file on macOS and Windows would overwrite each other
     folded = {}
     for name in wanted:
@@ -941,6 +1058,11 @@ def restore(args):
     show("Would change" if not args.apply else "Changing",
          [f"{'replace' if exists else 'add'}: {target}" for _, target, _, _, exists in plan])
     show("Skipped", skipped)
+    if account:
+        print(f"Skipped: {len(account)} account-synced skill(s). They are not restored: sign in to "
+              "claude.ai to get them back.")
+    if listing:
+        print(f"Skill list: {SKILL_LIST} in the source names the skills on that computer. It is not restored.")
     if not plan:
         print("Nothing to change.")
         return
