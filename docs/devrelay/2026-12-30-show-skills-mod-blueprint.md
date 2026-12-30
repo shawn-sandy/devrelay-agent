@@ -153,7 +153,11 @@ What a second plugin changes here (read on 2026-12-30):
    - The install warns that the hooks module "couldn't be checked, so it may approve or rewrite" tool calls, though it hooks none. Not looked into.
 3. [x] Bring `main` into this branch, which predates PR 114, and make `share` in `agent_sync.py` leave out `claude/reference/my-skills.md`, with its test, documentation and version bump. Why: a shared copy made by agent sync does not hold the list file; this lands before the save command writes a real one. Verify: `python3 scripts/test_agent_sync.py` passes, with a case where `backup` holds the file and `share` does not.
    Result (2026-12-30): passes. `main` merged in; `python3 scripts/test_agent_sync.py` passes (50 tests), including one where a backup holds the list and a shared copy holds neither it nor a link to it. `devrelay` is 0.28.0, because PR 117 takes 0.27.0.
-4. Write the save command in `hooks/list.ts`, reading account files, settings (including a second settings file for the old Mac), local and project skills, `codex plugin list` and the `anthropics/skills` bundles, and writing the one list file. Why: the list saved from fixtures holds every plugin and skill in them, with its source. Verify: `claude plugin test` compares the saved list with the fixtures item by item.
+4. [x] Write the save command in `hooks/list.ts`, reading account files, settings (including a second settings file for the old Mac), local and project skills, `codex plugin list` and the `anthropics/skills` bundles, and writing the one list file. Why: the list saved from fixtures holds every plugin and skill in them, with its source. Verify: `claude plugin test` compares the saved list with the fixtures item by item.
+   Result (2026-12-30): passes. `/your-skills save [old settings.json]` writes `reference/my-skills.md`; `claude plugin test` compares it item by item with invented fixtures. Changed from the plan:
+   - The account records a marketplace name only, so a source comes from marketplaces recorded on this computer or in the old settings, matched by name or repository name. Otherwise the item is manual.
+   - The upload matches are read from `your-skills.json` beside the settings, not written into the public plugin, so no one else is offered them.
+   - What the old settings added is carried into later saves.
 5. Add to the saved file each installable item's commands, the source reasons for manual items, and redaction of secrets, email addresses and home paths. Why: the list opened without the mod shows each item's commands, and holds no secrets, email address or home path. Verify: `claude plugin test` on a fixture that plants each of the three; then read the file as plain Markdown.
 
 ### Phase: The panel and Install
@@ -173,7 +177,7 @@ What a second plugin changes here (read on 2026-12-30):
 ## Acceptance Criteria
 
 - [x] After installing the mod from a local folder marketplace, "show me skills" opens the panel (terminal run).
-- [ ] The list saved from fixture settings and account files holds every plugin and skill in them, with its source (test).
+- [x] The list saved from fixture settings and account files holds every plugin and skill in them, with its source (test).
 - [ ] With that list, each item shows installed, installable or why not; manual, local and project items have no Install button (`claude plugin test`).
 - [ ] Confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing (live run, throwaway folder).
 - [ ] Confirming Install on a Codex item shows it in `codex plugin list`, using an empty `CODEX_HOME` (live run).
