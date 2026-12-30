@@ -142,13 +142,13 @@ test('cancel runs nothing, and confirm adds the marketplace and installs', async
   await $.command.run(OPEN)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
 
-  await ui.press({ key: 'install:fresh' })
+  await ui.press({ key: 'install:claude:fresh:fresh-market' })
   expect(await words(ui)).toContain('claude plugin marketplace add acme/fresh\n')
   expect(await words(ui)).toContain('claude plugin install fresh@fresh-market')
   await ui.press({ key: 'cancel' })
   expect(ran).toEqual([])
 
-  await ui.press({ key: 'install:fresh' })
+  await ui.press({ key: 'install:claude:fresh:fresh-market' })
   await ui.press({ key: 'confirm' })
   expect(ran).toEqual(['claude plugin marketplace add acme/fresh', 'claude plugin install fresh@fresh-market'])
   expect(await words(ui)).toContain('Installed fresh.')
@@ -160,7 +160,7 @@ test('a Codex item is installed with the Codex program found on this computer', 
   await $.command.run(OPEN)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
 
-  await ui.press({ key: 'install:codex-fresh' })
+  await ui.press({ key: 'install:codex:codex-fresh:fresh-market' })
   expect(await words(ui)).toContain('codex plugin add codex-fresh@fresh-market')
   await ui.press({ key: 'confirm' })
 
@@ -199,7 +199,7 @@ test('without Codex, its items say so and have no Install button', async ($, on)
   const table = installer(on, { 'codex --version': 'not found', '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex --version': 'not found' })
   const ui = await panel($)
 
-  expect(await ui.find({ key: 'install:codex-fresh' })).toBeUndefined()
+  expect(await ui.find({ key: 'install:codex:codex-fresh:fresh-market' })).toBeUndefined()
   await ui.press({ key: 'manual' })
   expect(await words(ui)).toContain('Codex was not found on this computer')
   expect(table).toEqual([])
@@ -210,7 +210,7 @@ test('a repository without access installs nothing and says what git said', asyn
   const ran = installer(on, { [RAN_ADD]: 'fatal: could not read Username for https://github.com' })
   const ui = await panel($)
 
-  await ui.press({ key: 'install:fresh' })
+  await ui.press({ key: 'install:claude:fresh:fresh-market' })
   await ui.press({ key: 'confirm' })
 
   expect(ran).toEqual([RAN_ADD])
@@ -223,7 +223,7 @@ test('a blocked source shows the refusal and is not worked around', async ($, on
   const ran = installer(on, { [RAN_ADD]: 'This marketplace source is blocked by enterprise policy.' })
   const ui = await panel($)
 
-  await ui.press({ key: 'install:fresh' })
+  await ui.press({ key: 'install:claude:fresh:fresh-market' })
   await ui.press({ key: 'confirm' })
 
   expect(ran).toEqual([RAN_ADD])
@@ -235,7 +235,7 @@ test('a marketplace that comes to point elsewhere is flagged, not installed from
   const markets: Record<string, string> = { acme: 'acme/plugins' }
   const ran = installer(on, {}, markets)
   const ui = await panel($)
-  await ui.press({ key: 'install:fresh' })
+  await ui.press({ key: 'install:claude:fresh:fresh-market' })
   markets['fresh-market'] = 'someone/else'
 
   await ui.press({ key: 'confirm' })
@@ -249,7 +249,7 @@ test('a failure after the marketplace was added says so and how to remove it', a
   const ran = installer(on, { [RAN_INSTALL]: 'Plugin "fresh" not found' })
   const ui = await panel($)
 
-  await ui.press({ key: 'install:fresh' })
+  await ui.press({ key: 'install:claude:fresh:fresh-market' })
   await ui.press({ key: 'confirm' })
 
   expect(ran).toEqual([RAN_ADD, RAN_INSTALL])

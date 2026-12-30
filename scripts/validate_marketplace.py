@@ -53,7 +53,9 @@ def validate(root):
         require(bool(re.fullmatch(r"\d+\.\d+\.\d+", found["version"])), f"{name}: invalid version")
         plugins[name], manifests[name] = folder, found
     hooks = json.loads((plugins["your-skills"] / "hooks/hooks.json").read_text(encoding="utf-8"))
-    require(bool(hooks.get("modules")) and all((plugins["your-skills"] / "hooks" / module).is_file() for module in hooks["modules"]),
+    under = (plugins["your-skills"] / "hooks").resolve()
+    require(bool(hooks.get("modules")) and all((under / module).resolve().is_relative_to(under) and (under / module).is_file()
+                                               for module in hooks["modules"]),
             "your-skills: hooks.json must name a module that exists")
     # The documents state devrelay's version; the mod has its own.
     plugin, manifest = plugins["devrelay"], manifests["devrelay"]

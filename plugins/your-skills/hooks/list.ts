@@ -9,6 +9,8 @@ export type Item = {
   from: string[]
   source?: Source
   manual?: string
+  /** The marketplace of an item with no source, so two that share a name stay two. */
+  market?: string
   inCodex?: true
 }
 export type SkillList = { version: 1; saved: string; items: Item[]; notes: string[] }
@@ -28,6 +30,10 @@ const EMAIL = /(?<![\w.+-])(?!git@)[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}/g
 const HOME_PATH = /(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)(?!Shared\b)[\w.-]+/g
 const SIGN_IN = /^https?:\/\/[^/]*@|^[a-z]+:\/\/[^/@]*:[^/@]*@/i
 
+/** A source fit to be written down and run: no shell syntax and no sign-in. */
+const usable = ({ repo, marketplace, plugin }: Source): boolean =>
+  REPO.test(repo) && !SIGN_IN.test(repo) && NAME.test(marketplace) && NAME.test(plugin)
+
 /** Text fit to be written down: one line, and no secret, email address or home path. */
 export function redact(value: string, home: string): string {
   const plain = value.replace(/[\u0000-\u001f\u007f`]/g, ' ')
@@ -41,6 +47,7 @@ export function redact(value: string, home: string): string {
 function scrub(item: Item, home: string): Item {
   const clean: Item = { ...item, name: redact(item.name, home), from: item.from.map(one => redact(one, home)) }
   if (item.manual) clean.manual = redact(item.manual, home)
+  if (item.market) clean.market = redact(item.market, home)
   // A source that would be changed is not a source any more.
   if (item.source && Object.values(item.source).some(part => redact(part, home) !== part)) {
     delete clean.source
@@ -120,10 +127,12 @@ export async function run($: EngineInterface, argv: string[], timeoutMs = 60000)
 }
 
 /** The account's manifests under a synced folder. The layout is undocumented, so an unexpected one stops the save. */
-async function synced($: EngineInterface, folder: string, key: 'plugins' | 'skills'): Promise<Record<string, unknown>[]> {
+async function synced($: EngineInterface, folder: string, key: 'plugins' | 'skills'): Promise<Record<string, unknown>[] | null> {
   const found: Record<string, unknown>[] = []
   let manifests = 0
   const accounts = (await $.fs.exists(folder)) ? await $.fs.list(folder) : []
+  // Nothing synced at all: a computer with no account list, not a layout that changed.
+  if (!accounts.length) return null
   for (const account of accounts) {
     const manifest = record(await json($, `${folder}/${account.name}/manifest.json`))
     if (!Object.keys(manifest).length) continue
@@ -151,7 +160,7 @@ export async function skillNames($: EngineInterface, folder: string): Promise<st
 function merge(items: Item[]): Item[] {
   const merged = new Map<string, Item>()
   for (const item of items) {
-    const key = [item.tool, item.kind, item.name, item.source?.marketplace ?? ''].join('|')
+    const key = [item.tool, item.kind, item.name, item.source?.marketplace ?? item.market ?? ''].join('|')
     const same = merged.get(key)
     if (same) same.from = [...new Set([...same.from, ...item.from])]
     else merged.set(key, item)
@@ -169,10 +178,11 @@ function checked(raw: Record<string, unknown>): Item {
     name: redact(text(raw.name), ''),
     from: (Array.isArray(raw.from) ? raw.from : []).map(one => redact(text(one), '')),
   }
-  const source = record(raw.source)
-  const [repo, marketplace, plugin] = [text(source.repo), text(source.marketplace), text(source.plugin)]
-  if (REPO.test(repo) && !SIGN_IN.test(repo) && NAME.test(marketplace) && NAME.test(plugin)) item.source = { repo, marketplace, plugin }
+  const from = record(raw.source)
+  const source = { repo: text(from.repo), marketplace: text(from.marketplace), plugin: text(from.plugin) }
+  if (usable(source)) item.source = source
   else item.manual = redact(text(raw.manual), '') || 'its recorded source cannot be used in a command'
+  if (text(raw.market)) item.market = redact(text(raw.market), '')
   if (raw.inCodex === true) item.inCodex = true
   return item
 }
@@ -233,7 +243,7 @@ export function renderList(list: SkillList): string {
   ].join('\n')
 }
 
-async function gather($: EngineInterface, config: string, home: string, oldPath: string): Promise<SkillList> {
+async function gather($: EngineInterface, config: string, home: string, oldPath: string, before: Item[]): Promise<SkillList> {
   const items: Item[] = []
   const notes: string[] = []
   const known: Known = new Map()
@@ -253,10 +263,23 @@ async function gather($: EngineInterface, config: string, home: string, oldPath:
   for (const row of parse(markets, 'The marketplace list') as unknown[]) {
     note(known, text(record(row).name), address(row))
   }
+  // Marketplaces only the old computer knew. What resolves through one is kept by later saves.
+  const older = new Set<string>()
   for (const file of [settings, record(old)]) {
     for (const [name, value] of Object.entries(record(file.extraKnownMarketplaces))) {
+      if (file !== settings && !known.has(name)) older.add(name)
       note(known, name, address(record(value).source))
     }
+  }
+  for (const item of before) {
+    if (!item.from.includes(OLD) || !item.source || known.has(item.source.marketplace)) continue
+    older.add(item.source.marketplace)
+    note(known, item.source.marketplace, item.source.repo)
+  }
+  const resolved = (from: string, label: string, plugin: string) => {
+    const found = resolve(known, label, plugin)
+    if (!('source' in found)) return { from: [from], ...found, market: label }
+    return { from: older.has(found.source.marketplace) && from !== OLD ? [from, OLD] : [from], ...found }
   }
 
   const local = (parse(listed, 'The plugin list') as unknown[]).map(row => ({ id: text(record(row).id), from: 'this computer' }))
@@ -269,28 +292,40 @@ async function gather($: EngineInterface, config: string, home: string, oldPath:
     const marketplace = id.slice(at + 1)
     if (at < 1 || marketplace === 'builtin') continue
     const found = known.has(marketplace)
-      ? resolve(known, marketplace, name)
-      : { manual: `no repository is recorded for the marketplace "${marketplace}"` }
-    items.push({ tool: 'claude', kind: 'plugin', name, from: [from], ...found })
+      ? resolved(from, marketplace, name)
+      : { from: [from], manual: `no repository is recorded for the marketplace "${marketplace}"`, market: marketplace }
+    items.push({ tool: 'claude', kind: 'plugin', name, ...found })
   }
 
-  for (const row of await synced($, `${config}/plugins/synced`, 'plugins')) {
+  // A missing account list is fine on a computer that never had one, and a sign of a move on one that did.
+  const account = async (kind: 'plugin' | 'skill') => {
+    const folder = `${config}/${kind}s/synced`
+    const found = await synced($, folder, `${kind}s`)
+    if (found) return found
+    if (before.some(item => item.kind === kind && item.from.includes('account'))) {
+      throw new Stop(`The account's list of ${kind}s is gone from ${folder}. Claude Code may have moved it.`)
+    }
+    notes.push(`No account list of ${kind}s is on this computer, so none from your account is listed.`)
+    return []
+  }
+
+  for (const row of await account('plugin')) {
     const name = text(row.name)
     const item: Item = { tool: 'claude', kind: 'plugin', name, from: ['account'] }
     if (row.marketplaceKind === 'account_uploads') {
       const match = record(matches[name])
       const source = { repo: text(match.repo), marketplace: text(match.marketplace), plugin: text(match.plugin) }
-      if (REPO.test(source.repo) && NAME.test(source.marketplace) && NAME.test(source.plugin)) item.source = source
-      else item.manual = 'uploaded to your account; download it from claude.ai'
+      if (usable(source)) item.source = source
+      else Object.assign(item, { manual: 'uploaded to your account; download it from claude.ai', market: text(row.marketplaceName) })
     } else if (row.marketplaceName === 'anthropic-plugin-directory') {
-      item.manual = 'from the Anthropic directory; add it on claude.ai'
+      Object.assign(item, { manual: 'from the Anthropic directory; add it on claude.ai', market: text(row.marketplaceName) })
     } else {
-      Object.assign(item, resolve(known, text(row.marketplaceName), name))
+      Object.assign(item, resolved('account', text(row.marketplaceName), name))
     }
     items.push(item)
   }
 
-  const skills = await synced($, `${config}/skills/synced`, 'skills')
+  const skills = await account('skill')
   const bundleText = await run($, ['curl', '-fsSL', '--max-time', '30', BUNDLES])
   const bundles = record(bundleText === null ? undefined : parse(bundleText, 'The anthropics/skills list'))
   const inBundle = new Map<string, string>()
@@ -336,16 +371,16 @@ async function gather($: EngineInterface, config: string, home: string, oldPath:
     const marketplace = text(row.marketplaceName)
     const market = record(row.marketplaceSource)
     const repo = market.sourceType === 'git' ? text(market.source) : ''
-    const usable = REPO.test(repo) && NAME.test(marketplace) && NAME.test(name)
+    const source = { repo, marketplace, plugin: name }
     inCodex.add(name)
     items.push({
       tool: 'codex',
       kind: 'plugin',
       name,
       from: ['codex'],
-      ...(usable
-        ? { source: { repo, marketplace, plugin: name } }
-        : { manual: 'Codex records no repository for it' }),
+      ...(usable(source)
+        ? { source }
+        : { manual: SIGN_IN.test(repo) ? 'its recorded address holds a sign-in' : 'Codex records no repository for it', market: marketplace }),
     })
   }
   for (const item of items) if (item.tool === 'claude' && inCodex.has(item.name)) item.inCodex = true
@@ -363,10 +398,10 @@ export async function saveList($: EngineInterface, oldPath: string): Promise<str
   const { home, config } = await folders($)
   const path = `${config}/reference/my-skills.md`
   try {
-    const list = await gather($, config, home, oldPath)
     // The old computer's settings are read once: a later save keeps what they added.
-    const before = (await $.fs.exists(path)) ? readList(await $.fs.read(path)) : null
-    const kept = (before?.items ?? []).filter(item => item.from.includes(OLD)).map(item => ({ ...item, from: [OLD] }))
+    const before = ((await $.fs.exists(path)) ? readList(await $.fs.read(path)) : null)?.items ?? []
+    const list = await gather($, config, home, oldPath, before)
+    const kept = before.filter(item => item.from.includes(OLD)).map(item => ({ ...item, from: [OLD] }))
     list.items = merge([...list.items, ...kept].map(item => scrub(item, home)))
     list.notes = list.notes.map(line => redact(line, home))
     await $.fs.write(path, renderList(list))

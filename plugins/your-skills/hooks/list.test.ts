@@ -112,3 +112,62 @@ test('without Codex the list is saved and says so', async ($, on) => {
   expect(answer.text).toContain('Codex was not found')
   expect(readList(disk[LIST]!)!.items.filter(item => item.tool === 'codex')).toEqual([])
 })
+
+test('a source found through the old settings stays on the next save', async ($, on) => {
+  const disk = computer(on)
+  await $.command.run(save(`save ${OLD_SETTINGS}`))
+
+  await $.command.run(save('save'))
+
+  const labelled = readList(disk[LIST]!)!.items.filter(item => item.name === 'labelled')
+  expect(labelled.map(item => item.source?.repo)).toEqual(['pat/tools-agent'])
+})
+
+const noAccount = () => Object.fromEntries(Object.entries(files()).filter(([path]) => !path.includes('/synced/')))
+
+test('a computer with no account list still saves what it has, and says so', async ($, on) => {
+  const disk = computer(on, noAccount())
+
+  const answer = await $.command.run(save('save'))
+
+  expect(answer.text).toContain('No account list of plugins is on this computer')
+  expect(readList(disk[LIST]!)!.items.map(item => item.name)).toContain('mine')
+})
+
+test('an account list that has gone since the last save saves nothing', async ($, on) => {
+  const disk = files()
+  computer(on, disk)
+  await $.command.run(save('save'))
+  const earlier = disk[LIST]
+  for (const path of Object.keys(disk)) if (path.includes('/synced/')) delete disk[path]
+
+  const answer = await $.command.run(save('save'))
+
+  expect(answer.text).toContain('Nothing was saved')
+  expect(disk[LIST]).toBe(earlier)
+})
+
+test('an address that holds a sign-in is not saved, wherever it was recorded', async ($, on) => {
+  const signed = 'https://tok3nvalue@git.example/a.git'
+  const disk = files()
+  disk[`${HOME}/.claude/your-skills.json`] = JSON.stringify({ matches: { matched: { repo: signed, marketplace: 'm', plugin: 'matched' } } })
+  const run = commands()
+  run['codex plugin list --json'] = JSON.stringify({
+    installed: [{ name: 'here', marketplaceName: 'acme', marketplaceSource: { sourceType: 'git', source: signed } }],
+  })
+  computer(on, disk, run)
+
+  await $.command.run(save('save'))
+
+  expect(disk[LIST]).not.toContain('tok3nvalue')
+})
+
+test('same-named plugins from two marketplaces stay two entries', async ($, on) => {
+  const disk = files()
+  disk[`${HOME}/.claude/settings.json`] = JSON.stringify({ enabledPlugins: { 'twin@one': true, 'twin@two': true } })
+  computer(on, disk)
+
+  await $.command.run(save('save'))
+
+  expect(readList(disk[LIST]!)!.items.filter(item => item.name === 'twin').length).toBe(2)
+})

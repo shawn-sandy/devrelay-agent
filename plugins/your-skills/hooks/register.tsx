@@ -108,7 +108,7 @@ export const register: Register = (on, options) => {
       return (
         <Box flexDirection="column" gap={1}>
           <Text>{now.outcome.title}</Text>
-          <Text dimColor>{now.outcome.output}</Text>
+          <Text dimColor={now.outcome.ok}>{now.outcome.output}</Text>
           <Button key="ok" hotkey="o" label="[o] Back to the list" onPress={set({ outcome: null })} />
           <Text dimColor>{HINT}</Text>
         </Box>
@@ -145,7 +145,7 @@ export const register: Register = (on, options) => {
     return (
       <Box flexDirection="column" gap={1}>
         <Text dimColor>List saved {now.saved}. {HINT}</Text>
-        <Box gap={2}>
+        <Box gap={2} flexWrap="wrap">
           {TABS.map(([tab, key, label]) => (
             <Button
               key={tab}
@@ -158,13 +158,13 @@ export const register: Register = (on, options) => {
         <Box flexDirection="column">
           {shown.length === 0 && <Text dimColor>Nothing here.</Text>}
           {shown.slice(page * size, page * size + size).map((row, at) => (
-            <Box flexDirection="column">
+            <Box key={`row:${row.item.tool}:${row.item.kind}:${row.item.name}:${page * size + at}`} flexDirection="column">
               <Box gap={2}>
                 <Text>
                   {row.item.name} ({row.item.tool === 'codex' ? 'Codex' : row.item.kind})
                 </Text>
                 {now.tab === 'installable' && (
-                  <Button key={`install:${row.item.name}`} hotkey={String(at + 1)} label={`[${at + 1}] Install`} onPress={() => ask($, row.item)} />
+                  <Button key={`install:${row.item.tool}:${row.item.name}:${row.item.source?.marketplace}`} hotkey={String(at + 1)} label={`[${at + 1}] Install`} onPress={() => ask($, row.item)} />
                 )}
               </Box>
               {now.tab === 'installable' && row.item.source && <Text dimColor>  from {row.item.source.repo}</Text>}

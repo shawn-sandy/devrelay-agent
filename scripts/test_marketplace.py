@@ -99,6 +99,12 @@ class MarketplaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "module that exists"):
             self.check()
 
+    def test_a_module_outside_the_hooks_folder_is_rejected(self):
+        path = self.root / "plugins/your-skills/hooks/hooks.json"
+        path.write_text('{"modules": ["../.claude-plugin/plugin.json"]}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "module that exists"):
+            self.check()
+
     def test_unreleased_changelog_section_is_ignored(self):
         path = self.root / "CHANGELOG.md"
         text = path.read_text(encoding="utf-8")

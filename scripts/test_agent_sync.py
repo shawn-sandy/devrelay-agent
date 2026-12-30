@@ -536,6 +536,10 @@ class Skills(Case):
                           ".claude/reference/notes.md": "kept\n"})
         (self.home / ".claude/rules").mkdir()
         (self.home / ".claude/rules/link.md").symlink_to(self.home / ".claude/reference/my-skills.md")
+        # Where the filesystem ignores case, a link spelled differently reaches the list too.
+        other_case = self.home / ".claude/REFERENCE/MY-SKILLS.MD"
+        if other_case.exists():
+            (self.home / ".claude/rules/shout.md").symlink_to(other_case)
         repo, _ = self.backed_up()
         self.assertIn(listed, git(repo, "ls-tree", "-r", "--name-only", "machines/laptop").split())
         out_dir = self.tmp / "public-copy"
@@ -545,6 +549,7 @@ class Skills(Case):
         self.assertIn("claude/reference/notes.md", copy)
         self.assertNotIn(listed, copy)
         self.assertNotIn("claude/rules/link.md", copy)
+        self.assertNotIn("claude/rules/shout.md", copy)
 
     def test_restore_skips_synced_skills_from_older_backups(self):
         old = {"skills/synced/bucket-1/pdf/SKILL.md": "old copy\n", "skills/synced/bucket-1/manifest.json": "{}",
