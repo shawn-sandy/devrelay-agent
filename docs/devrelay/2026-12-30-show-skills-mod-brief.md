@@ -6,22 +6,22 @@ repo: shawn-sandy/devrelay-agent
 priority: Medium
 difficulty: Medium
 artifact: ccbd6ac9-0f67-445e-aca7-8293931d425e
-published: f333ae390695
+published: 1e6a1ae2d217
 ---
 
 # Implementation brief: "Show me skills" panel
 
 **View:** [published page](https://claude.ai/artifact/SHNBDp6UsF29gJEoiHqATP)
 
-**Goal:** Saying "show me skills" opens a panel beside the chat listing the skills and plugins you have now, each installable from the marketplace it already comes from, including on a work machine signed in to a company account.
+**Goal:** Saying "show me skills" opens a panel beside the chat listing the skills and plugins you have now, installable from the marketplace it already comes from where it has one, including on a work machine signed in to a company account.
 
 **What is possible** (checked 2026-12-30):
 
 - **No install link exists.** `claude://` and `claude-cli://` links only prefill a prompt. The panel offers a button or a command to copy.
 - **Marketplace plugins install anywhere the repo is reachable:** `claude plugin marketplace add <owner>/<repo>`, then `claude plugin install <name>@<marketplace>`. For example `impeccable`, from `pbakaus/impeccable`. `enterprise` and `serve513-admin` are in private repos.
-- **Anthropic skills** come from `anthropics/skills`, in bundles (for example `document-skills@anthropic-agent-skills`). 12 of the 23 synced here are in it; the other 11 are not.
-- **Codex:** `codex plugin marketplace add <owner>/<repo>`, then `codex plugin add <name>@<marketplace>` (read from the CLI bundled in the ChatGPT app, which is not on `PATH` here). [OpenAI's docs](https://developers.openai.com/codex/plugins/build) say its desktop app also reads `.claude-plugin/marketplace.json`; no install has been tried.
-- **A private page** cannot install or run anything, and a company login cannot open yours. **Desktop install cards** offer only the signed-in account's catalog (from the tools' descriptions, not tried).
+- **Anthropic skills** come from `anthropics/skills`, in bundles (for example `document-skills@anthropic-agent-skills`). 12 of the 23 synced here are in it; the other 11 come with the account.
+- **Codex:** `codex plugin marketplace add <owner>/<repo>`, then `codex plugin add <name>@<marketplace>` (the CLI bundled in the ChatGPT app, not on `PATH` here). [OpenAI's docs](https://developers.openai.com/codex/plugins/build) say its desktop app also reads `.claude-plugin/marketplace.json`; no install has been tried.
+- **A private page** cannot install or run anything, and a company login cannot open yours. **Desktop install cards** offer only the signed-in account's catalog (not tried).
 - **Agent sync's `SKILLS.md` lists skill folders only,** not plugins, so the panel needs its own list. This Mac's `settings.json` names no plugins; the old Mac's backup enables 43.
 - **A mod** can draw the panel and install from a button in Claude Code (terminal and local desktop sessions). A plain skill can only list and have Claude run commands, though it also works in claude.ai and Codex. Mod chosen; untried (from the 2.1.358 mod API).
 
@@ -39,48 +39,59 @@ published: f333ae390695
 
 **Scope:**
 
-- A saved list of your plugins and skills, with each one's source and whether you use it in Codex, readable without your personal account.
+- A command that saves and refreshes a list of your plugins and skills, with each one's source and whether you use it in Codex, readable without your personal account.
 - A mod, shipped as its own marketplace plugin in its own repository.
-- Its panel, opened by "show me skills" or a command, showing each item as installed, installable, or needing no or manual install, and why.
+- Its panel, opened by "show me skills" or a command, showing the list's date and each item as installed, installable, or needing no or manual install, and why.
 - An Install button that adds the item's existing marketplace if needed, then installs with the normal Claude Code command, or Codex's for Codex items, showing the source and exact commands before you confirm.
 
 **Constraints:**
 
 - Create no marketplace for existing skills, and move none.
 - Do not edit `agent-sync` or `agent-restore`.
-- Install only from your own list. A plugin can run code as you, and a skill gives Claude instructions, so a new or changed source is flagged.
+- Install only from your own list. A plugin can run code as you, and a skill gives Claude instructions, so a marketplace name already pointing somewhere else on this computer is flagged and not installed from.
+- A source that cannot be resolved (no repository recorded, or a folder on one computer) is manual, with the reason.
+- No update or remove in this version.
 - Never accept a marketplace-declared command.
 - An install does **not** follow you to other machines, and the panel says so.
 - A company may block mods or marketplaces; show the refusal, do not work around it.
 - The panel runs in Claude Code only, including for Codex installs.
+- Assumed: the list combines the account plugins synced to this computer (an undocumented file), this computer's settings and, once, the old Mac's settings.
 
 **Developer handoff:**
 
+Before starting:
+
+- [ ] Name the mod's repository and approve creating it.
+- [ ] Sign in once in a throwaway `CLAUDE_CONFIG_DIR` for the live runs.
+
 Before merging:
 
+- [ ] Say "show me skills" in a local desktop Code session and check the panel opens beside the chat.
 - [ ] On the work machine, confirm the company allows the mod, your marketplaces and, for the two private repos, your GitHub sign-in.
 
 **Acceptance criteria:**
 
-- [ ] After installing the mod from its marketplace, "show me skills" opens the panel beside the chat in a local desktop Code session (live run, screenshot).
-- [ ] With an empty `CLAUDE_CONFIG_DIR` and no account, each listed item shows its marketplace or why not; manual, local and project items have no Install button (live run).
-- [ ] Confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing (live run).
+- [ ] After installing the mod from a local folder marketplace, "show me skills" opens the panel (terminal run).
+- [ ] The list saved from fixture settings and account files holds every plugin and skill in them, with its source (test).
+- [ ] With that list, each item shows installed, installable or why not; manual, local and project items have no Install button (`claude plugin test`).
+- [ ] Confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing (live run, throwaway folder).
 - [ ] Confirming Install on a Codex item shows it in `codex plugin list`, using an empty `CODEX_HOME` (live run).
-- [ ] A missing list, a repo without access or a blocked source shows the reason and installs nothing (`claude plugin test`).
+- [ ] A missing list or Codex CLI, a repo without access, a flagged or blocked source, or a failure after the marketplace was added shows what happened and installs nothing (`claude plugin test`).
 - [ ] The saved list holds no secrets, email address or home path (test on a fixture).
 
 **Verification:** Save the list. In a fresh `CLAUDE_CONFIG_DIR`, install the mod, say "show me skills", install `impeccable` and one Codex item, start a new session in each tool and use them.
 
 **Open questions:**
 
-1. Do the 12 exceptions stay manual (assumed), or will you give some a marketplace later?
-2. For the three matches, is the marketplace version the one you want?
-3. Which skills do you use in Codex? In your repos only `auk` and `valuecheck` ship Codex files.
-4. Where does the list live: `~/.claude/reference/`, which is backed up but also copied into a shared setup, or somewhere else?
-5. Should the panel list Anthropic directory items, whose install commands are not verified?
-6. Is the terminal enough if the work machine has no desktop app?
-7. Due date?
+1. How does the list reach the work machine? Recommended: one file you copy over or restore, never in a public or shared copy.
+2. Which skills do you use in Codex? In your repos only `auk` and `valuecheck` ship Codex files.
+3. If the company blocks mods, is a plain list with commands to copy needed? Recommended: not in this version.
+4. Do the 12 exceptions stay manual? Recommended: yes.
+5. For the three matches, is the marketplace version the one you want? Recommended: yes.
+6. List Anthropic directory items, whose install commands are not verified? Recommended: as manual.
+7. Is the terminal enough if the work machine has no desktop app? Recommended: yes.
+8. Due date?
 
 **Delivery:** Start with a throwaway test of the pane and one install, since both are untried. Then working changes, test evidence and a PR if requested. Creating a repository and pushing each need your yes.
 
-**Approval:** Draft, to be refined. Awaiting approval: "Approve and create an issue", "Approve only" or "Request changes"?
+**Approval:** Draft, not yet up for approval: 7 build checks, limit 6. It can become an implementation blueprint if you want.
