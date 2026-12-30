@@ -3,10 +3,11 @@ status: draft
 created: 2026-12-30
 updated: 2026-12-30
 repo: shawn-sandy/devrelay-agent
+due: 2027-01-06
 priority: Medium
 difficulty: Medium
 artifact: ccbd6ac9-0f67-445e-aca7-8293931d425e
-published: 1e6a1ae2d217
+published: 3f29a8738a81
 ---
 
 # Implementation brief: "Show me skills" panel
@@ -33,7 +34,7 @@ published: 1e6a1ae2d217
 | `app-shell` | `app-skill-creator` in `shawn-sandy/app-creator-skill` |
 | `voice-guide-interview` | `cm-agent` in `shawn-sandy/cm-agent` (the whole plugin) |
 
-**Exceptions, no marketplace found (12):** `agentics-content-engine`, `ai-native-sdlc-advisor`, `course-study-partner`, `feedback-loop`, `hello-neighbor-provider-app`, `intent-capture`, `page-to-project`, `plan-from-spec`, `pr-review-policy`, `resume-system-builder`, `spec-from-intent`, `youtube-to-blog`. The panel marks them manual (download the ZIP from claude.ai).
+**Exceptions, no marketplace found (12):** `agentics-content-engine`, `ai-native-sdlc-advisor`, `course-study-partner`, `feedback-loop`, `hello-neighbor-provider-app`, `intent-capture`, `page-to-project`, `plan-from-spec`, `pr-review-policy`, `resume-system-builder`, `spec-from-intent`, `youtube-to-blog`. They stay manual (download the ZIP from claude.ai). The three matches install from their marketplace copies.
 
 **Local and project skills** get no Install. A local-only skill stays on its own machine, and a project skill comes with the project. The old Mac's backup holds 70 local skills; a plugin may cover some, such as `hallmark`.
 
@@ -43,6 +44,7 @@ published: 1e6a1ae2d217
 - A mod, shipped as its own marketplace plugin in its own repository.
 - Its panel, opened by "show me skills" or a command, showing the list's date and each item as installed, installable, or needing no or manual install, and why.
 - An Install button that adds the item's existing marketplace if needed, then installs with the normal Claude Code command, or Codex's for Codex items, showing the source and exact commands before you confirm.
+- A plain readable list with each item's commands to copy, for a machine that blocks mods.
 
 **Constraints:**
 
@@ -55,6 +57,11 @@ published: 1e6a1ae2d217
 - An install does **not** follow you to other machines, and the panel says so.
 - A company may block mods or marketplaces; show the refusal, do not work around it.
 - The panel runs in Claude Code only, including for Codex installs.
+- The list travels in your private backup repository, so the work machine signs in to your personal GitHub.
+- Assumed: it is saved under `~/.claude/reference/`, and only that file is taken from the backup, not a full restore. A shared copy of your setup would include it, so read it before sharing.
+- Codex items come from what Codex has installed where you save the list.
+- Anthropic directory items are listed as manual.
+- The terminal is enough on the work machine.
 - Assumed: the list combines the account plugins synced to this computer (an undocumented file), this computer's settings and, once, the old Mac's settings.
 
 **Developer handoff:**
@@ -67,7 +74,7 @@ Before starting:
 Before merging:
 
 - [ ] Say "show me skills" in a local desktop Code session and check the panel opens beside the chat.
-- [ ] On the work machine, confirm the company allows the mod, your marketplaces and, for the two private repos, your GitHub sign-in.
+- [ ] On the work machine, confirm the company allows the mod, your marketplaces and your personal GitHub sign-in.
 
 **Acceptance criteria:**
 
@@ -77,21 +84,11 @@ Before merging:
 - [ ] Confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing (live run, throwaway folder).
 - [ ] Confirming Install on a Codex item shows it in `codex plugin list`, using an empty `CODEX_HOME` (live run).
 - [ ] A missing list or Codex CLI, a repo without access, a flagged or blocked source, or a failure after the marketplace was added shows what happened and installs nothing (`claude plugin test`).
+- [ ] The saved list, opened without the mod, shows each installable item's commands, ready to copy (test).
 - [ ] The saved list holds no secrets, email address or home path (test on a fixture).
 
 **Verification:** Save the list. In a fresh `CLAUDE_CONFIG_DIR`, install the mod, say "show me skills", install `impeccable` and one Codex item, start a new session in each tool and use them.
 
-**Open questions:**
-
-1. How does the list reach the work machine? Recommended: one file you copy over or restore, never in a public or shared copy.
-2. Which skills do you use in Codex? In your repos only `auk` and `valuecheck` ship Codex files.
-3. If the company blocks mods, is a plain list with commands to copy needed? Recommended: not in this version.
-4. Do the 12 exceptions stay manual? Recommended: yes.
-5. For the three matches, is the marketplace version the one you want? Recommended: yes.
-6. List Anthropic directory items, whose install commands are not verified? Recommended: as manual.
-7. Is the terminal enough if the work machine has no desktop app? Recommended: yes.
-8. Due date?
-
 **Delivery:** Start with a throwaway test of the pane and one install, since both are untried. Then working changes, test evidence and a PR if requested. Creating a repository and pushing each need your yes.
 
-**Approval:** Draft, not yet up for approval: 7 build checks, limit 6. It can become an implementation blueprint if you want.
+**Approval:** Draft, not yet up for approval: 8 build checks, limit 6. Convert it to an implementation blueprint, or keep it as a brief?
