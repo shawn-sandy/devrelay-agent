@@ -8,7 +8,7 @@ updated: 2026-12-30
 repo: shawn-sandy/devrelay-agent
 due: 2027-01-06
 artifact: bc2dd6a6-7fe1-4d62-a229-b1e879996d90
-published: e2518aaba401
+published: 3a53a03e3555
 ---
 
 # Blueprint: Your skills, one "show me skills" away
@@ -37,7 +37,8 @@ Carried from [the brief](2026-12-30-show-skills-mod-brief.md). A mod is a Claude
 - Claude Code: `claude plugin marketplace add <owner>/<repo>`, then `claude plugin install <name>@<marketplace>`. `impeccable` comes from `pbakaus/impeccable`. `enterprise` and `serve513-admin` are in private repositories.
 - Anthropic skills come from `anthropics/skills` in bundles, such as `document-skills@anthropic-agent-skills`. 12 of the 23 synced to this Mac are in it; the other 11 come with the account.
 - Codex: `codex plugin marketplace add <owner>/<repo>`, then `codex plugin add <name>@<marketplace>`. The CLI is bundled in the ChatGPT app and is not on `PATH` here. [OpenAI's docs](https://developers.openai.com/codex/plugins/build) say its desktop app also reads `.claude-plugin/marketplace.json`; no install has been tried.
-- Agent sync's `SKILLS.md` lists skill folders only, not plugins. This Mac's `settings.json` names no plugins; the old Mac's backup enables 43.
+- This Mac's `settings.json` names no plugins; the old Mac's backup enables 43.
+- This list is **not** agent sync's `SKILLS.md` from [PR 114](https://github.com/shawn-sandy/devrelay-agent/pull/114) (open). That one is written by agent sync, lists skill folders only, sits in the backup and is already left out of `share`. This one also holds plugins and sources, is written by the mod and sits in `~/.claude/reference/`, which `share` copies today. It names private skills too, so it gets the same rule.
 
 **Uploads with a marketplace copy** (matched by name; each copy differs in content from the upload):
 
@@ -52,7 +53,7 @@ Carried from [the brief](2026-12-30-show-skills-mod-brief.md). A mod is a Claude
 **Constraints:**
 
 - Create no marketplace for existing skills, and move none.
-- Do not edit `agent-sync` or `agent-restore`.
+- Do not edit `agent-restore`. The only `agent-sync` change is leaving the list out of shared copies.
 - Install only from your own list. A plugin can run code as you, and a skill gives Claude instructions, so a marketplace name already pointing somewhere else on this computer is flagged and not installed from.
 - A source that cannot be resolved (no repository recorded, or a folder on one computer) is manual, with the reason.
 - No update or remove in this version.
@@ -78,13 +79,14 @@ Carried from [the brief](2026-12-30-show-skills-mod-brief.md). A mod is a Claude
 - The three uploads with a marketplace copy install from that copy. The other 12 stay manual (download the ZIP from claude.ai).
 - The terminal is enough on the work machine.
 - Assumed: the list is one file, `~/.claude/reference/my-skills.md`, readable on its own, with the data the panel reads in a block inside it.
-- Assumed: only that file is taken from the backup, not a full restore. A shared copy of your setup would include it, so read it before sharing.
+- Assumed: only that file is taken from the backup, not a full restore.
+- Assumed: a shared copy never holds the list, as with `SKILLS.md`, because it can name private skills. This takes a small change to `agent-sync`, built after PR 114.
 - Assumed: the list combines the account plugins synced to this computer (an undocumented file), this computer's settings and, once, the old Mac's settings.
 - Assumed: the three upload matches are written into the list by name, because matching names alone could pick a stranger's plugin.
 
 ## Files
 
-All paths are in the mod's new repository, not in `devrelay-agent`.
+The first seven paths are in the mod's new repository; the rest are in `devrelay-agent`.
 
 - .claude-plugin/plugin.json (new) — the mod's manifest
 - .claude-plugin/marketplace.json (new) — its own marketplace
@@ -93,13 +95,19 @@ All paths are in the mod's new repository, not in `devrelay-agent`.
 - hooks/register.test.tsx (new) — tests on fixtures
 - tests/fixtures/ (new) — settings and account files with no real data
 - README.md (new) — install commands and how to fetch the list at work
+- plugins/devrelay/skills/agent-sync/scripts/agent_sync.py (modified) — `share` leaves the list out
+- plugins/devrelay/skills/agent-sync/SKILL.md (modified) — says so
+- scripts/test_agent_sync.py (modified) — tests it
+- plugins/devrelay/.claude-plugin/plugin.json and CHANGELOG.md (modified) — the version bump the repository requires
 
 ## Developer Handoff
 
 ### Before starting
 
-- [ ] Name the mod's repository and approve creating it. Why you: it is a new repository under your account. Blocks: steps 2 to 9. Confirm: say the name, and public or private.
-- [ ] Sign in once in a throwaway `CLAUDE_CONFIG_DIR` for the live runs. Why you: signing in is yours to do. Blocks: steps 1, 6 and 7. Confirm: say "the test folder is signed in" and where it is.
+- [ ] Name the mod's repository and approve creating it. Why you: it is a new repository under your account. Blocks: steps 2 and 4 to 10. Confirm: say the name, and public or private.
+- [ ] Sign in once in a throwaway `CLAUDE_CONFIG_DIR` for the live runs. Why you: signing in is yours to do. Blocks: steps 1, 7 and 8. Confirm: say "the test folder is signed in" and where it is.
+
+- [ ] Merge agent sync PR 114, or say to build on its branch. Why you: merging is your decision. Blocks: step 3. Confirm: PR 114 shows as merged, or you name the branch.
 
 ### Before merging
 
@@ -115,19 +123,20 @@ All paths are in the mod's new repository, not in `devrelay-agent`.
 ### Phase: The list
 
 2. Create the mod's repository locally with `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and an empty panel opened by a command and by "show me skills". Why: after installing the mod from a local folder marketplace, "show me skills" opens the panel. Verify: add the folder as a marketplace, install, and say "show me skills" in a terminal session.
-3. Write the save command in `hooks/list.ts`, reading account files, settings (including a second settings file for the old Mac), local and project skills, `codex plugin list` and the `anthropics/skills` bundles, and writing the one list file. Why: the list saved from fixtures holds every plugin and skill in them, with its source. Verify: `claude plugin test` compares the saved list with the fixtures item by item.
-4. Add to the saved file each installable item's commands, the source reasons for manual items, and redaction of secrets, email addresses and home paths. Why: the list opened without the mod shows each item's commands, and holds no secrets, email address or home path. Verify: `claude plugin test` on a fixture that plants each of the three; then read the file as plain Markdown.
+3. Make `share` in `agent_sync.py` leave out `claude/reference/my-skills.md`, with its test, documentation and version bump. Why: a shared copy made by agent sync does not hold the list file; this lands before the save command writes a real one. Verify: `python3 scripts/test_agent_sync.py` passes, with a case where `backup` holds the file and `share` does not.
+4. Write the save command in `hooks/list.ts`, reading account files, settings (including a second settings file for the old Mac), local and project skills, `codex plugin list` and the `anthropics/skills` bundles, and writing the one list file. Why: the list saved from fixtures holds every plugin and skill in them, with its source. Verify: `claude plugin test` compares the saved list with the fixtures item by item.
+5. Add to the saved file each installable item's commands, the source reasons for manual items, and redaction of secrets, email addresses and home paths. Why: the list opened without the mod shows each item's commands, and holds no secrets, email address or home path. Verify: `claude plugin test` on a fixture that plants each of the three; then read the file as plain Markdown.
 
 ### Phase: The panel and Install
 
-5. Draw the panel from the list file, taking its path as a setting, with the date and each item's status and reason. Why: each item shows installed, installable or why not; manual, local and project items have no Install button. Verify: `claude plugin test` with one fixture item of each kind.
-6. Add the Claude Code Install button with a confirm showing the source and exact commands. Why: confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing. Verify: live run in the throwaway folder, once cancelling and once confirming.
-7. Add the Codex Install button, finding the `codex` program on `PATH` or inside the ChatGPT app. Why: confirming Install on a Codex item shows it in `codex plugin list`. Verify: live run using an empty `CODEX_HOME`.
-8. Handle a missing list or Codex CLI, a repository without access, a flagged or blocked source and a failure after the marketplace was added. Why: each shows what happened and installs nothing. Verify: `claude plugin test`, one case for each.
+6. Draw the panel from the list file, taking its path as a setting, with the date and each item's status and reason. Why: each item shows installed, installable or why not; manual, local and project items have no Install button. Verify: `claude plugin test` with one fixture item of each kind.
+7. Add the Claude Code Install button with a confirm showing the source and exact commands. Why: confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing. Verify: live run in the throwaway folder, once cancelling and once confirming.
+8. Add the Codex Install button, finding the `codex` program on `PATH` or inside the ChatGPT app. Why: confirming Install on a Codex item shows it in `codex plugin list`. Verify: live run using an empty `CODEX_HOME`.
+9. Handle a missing list or Codex CLI, a repository without access, a flagged or blocked source and a failure after the marketplace was added. Why: each shows what happened and installs nothing. Verify: `claude plugin test`, one case for each.
 
 ### Phase: Ship
 
-9. Write `README.md` with the two commands that install the mod and the `git show` command that takes only the list file from the backup, then, with your yes, create the repository and push. Why: the walk in Verification starts on a machine that has neither the mod nor the list. Verify: follow the README in a fresh clone and a fresh `CLAUDE_CONFIG_DIR`.
+10. Write `README.md` with the two commands that install the mod and the `git show` command that takes only the list file from the backup, then, with your yes, create the repository and push. Why: the walk in Verification starts on a machine that has neither the mod nor the list. Verify: follow the README in a fresh clone and a fresh `CLAUDE_CONFIG_DIR`.
 
 ## Acceptance Criteria
 
@@ -139,6 +148,7 @@ All paths are in the mod's new repository, not in `devrelay-agent`.
 - [ ] A missing list or Codex CLI, a repo without access, a flagged or blocked source, or a failure after the marketplace was added shows what happened and installs nothing (`claude plugin test`).
 - [ ] The saved list, opened without the mod, shows each installable item's commands, ready to copy (test).
 - [ ] The saved list holds no secrets, email address or home path (test on a fixture).
+- [ ] A shared copy made by agent sync does not hold the list file, while a backup does (test).
 - [ ] `claude plugin validate` and `claude plugin test` pass in the mod's repository.
 
 ## Verification
