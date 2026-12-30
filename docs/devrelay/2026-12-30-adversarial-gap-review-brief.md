@@ -6,9 +6,12 @@ updated: 2026-12-30
 repo: shawn-sandy/devrelay-agent
 priority: Medium
 difficulty: Medium
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/116
 ---
 
 # Implementation brief: Adversarial pass in the gap review
+
+**Issue:** [#116](https://github.com/shawn-sandy/devrelay-agent/issues/116)
 
 **Goal:** The gap review also attacks the plan, so weaknesses its writer cannot see reach the developer before approval.
 
