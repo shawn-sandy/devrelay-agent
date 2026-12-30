@@ -25,6 +25,10 @@ An allow list, per agent. Anything else is never read.
 | Shared skills | `~/.agents` | `skills`, `.skill-lock.json` |
 | ChatGPT | `--chatgpt DIR`, else `~/agent-sync/chatgpt` | `.md` and `.txt` files, and the folders `skills`, `instructions`, `gpts`, `prompts` |
 
+**Skills synced from the claude.ai account are never saved or shared**: everything under `skills/synced/` in Claude Code's folder, and links that lead there. They return when the developer signs in. Every other skill's files are saved.
+
+A backup also holds `SKILLS.md`, a list of the skills found in these folders: each one's name, folder, source where `~/.agents/.skill-lock.json` records one, and whether it is synced. It is for reading; nothing is installed from it. A shared copy does not hold it, because it can name private skills.
+
 ChatGPT has no folder to read. The developer exports or copies what they want into the import folder by hand. Nothing signs in to any service.
 
 Sign-in and key files, sessions, history and memories are never saved. A listed file that looks like it holds a secret is left out whole. Pattern matching cannot catch every secret: say so.
@@ -46,7 +50,9 @@ Sign-in and key files, sessions, history and memories are never saved. A listed 
 
    Each computer writes its own branch, `machines/<name>`. Pass `--machine NAME` to choose the name; the clone remembers it. A run with nothing new adds no commit. The script pushes only when the repository has an `origin`.
 4. Offer to save `{"repo": "PATH"}` to `~/.agent-sync.json` if it is not there.
-5. Report the branch, the commit, whether it was pushed, and **every file left out, to be added back by hand**.
+5. Report the branch, the commit, whether it was pushed, how many account-synced skills were skipped, and **every file left out, to be added back by hand**.
+
+A backup made before synced skills were skipped still holds them in its git history. A new run removes them from the latest commit only; do not rewrite history to shrink it.
 
 A `STOP` line means stop: say what it says. Never force-push, rewrite history or edit a file to get past the secret check.
 
@@ -70,5 +76,7 @@ It can run unattended, for example on a schedule: the same files are left out, a
    ```
 
    This sends the copy as it stands in the folder; nothing is built again. Changes made by hand are added first and it stops once so they can be read. Writing the copy again replaces hand changes.
+
+Report how many account-synced skills were skipped.
 
 Shared skills written by other people keep their own licences. Say so if the copy holds them.

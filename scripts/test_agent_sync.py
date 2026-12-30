@@ -108,7 +108,7 @@ class Backup(Case):
         code, out = self.run_tool("backup", "--repo", repo, "--machine", "laptop")
         self.assertEqual(code, 0, out)
         saved = git(bare, "ls-tree", "-r", "--name-only", "machines/laptop").split()
-        self.assertEqual(sorted(saved), sorted(SAVED + [".agent-sync.json"]))
+        self.assertEqual(sorted(saved), sorted(SAVED + [".agent-sync.json", "SKILLS.md"]))
         code, out = self.run_tool("backup", "--repo", repo)  # the name is remembered by the clone
         self.assertEqual(code, 0, out)
         self.assertIn("none, no changes", out)
@@ -460,6 +460,95 @@ class Restore(Case):
         code, out = self.run_tool("restore", "http://example.com/x.git")
         self.assertEqual(code, 1)
         self.assertIn("https", out)
+
+
+SYNCED = ".claude/skills/synced/bucket-1"
+
+
+class Skills(Case):
+    def machine(self):
+        self.fake_machine()
+        record = {"version": 3, "skills": {"tidy": {"source": "acme/skills"}, "gone": {"source": "acme/gone"}}}
+        write(self.home, {".agents/.skill-lock.json": json.dumps(record),
+                          f"{SYNCED}/manifest.json": "{}",
+                          f"{SYNCED}/pdf/SKILL.md": "from the account\n",
+                          f"{SYNCED}/pdf/scripts/run.py": "x",
+                          f"{SYNCED}/pdf/example/SKILL.md": "part of pdf\n",
+                          f"{SYNCED}/docx/SKILL.md": "from the account\n",
+                          ".codex/skills/mine/SKILL.md": "mine\n",
+                          ".codex/skills/mine/notes.txt": "kept\n"})
+        (self.home / ".claude/skills/tidy").symlink_to(self.home / ".agents/skills/tidy", target_is_directory=True)
+        (self.home / ".claude/skills/pdf-link").symlink_to(self.home / SYNCED / "pdf", target_is_directory=True)
+
+    def backed_up(self):
+        repo = self.tmp / "backup"
+        code, out = self.run_tool("backup", "--repo", repo, "--machine", "laptop")
+        self.assertEqual(code, 0, out)
+        return repo, out
+
+    def test_backup_leaves_synced_skills_out_keeps_the_others_and_lists_them_all(self):
+        self.machine()
+        repo, out = self.backed_up()
+        self.assertIn("Skipped: 2 account-synced skill(s)", out)
+        saved = git(repo, "ls-tree", "-r", "--name-only", "machines/laptop").split()
+        self.assertEqual([n for n in saved if "synced" in n or "pdf" in n or "docx" in n], [])
+        for name in ("codex/skills/mine/notes.txt", "agents/skills/tidy/SKILL.md", "claude/skills/tidy/SKILL.md",
+                     "claude/skills/deploy/SKILL.md"):
+            self.assertIn(name, saved)
+        listing = git(repo, "show", "machines/laptop:SKILLS.md")
+        for row in ("| tidy | agents/skills | acme/skills |  |", "| tidy | claude/skills | acme/skills |  |",
+                    "| mine | codex/skills |  |  |", "| deploy | claude/skills |  |  |",
+                    "| pdf | claude/skills |  | yes |", "| docx | claude/skills |  | yes |"):
+            self.assertIn(row, listing)
+        self.assertNotIn("acme/gone", listing)
+        code, out = self.run_tool("backup", "--repo", repo)
+        self.assertIn("none, no changes", out)
+        code, out = self.run_tool("backup", "--dry-run")
+        self.assertIn("SKILLS.md", out)
+        self.assertIn("Skipped: 2 account-synced skill(s)", out)
+
+    def test_the_list_holds_no_secret_or_password_from_the_install_record(self):
+        planted = PLANTED["claude/settings.json"]
+        record = {"skills": {"a": {"sourceUrl": "https://me:pw@git.example/a.git"}, "b": {"source": planted},
+                             "c": "not a record"}}
+        write(self.home, {".agents/.skill-lock.json": json.dumps(record),
+                          **{f".agents/skills/{n}/SKILL.md": "x" for n in "abc"}})
+        repo, _ = self.backed_up()
+        listing = git(repo, "show", "machines/laptop:SKILLS.md")
+        self.assertIn("https://***@git.example/a.git", listing)
+        self.assertNotIn(planted, listing)
+
+    def test_share_takes_neither_synced_skills_nor_the_list(self):
+        self.machine()
+        out_dir = self.tmp / "public-copy"
+        code, out = self.run_tool("share", "--out", out_dir)
+        self.assertEqual(code, 0, out)
+        self.assertIn("Skipped: 2 account-synced skill(s)", out)
+        copy = snapshot(out_dir)
+        self.assertNotIn("SKILLS.md", copy)
+        self.assertEqual([n for n in copy if "synced" in n or "pdf" in n], [])
+        self.assertIn("codex/skills/mine/notes.txt", copy)
+
+    def test_restore_skips_synced_skills_from_older_backups(self):
+        old = {"skills/synced/bucket-1/pdf/SKILL.md": "old copy\n", "skills/synced/bucket-1/manifest.json": "{}",
+               "skills/own/SKILL.md": "own\n"}
+        agent_sync_backup = {".agent-sync.json": '{"kind": "backup"}', "SKILLS.md": "list\n",
+                             **{f"claude/{n}": text for n, text in old.items()}}
+        for number, files in enumerate((agent_sync_backup, old)):  # the second is a settings-sync backup
+            source = self.tmp / f"old{number}"
+            write(source, files)
+            git(source, "init", "-q")
+            git(source, "add", "-A")
+            git(source, "commit", "-qm", "backup")
+            new = self.tmp / f"sam{number}"
+            self.use(new)
+            code, preview = self.run_tool("restore", source)
+            self.assertIn("Skipped: 1 account-synced skill(s)", preview)
+            self.assertEqual("Skill list: SKILLS.md" in preview, number == 0)
+            self.assertNotIn("not on the list", preview)
+            code, out = self.run_tool("restore", source, "--apply", preview.rsplit("--apply ", 1)[1].strip())
+            self.assertEqual(code, 0, out)
+            self.assertEqual(sorted(snapshot(new)), [".claude/skills/own/SKILL.md"])
 
 
 class Share(Case):
