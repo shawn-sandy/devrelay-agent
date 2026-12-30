@@ -122,8 +122,13 @@ The first seven paths are in the mod's new repository; the rest are in `devrelay
 
 ### Phase: Prove the untried parts
 
-1. Build a throwaway mod in a scratch folder with one panel and one Install button, and run it, then `claude plugin install` and `codex plugin add` against empty `CLAUDE_CONFIG_DIR` and `CODEX_HOME` folders. Why: "show me skills" opens the panel and confirming Install shows the item in `claude plugin list` and `codex plugin list` all rest on behaviour nobody has tried. Verify: a short note of what opened and what installed; if the panel or an install fails, stop and report before step 2.
-   Blocked: waiting on the Install and Confirm result from the live run. In that run "show me skills" opened the panel and listed `impeccable`, but it did not appear to take keyboard focus, nothing could be clicked, and it did not say how to install. Done so far (2026-12-30, Claude Code 2.1.358, codex-cli 0.180.0-alpha.5.1): `impeccable` 4.13.22 installed from `pbakaus/impeccable` into an empty `CLAUDE_CONFIG_DIR` and into an empty `CODEX_HOME`, which read its `.claude-plugin/marketplace.json`, and each tool listed it. The throwaway mod passes its 2 tests.
+1. [x] Build a throwaway mod in a scratch folder with one panel and one Install button, and run it, then `claude plugin install` and `codex plugin add` against empty `CLAUDE_CONFIG_DIR` and `CODEX_HOME` folders. Why: "show me skills" opens the panel and confirming Install shows the item in `claude plugin list` and `codex plugin list` all rest on behaviour nobody has tried. Verify: a short note of what opened and what installed; if the panel or an install fails, stop and report before step 2.
+   Result (2026-12-30, Claude Code 2.1.358, codex-cli 0.180.0-alpha.5.1): passes.
+   - Panel: "show me skills" opened it in a signed-in terminal session with an empty `CLAUDE_CONFIG_DIR`, the mod loaded with `--plugin-dir`.
+   - Install button: after focusing the panel with ctrl+x then Tab, Install showed the two commands and `y` confirmed. `claude plugin list` in that folder then showed `impeccable` 4.13.22 enabled, from `pbakaus/impeccable`.
+   - Commands run directly: `impeccable` installed into empty `CLAUDE_CONFIG_DIR` and `CODEX_HOME` folders, and each tool listed it. Codex read the `.claude-plugin/marketplace.json`.
+   - Problems: the panel did not take focus on open, clicking did nothing, and no clickable button or key hint was evident.
+   - Not tried: Cancel in a live run, a Codex install from the panel, using the plugin in a new session.
 
 ### Phase: The list
 
@@ -135,7 +140,7 @@ The first seven paths are in the mod's new repository; the rest are in `devrelay
 ### Phase: The panel and Install
 
 6. Draw the panel from the list file, taking its path as a setting, with the date and each item's status and reason. Why: each item shows installed, installable or why not; manual, local and project items have no Install button. Verify: `claude plugin test` with one fixture item of each kind.
-   Found in step 1: `focus: true` on `$.ui.open` is only a request, honoured while the prompt has the keys over an empty composer. Ask for focus on open, test it from the typed phrase, and always show how to reach and press Install (ctrl+x then Tab, then the key) for when focus is refused.
+   Found in step 1: `focus: true` on `$.ui.open` is only a request, honoured while the prompt has the keys over an empty composer. Ask for focus on open, test it from the typed phrase, and always show on screen how to reach the panel and which keys press Install, Confirm and Cancel (ctrl+x then Tab, then `i`, `y` or `n` in the test), without relying on clicks.
 
 7. Add the Claude Code Install button with a confirm showing the source and exact commands. Why: confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing. Verify: live run in the throwaway folder, once cancelling and once confirming.
 8. Add the Codex Install button, finding the `codex` program on `PATH` or inside the ChatGPT app. Why: confirming Install on a Codex item shows it in `codex plugin list`. Verify: live run using an empty `CODEX_HOME`.
