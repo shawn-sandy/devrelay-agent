@@ -15,7 +15,7 @@ export type SkillList = { version: 1; saved: string; items: Item[]; notes: strin
 
 const OLD = 'old settings'
 const BUNDLES = 'https://raw.githubusercontent.com/anthropics/skills/main/.claude-plugin/marketplace.json'
-const CODEX = ['codex', '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex']
+export const CODEX = ['codex', '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex']
 // Names and addresses end up in commands people paste into a shell, so nothing with shell syntax passes.
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const REPO = /^(?:[A-Za-z0-9][\w.-]*\/[\w.-]+|(?:https:\/\/|ssh:\/\/|git@)[\w.@:/~%+-]+)$/
@@ -61,9 +61,9 @@ export function installCommands(item: Item): string[][] {
 
 class Stop extends Error {}
 
-const record = (value: unknown): Record<string, unknown> =>
+export const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
-const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+export const text = (value: unknown): string => (typeof value === 'string' ? value : '')
 
 function parse(raw: string, what: string): unknown {
   try {
@@ -74,7 +74,7 @@ function parse(raw: string, what: string): unknown {
 }
 
 /** A marketplace's address as `marketplace add` takes it; null for a folder or file on one computer. */
-function address(source: unknown): string | null {
+export function address(source: unknown): string | null {
   const from = record(source)
   if (from.source === 'github') return text(from.repo) || null
   if (from.source === 'git' || from.source === 'url') return text(from.url) || null
@@ -106,11 +106,11 @@ export function resolve(known: Known, label: string, plugin: string): { source: 
   return { source: { repo, marketplace: names[0]!, plugin } }
 }
 
-async function json($: EngineInterface, path: string): Promise<unknown> {
+export async function json($: EngineInterface, path: string): Promise<unknown> {
   return (await $.fs.exists(path)) ? parse(await $.fs.read(path), path) : undefined
 }
 
-async function run($: EngineInterface, argv: string[], timeoutMs = 60000): Promise<string | null> {
+export async function run($: EngineInterface, argv: string[], timeoutMs = 60000): Promise<string | null> {
   try {
     const ran = await $.process.run(argv, { timeoutMs })
     return ran.exitCode === 0 && !ran.isStdoutTruncated ? ran.stdout : null
@@ -138,7 +138,7 @@ async function synced($: EngineInterface, folder: string, key: 'plugins' | 'skil
   return found
 }
 
-async function skillNames($: EngineInterface, folder: string): Promise<string[]> {
+export async function skillNames($: EngineInterface, folder: string): Promise<string[]> {
   if (!(await $.fs.exists(folder))) return []
   const names: string[] = []
   for (const entry of await $.fs.list(folder)) {
@@ -161,13 +161,36 @@ function merge(items: Item[]): Item[] {
 
 const FENCE = '```json your-skills'
 
+/** An item read from a file, which anyone may have edited: only a source that passes the same checks stays. */
+function checked(raw: Record<string, unknown>): Item {
+  const item: Item = {
+    tool: raw.tool === 'codex' ? 'codex' : 'claude',
+    kind: raw.kind === 'skill' ? 'skill' : 'plugin',
+    name: redact(text(raw.name), ''),
+    from: (Array.isArray(raw.from) ? raw.from : []).map(one => redact(text(one), '')),
+  }
+  const source = record(raw.source)
+  const [repo, marketplace, plugin] = [text(source.repo), text(source.marketplace), text(source.plugin)]
+  if (REPO.test(repo) && !SIGN_IN.test(repo) && NAME.test(marketplace) && NAME.test(plugin)) item.source = { repo, marketplace, plugin }
+  else item.manual = redact(text(raw.manual), '') || 'its recorded source cannot be used in a command'
+  if (raw.inCodex === true) item.inCodex = true
+  return item
+}
+
 export function readList(markdown: string): SkillList | null {
   const start = markdown.indexOf(`\n${FENCE}\n`)
   const end = markdown.indexOf('\n```\n', start + FENCE.length)
   if (start < 0 || end < 0) return null
   try {
-    const list = JSON.parse(markdown.slice(start + FENCE.length + 2, end)) as SkillList
-    return list.version === 1 && Array.isArray(list.items) ? list : null
+    const list = record(JSON.parse(markdown.slice(start + FENCE.length + 2, end)))
+    if (list.version !== 1 || !Array.isArray(list.items)) return null
+    const items = list.items.map(record).filter(item => text(item.name) && (item.tool === 'claude' || item.tool === 'codex'))
+    return {
+      version: 1,
+      saved: redact(text(list.saved), ''),
+      items: items.map(checked),
+      notes: (Array.isArray(list.notes) ? list.notes : []).map(line => redact(text(line), '')),
+    }
   } catch {
     return null
   }
@@ -331,9 +354,13 @@ async function gather($: EngineInterface, config: string, home: string, oldPath:
   return { version: 1, saved, items: merge(items), notes }
 }
 
-export async function saveList($: EngineInterface, oldPath: string): Promise<string> {
+export async function folders($: EngineInterface): Promise<{ home: string; config: string }> {
   const home = (await $.env.get('HOME')) ?? ''
-  const config = (await $.env.get('CLAUDE_CONFIG_DIR')) || `${home}/.claude`
+  return { home, config: (await $.env.get('CLAUDE_CONFIG_DIR')) || `${home}/.claude` }
+}
+
+export async function saveList($: EngineInterface, oldPath: string): Promise<string> {
+  const { home, config } = await folders($)
   const path = `${config}/reference/my-skills.md`
   try {
     const list = await gather($, config, home, oldPath)

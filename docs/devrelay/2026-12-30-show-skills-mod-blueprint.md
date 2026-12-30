@@ -163,9 +163,10 @@ What a second plugin changes here (read on 2026-12-30):
 
 ### Phase: The panel and Install
 
-6. Draw the panel from the list file, taking its path as a setting, with the date and each item's status and reason. Why: each item shows installed, installable or why not; manual, local and project items have no Install button. Verify: `claude plugin test` with one fixture item of each kind.
+6. [x] Draw the panel from the list file, taking its path as a setting, with the date and each item's status and reason. Why: each item shows installed, installable or why not; manual, local and project items have no Install button. Verify: `claude plugin test` with one fixture item of each kind.
    Found in step 2: after the hook drops the typed phrase, Claude Code puts it back in the prompt, so the composer is not empty and focus is refused. Try to clear it before asking for focus.
    Found in step 1: `focus: true` on `$.ui.open` is only a request, honoured while the prompt has the keys over an empty composer. Ask for focus on open, test it from the typed phrase, and always show on screen how to reach the panel and which keys press Install, Confirm and Cancel (ctrl+x then Tab, then `i`, `y` or `n` in the test), without relying on clicks.
+   Result (2026-12-30): passes. `claude plugin test` covers one item of each kind on a pretend computer. The panel has three views (can install, installed, no install), pages, a key hint on screen, and a `listPath` setting. It reads what is installed when it opens.
 
 7. Add the Claude Code Install button with a confirm showing the source and exact commands. Why: confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing. Verify: live run in the throwaway folder, once cancelling and once confirming.
 8. Add the Codex Install button, finding the `codex` program on `PATH` or inside the ChatGPT app. Why: confirming Install on a Codex item shows it in `codex plugin list`. Verify: live run using an empty `CODEX_HOME`.
@@ -179,7 +180,7 @@ What a second plugin changes here (read on 2026-12-30):
 
 - [x] After installing the mod from a local folder marketplace, "show me skills" opens the panel (terminal run).
 - [x] The list saved from fixture settings and account files holds every plugin and skill in them, with its source (test).
-- [ ] With that list, each item shows installed, installable or why not; manual, local and project items have no Install button (`claude plugin test`).
+- [x] With that list, each item shows installed, installable or why not; manual, local and project items have no Install button (`claude plugin test`).
 - [ ] Confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing (live run, throwaway folder).
 - [ ] Confirming Install on a Codex item shows it in `codex plugin list`, using an empty `CODEX_HOME` (live run).
 - [ ] A missing list or Codex CLI, a repo without access, a flagged or blocked source, or a failure after the marketplace was added shows what happened and installs nothing (`claude plugin test`).

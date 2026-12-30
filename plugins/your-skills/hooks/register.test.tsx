@@ -1,25 +1,62 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
-const PANE = {
+import { computer } from '../tests/fixtures/computer'
+import { commands, files, HOME, LIST } from '../tests/fixtures/machine'
+import { renderList } from './list'
+import type { Item } from './list'
+
+export const PANE = {
   plugin: 'your-skills',
   component: 'Pane',
   requestId: 'your-skills',
-  props: { title: 'Your skills', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  props: { title: 'Your skills', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
 } as const
 
 const TYPED = { wait: false, origin: { kind: 'composer' } } as const
+export const OPEN = { command: 'your-skills', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } } as const
 
-test('the phrase opens the panel and is not sent on', async ($, on) => {
+const source = (repo: string, marketplace: string, plugin: string) => ({ source: { repo, marketplace, plugin } })
+const item = (name: string, rest: Partial<Item>): Item => ({ tool: 'claude', kind: 'plugin', name, from: ['this computer'], ...rest })
+
+/** One item of each kind. */
+export const ITEMS: Item[] = [
+  item('fresh', source('acme/fresh', 'fresh-market', 'fresh')),
+  item('here', source('acme/plugins', 'acme', 'here')),
+  item('clash', source('someone/else', 'acme', 'clash')),
+  item('elsewhere', { manual: 'uploaded to your account; download it from claude.ai' }),
+  item('mine', { kind: 'skill', manual: 'a local skill: copy its folder' }),
+  item('theirs', { kind: 'skill', manual: 'a project skill: copy its folder' }),
+  item('codex-fresh', { tool: 'codex', ...source('acme/fresh', 'fresh-market', 'codex-fresh') }),
+]
+
+export const disk = (items: Item[] = ITEMS) => ({ ...files(), [LIST]: renderList({ version: 1, saved: '2030-01-02', items, notes: [] }) })
+
+export const answers = (): Record<string, string> => ({
+  ...commands(),
+  'codex --version': 'codex-cli 1.0',
+  'codex plugin marketplace list --json': JSON.stringify({ marketplaces: [] }),
+})
+
+test('the phrase opens the panel, empties the prompt and is not sent on', async ($, on) => {
   const opened: string[] = []
+  const filled: string[] = []
+  computer(on, disk(), answers(), false)
+  const clock = mock.clock(on)
   on('ui.open', (_, e) => {
     opened.push(e.id)
     return { value: { isPlaced: true } }
   })
+  on('prompt.read', () => ({ value: { text: 'show me skills', cursor: 14 } }))
+  on('prompt.fill', (_, e) => {
+    filled.push(e.text)
+    return { isFilled: true }
+  })
   on('prompt.submit', (_, e) => ({ text: e.text }))
 
-  for (const text of ['show me skills', ' Show me my skills. ']) {
-    expect((await $.prompt.submit({ ...TYPED, text })).drop).toBe('Opened Your skills.')
-  }
+  expect((await $.prompt.submit({ ...TYPED, text: ' Show me my skills. ' })).drop).toBe('Opened Your skills.')
+  await clock.advance(200)
+
+  expect(filled).toEqual([''])
   expect(opened).toEqual(['your-skills', 'your-skills'])
 })
 
@@ -37,28 +74,35 @@ test('another prompt passes through', async ($, on) => {
   expect(opened).toBe(0)
 })
 
-test('the command opens the panel', async ($, on) => {
-  const opened: string[] = []
-  on('ui.open', (_, e) => {
-    opened.push(e.id)
-    return { value: { isPlaced: true } }
-  })
+test('each item shows installed, installable or why not', async ($, on) => {
+  computer(on, disk(), answers())
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  await $.command.run(OPEN)
 
-  const answer = await $.command.run({
-    command: 'your-skills',
-    args: '',
-    origin: { kind: 'composer' },
-    presentation: { isFullscreen: true, columns: 120 },
-  })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const words = async () => (await ui.findAll({ type: 'Text' })).map(found => found.text).join('\n')
 
-  expect(answer.text).toBe('Opened Your skills.')
-  expect(opened).toEqual(['your-skills'])
+  expect(await words()).toContain('List saved 2030-01-02.')
+  expect(await words()).toContain('fresh (plugin)')
+  expect(await words()).toContain('codex-fresh (Codex)')
+  expect(await words()).not.toContain('elsewhere')
+  await ui.press({ key: 'installed' })
+  expect(await words()).toContain('here (plugin)')
+  expect(await words()).toContain('mine (skill)')
+  await ui.press({ key: 'manual' })
+  expect(await words()).toContain('uploaded to your account')
+  expect(await words()).toContain('a project skill')
+  expect(await words()).toContain('flagged: the marketplace "acme"')
+  expect(await ui.findAll({ type: 'Button', text: /Install / })).toEqual([])
 })
 
-test('the panel says there is no list yet', async $ => {
-  for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount({ ...PANE, surface })
-    expect(await ui.find({ type: 'Text', text: /No list saved yet/ })).toBeDefined()
-    await ui.unmount()
-  }
+test('a list file elsewhere is read, and a missing one is said', { options: { listPath: '~/elsewhere.md' } }, async ($, on) => {
+  computer(on, disk(), answers())
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  await $.command.run(OPEN)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+
+  expect(await ui.find({ type: 'Text', text: /No list saved yet/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: `${HOME}/elsewhere.md` })).toBeDefined()
 })

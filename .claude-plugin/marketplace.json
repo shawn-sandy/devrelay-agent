@@ -24,7 +24,7 @@
     {
       "name": "your-skills",
       "source": "./plugins/your-skills",
-      "description": "A Claude Code panel for your skills and plugins, opened by saying \"show me skills\" or with /your-skills. /your-skills save writes your list, with install commands, to reference/my-skills.md; the panel does not show it yet.",
+      "description": "A Claude Code panel listing your skills and plugins and installing them from the marketplace each came from. Say \"show me skills\" or run /your-skills.",
       "category": "development",
       "tags": [
         "skills"
