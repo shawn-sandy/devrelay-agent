@@ -26,7 +26,7 @@ Saying "show me skills" opens a panel beside the chat listing the skills and plu
 ## Scope
 
 - A command that saves and refreshes a list of your plugins and skills, with each one's source and whether you use it in Codex, readable without your personal account.
-- A mod, shipped as its own marketplace plugin in its own repository.
+- A mod, shipped from this repository as its own plugin, listed beside `devrelay` in the same marketplace.
 - Its panel, opened by "show me skills" or a command, showing the list's date and each item as installed, installable, or needing no or manual install, and why.
 - An Install button that adds the item's existing marketplace if needed, then installs with the normal Claude Code command, or Codex's for Codex items, showing the source and exact commands before you confirm.
 - A plain readable list with each item's commands to copy, for a machine that blocks mods.
@@ -42,7 +42,7 @@ Carried from an earlier brief. A mod is a Claude Code add-on that can draw its o
 - Anthropic skills come from `anthropics/skills` in bundles, such as `document-skills@anthropic-agent-skills`. 12 of the 23 synced to this Mac are in it; the other 11 come with the account.
 - Codex: `codex plugin marketplace add <owner>/<repo>`, then `codex plugin add <name>@<marketplace>`. The CLI is bundled in the ChatGPT app and is not on `PATH` here. [OpenAI's docs](https://developers.openai.com/codex/plugins/build) say its desktop app also reads `.claude-plugin/marketplace.json`; no install has been tried.
 - This Mac's `settings.json` names no plugins; the old Mac's backup enables 43.
-- This list is **not** agent sync's `SKILLS.md` from [PR 114](https://github.com/shawn-sandy/devrelay-agent/pull/114) (open). That one is written by agent sync, lists skill folders only, sits in the backup and is already left out of `share`. This one also holds plugins and sources, is written by the mod and sits in `~/.claude/reference/`, which `share` copies today. It names private skills too, so it gets the same rule.
+- This list is **not** agent sync's `SKILLS.md` from [PR 114](https://github.com/shawn-sandy/devrelay-agent/pull/114) (merged, released as v0.26.0). That one is written by agent sync, lists skill folders only, sits in the backup and is already left out of `share`. This one also holds plugins and sources, is written by the mod and sits in `~/.claude/reference/`, which `share` copies today. It names private skills too, so it gets the same rule.
 
 **Uploads with a marketplace copy** (matched by name; each copy differs in content from the upload):
 
@@ -71,12 +71,14 @@ Carried from an earlier brief. A mod is a Claude Code add-on that can draw its o
 - The mod panel, its buttons and both install routes are untried. Step 1 tests them before anything is built on them.
 - The account's plugin list is read from an undocumented file that an update could change. The save command says so and stops rather than writing a short list.
 
-**Delivery:** Start with a throwaway test of the pane and one install, since both are untried. Then working changes, test evidence and a PR if requested. Creating a repository and pushing each need your yes.
+**Delivery:** Start with a throwaway test of the pane and one install, since both are untried. Then working changes, test evidence and a PR if requested. Pushing and opening a PR each need your yes.
 
 ## Decisions
 
 - A mod, not a plain skill, because it can show a real panel beside the chat with an Install button.
-- The mod ships from its own repository and marketplace, because that is how you ship skills.
+- The mod lives in this repository, where agent sync is. It was to have its own repository; you changed that on 2026-12-30.
+- Assumed: it stays its own plugin, not part of `devrelay`, listed in this repository's `.claude-plugin/marketplace.json`.
+- Assumed: the plugin is `your-skills`, in `plugins/your-skills/`, starting at version 0.1.0.
 - The list travels in your private backup repository, so the work machine signs in to your personal GitHub.
 - Codex items come from what Codex has installed where you save the list.
 - Anthropic directory items are listed as manual.
@@ -84,34 +86,46 @@ Carried from an earlier brief. A mod is a Claude Code add-on that can draw its o
 - The terminal is enough on the work machine.
 - Assumed: the list is one file, `~/.claude/reference/my-skills.md`, readable on its own, with the data the panel reads in a block inside it.
 - Assumed: only that file is taken from the backup, not a full restore.
-- Assumed: a shared copy never holds the list, as with `SKILLS.md`, because it can name private skills. This takes a small change to `agent-sync`, built after PR 114.
+- Assumed: a shared copy never holds the list, as with `SKILLS.md`, because it can name private skills. This takes a small change to `agent-sync`, built on PR 114, now merged.
 - Assumed: the list combines the account plugins synced to this computer (an undocumented file), this computer's settings and, once, the old Mac's settings.
 - Assumed: the three upload matches are written into the list by name, because matching names alone could pick a stranger's plugin.
 
 ## Files
 
-The first seven paths are in the mod's new repository; the rest are in `devrelay-agent`.
+All paths are in `devrelay-agent`.
 
-- .claude-plugin/plugin.json (new) — the mod's manifest
-- .claude-plugin/marketplace.json (new) — its own marketplace
-- hooks/register.tsx (new) — the command, the panel and the Install buttons
-- hooks/list.ts (new) — reads the sources and writes the list
-- hooks/register.test.tsx (new) — tests on fixtures
-- tests/fixtures/ (new) — settings and account files with no real data
-- README.md (new) — install commands and how to fetch the list at work
+- plugins/your-skills/.claude-plugin/plugin.json (new) — the mod's manifest
+- plugins/your-skills/hooks/hooks.json (new) — names the module
+- plugins/your-skills/hooks/register.tsx (new) — the command, the panel and the Install buttons
+- plugins/your-skills/hooks/list.ts (new) — reads the sources and writes the list
+- plugins/your-skills/hooks/register.test.tsx (new) — tests on fixtures
+- plugins/your-skills/types/index.d.ts (new) — the values the mod keeps
+- plugins/your-skills/tests/fixtures/ (new) — settings and account files with no real data
+- plugins/your-skills/README.md (new) — install commands and how to fetch the list at work
+- .claude-plugin/marketplace.json (modified) — lists the second plugin
+- scripts/validate_marketplace.py and scripts/test_marketplace.py (modified) — allow the second plugin and check it
+- scripts/check_version_bump.py and scripts/test_version_bump.py (modified) — a change to the mod must raise its version
+- .github/workflows/validate.yml (modified) — validates and tests the mod
+- README.md (modified) — says there are two plugins
 - plugins/devrelay/skills/agent-sync/scripts/agent_sync.py (modified) — `share` leaves the list out
 - plugins/devrelay/skills/agent-sync/SKILL.md (modified) — says so
 - scripts/test_agent_sync.py (modified) — tests it
-- plugins/devrelay/.claude-plugin/plugin.json and CHANGELOG.md (modified) — the version bump the repository requires
+- plugins/devrelay/.claude-plugin/plugin.json, CHANGELOG.md, README.md and docs/usage-guide.md (modified) — the `devrelay` version bump for the agent sync change
+
+What a second plugin changes here (read on 2026-12-30):
+
+- `validate_marketplace.py` fails on more than one plugin, and on any plugin name but `devrelay`.
+- `check_version_bump.py` watches only `plugins/devrelay`, so a change to the mod could ship without a new version, and people who installed it may not get it.
+- The `validate` workflow runs `claude plugin validate --strict` and `claude plugin test` only on `plugins/devrelay`. It pins Claude Code 2.1.353, and step 1 ran on 2.1.358.
+- The release job tags and writes notes for `devrelay`'s version only. Assumed: the mod gets no GitHub release or CHANGELOG section of its own, and a merge to `main` publishes it.
+- The documented versions (README, CHANGELOG, usage guide) stay `devrelay`'s.
 
 ## Developer Handoff
 
 ### Before starting
 
-- [ ] Name the mod's repository and approve creating it. Why you: it is a new repository under your account. Blocks: steps 2 and 4 to 10. Confirm: say the name, and public or private.
 - [ ] Sign in once in a throwaway `CLAUDE_CONFIG_DIR` for the live runs. Why you: signing in is yours to do. Blocks: steps 1, 7 and 8. Confirm: say "the test folder is signed in" and where it is.
-
-- [ ] Merge agent sync PR 114, or say to build on its branch. Why you: merging is your decision. Blocks: step 3. Confirm: PR 114 shows as merged, or you name the branch.
+- [x] Merge agent sync PR 114, or say to build on its branch. Why you: merging is your decision. Blocks: step 3. Confirm: PR 114 shows as merged, or you name the branch.
 
 ### Before merging
 
@@ -132,8 +146,8 @@ The first seven paths are in the mod's new repository; the rest are in `devrelay
 
 ### Phase: The list
 
-2. Create the mod's repository locally with `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and an empty panel opened by a command and by "show me skills". Why: after installing the mod from a local folder marketplace, "show me skills" opens the panel. Verify: add the folder as a marketplace, install, and say "show me skills" in a terminal session.
-3. Make `share` in `agent_sync.py` leave out `claude/reference/my-skills.md`, with its test, documentation and version bump. Why: a shared copy made by agent sync does not hold the list file; this lands before the save command writes a real one. Verify: `python3 scripts/test_agent_sync.py` passes, with a case where `backup` holds the file and `share` does not.
+2. Add the plugin in `plugins/your-skills/` with its manifest and an empty panel opened by a command and by "show me skills", list it in `.claude-plugin/marketplace.json`, and update the marketplace check, version check and workflow for two plugins. Why: after installing the mod from a local folder marketplace, "show me skills" opens the panel. Verify: `python3 scripts/validate_marketplace.py` and `python3 -m unittest discover -s scripts -p "test_*.py"` pass, with a case where a mod change without a version bump fails; then add this checkout as a marketplace, install `your-skills@devrelay`, and say "show me skills" in a terminal session.
+3. Bring `main` into this branch, which predates PR 114, and make `share` in `agent_sync.py` leave out `claude/reference/my-skills.md`, with its test, documentation and version bump. Why: a shared copy made by agent sync does not hold the list file; this lands before the save command writes a real one. Verify: `python3 scripts/test_agent_sync.py` passes, with a case where `backup` holds the file and `share` does not.
 4. Write the save command in `hooks/list.ts`, reading account files, settings (including a second settings file for the old Mac), local and project skills, `codex plugin list` and the `anthropics/skills` bundles, and writing the one list file. Why: the list saved from fixtures holds every plugin and skill in them, with its source. Verify: `claude plugin test` compares the saved list with the fixtures item by item.
 5. Add to the saved file each installable item's commands, the source reasons for manual items, and redaction of secrets, email addresses and home paths. Why: the list opened without the mod shows each item's commands, and holds no secrets, email address or home path. Verify: `claude plugin test` on a fixture that plants each of the three; then read the file as plain Markdown.
 
@@ -148,7 +162,7 @@ The first seven paths are in the mod's new repository; the rest are in `devrelay
 
 ### Phase: Ship
 
-10. Write `README.md` with the two commands that install the mod and the `git show` command that takes only the list file from the backup, then, with your yes, create the repository and push. Why: the walk in Verification starts on a machine that has neither the mod nor the list. Verify: follow the README in a fresh clone and a fresh `CLAUDE_CONFIG_DIR`.
+10. Write the mod's `README.md` with the two commands that install it and the `git show` command that takes only the list file from the backup, mention the mod in the root README, then, with your yes, push and open the pull request. Why: the walk in Verification starts on a machine that has neither the mod nor the list. Verify: follow the README in a fresh clone and a fresh `CLAUDE_CONFIG_DIR`.
 
 ## Acceptance Criteria
 
@@ -161,12 +175,8 @@ The first seven paths are in the mod's new repository; the rest are in `devrelay
 - [ ] The saved list, opened without the mod, shows each installable item's commands, ready to copy (test).
 - [ ] The saved list holds no secrets, email address or home path (test on a fixture).
 - [ ] A shared copy made by agent sync does not hold the list file, while a backup does (test).
-- [ ] `claude plugin validate` and `claude plugin test` pass in the mod's repository.
+- [ ] `claude plugin validate` and `claude plugin test` pass for `plugins/your-skills`, in this checkout and in the `validate` workflow.
 
 ## Verification
 
 Save the list. In a fresh `CLAUDE_CONFIG_DIR`, install the mod, say "show me skills", install `impeccable` and one Codex item, start a new session in each tool and use them.
-
-## Open Questions
-
-- Should the mod's repository be public? Assumed: yes, so the mod installs without a sign-in. It holds none of your list. You confirm when you name it.
