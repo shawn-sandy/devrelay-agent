@@ -124,7 +124,7 @@ What a second plugin changes here (read on 2026-12-30):
 
 ### Before starting
 
-- [ ] Sign in once in a throwaway `CLAUDE_CONFIG_DIR` for the live runs. Why you: signing in is yours to do. Blocks: steps 1, 7 and 8. Confirm: say "the test folder is signed in" and where it is.
+- [x] Sign in once in a throwaway `CLAUDE_CONFIG_DIR` for the live runs. Why you: signing in is yours to do. Blocks: steps 1, 7 and 8. Confirm: say "the test folder is signed in" and where it is.
 - [x] Merge agent sync PR 114, or say to build on its branch. Why you: merging is your decision. Blocks: step 3. Confirm: PR 114 shows as merged, or you name the branch.
 
 ### Before merging
