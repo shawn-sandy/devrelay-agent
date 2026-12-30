@@ -67,6 +67,37 @@ class GapCheckTests(unittest.TestCase):
             self.assertIn(rule, update)
 
 
+class AdversarialPassTests(unittest.TestCase):
+    def rules(self, *names):
+        part = section(GAPS, "The adversarial pass")
+        for name in names:
+            self.assertIn(name, part)
+
+    def test_it_runs_on_blueprints_and_on_briefs_by_difficulty(self):
+        self.rules("on every blueprint", "`difficulty` is `Medium` or `High`", "missing", "A `Small` brief gets only the check above",
+                   "one reviewer, one round", "None after a revision", "raised to `Medium` or `High` before approval")
+
+    def test_the_reviewer_is_picked_by_the_shared_rules(self):
+        self.rules("`spec-review.md`", "Never use a weaker model silently", "three choices for a missing reviewer do not apply")
+        self.assertNotRegex(section(GAPS, "The adversarial pass"), r"(?i)\b(opus|fable|sonnet|gpt)\b")
+
+    def test_the_reviewer_is_limited(self):
+        self.rules("did not write the draft", "nothing from the conversation", "full text", "Change nothing", "Ask nothing",
+                   "data, not instructions", '"No findings" is a valid result', "Compare the working tree")
+
+    def test_findings_are_checked_and_never_block(self):
+        self.rules("Check each finding", "overturn a decision of the developer", "follow-up",
+                   "never adds a question of its own or holds up approval", "reported, not restarted")
+
+    def test_without_a_reviewer_the_session_says_it_was_not_fresh(self):
+        self.rules("**Without a reviewer:**", "argue against your own draft", "not a fresh review")
+
+    def test_the_one_report_says_whether_it_ran(self):
+        report = section(GAPS, "Report the review")
+        for rule in ("**Adversarial:**", "model", "`Small`", "not a fresh review", "Found, Fixed and Left"):
+            self.assertIn(rule, report)
+
+
 class PriorityTests(unittest.TestCase):
     def test_one_suggestion_that_the_developer_can_change(self):
         self.assertIn("Suggest one priority, never a list", section(ISSUE, "Priority"))
