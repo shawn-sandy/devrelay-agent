@@ -557,6 +557,7 @@ def share(args):
     files, left = collect(places)
     # The list can name private skills, so neither it nor a link to it is shared.
     own = places["claude"] / MY_SKILLS
+    held = local_list(places)
 
     def links_to_list(name):
         root, _, rest = name.partition("/")
@@ -565,7 +566,7 @@ def share(args):
         return own.exists() and path.exists() and path.samefile(own)
 
     files = {name: value for name, value in files.items()
-             if not holds_list(name, value[0]) and not links_to_list(name)}
+             if not holds_list(name, value[0], held) and not links_to_list(name)}
     files, dropped = clean_shared(files, personal(args.name or []))
     if not files:
         raise Stop("Nothing to share.")
@@ -622,10 +623,18 @@ def commit_share(out, pushed_ref=None):
     git(out, "update-ref", "refs/heads/main", new)
 
 
-def holds_list(name, data):
-    """Whether a file is Your skills' list, under its own name or another: a restore writes a link to it as a file."""
-    return name.lower() == f"claude/{MY_SKILLS}" or (
+def holds_list(name, data, held=b""):
+    """Whether a file is Your skills' list, under its own name or another: a restore writes a link to it as a file.
+
+    held is this computer's list, which may have been edited past recognising.
+    """
+    return name.lower() == f"claude/{MY_SKILLS}" or (bool(held) and data == held) or (
         data.startswith(b"# My skills and plugins") and b"```json your-skills" in data)
+
+
+def local_list(places):
+    path = places["claude"] / MY_SKILLS
+    return path.read_bytes() if path.is_file() else b""
 
 
 def push_share(out, args):
@@ -636,8 +645,9 @@ def push_share(out, args):
         raise Stop(f"{out} has no record of what was written. Run share without --push again, then read it.")
     git(out, "-c", "core.autocrlf=false", "add", "-u")
     # A copy written before the list was left out can still hold it.
+    held = local_list(roots(args.chatgpt))
     for name in map(os.fsdecode, git(out, "ls-files", "-z").stdout.split(b"\0")):
-        if name and (out / name).is_file() and holds_list(name, (out / name).read_bytes()):
+        if name and (out / name).is_file() and holds_list(name, (out / name).read_bytes(), held):
             raise Stop(f"{name} holds your skills list. Run share without --push to write the copy again.")
     show("Not included, not part of the copy", line(out, "ls-files", "--others").splitlines())
     pushed_ref = f"refs/agent-sync/pushed/{hashlib.sha256(args.push.encode()).hexdigest()[:16]}"

@@ -535,6 +535,8 @@ class Skills(Case):
         write(self.home, {".claude/reference/my-skills.md": "secret-client-skill\n",
                           ".claude/reference/notes.md": "kept\n"})
         (self.home / ".claude/rules").mkdir()
+        # A link to an edited list, as a restore writes it: an ordinary file with the same bytes.
+        write(self.home, {".claude/rules/same.md": "secret-client-skill\n"})
         (self.home / ".claude/rules/link.md").symlink_to(self.home / ".claude/reference/my-skills.md")
         # Where the filesystem ignores case, a link spelled differently reaches the list too.
         other_case = self.home / ".claude/REFERENCE/MY-SKILLS.MD"
@@ -553,6 +555,11 @@ class Skills(Case):
         self.assertNotIn("claude/rules/link.md", copy)
         self.assertNotIn("claude/rules/shout.md", copy)
         self.assertNotIn("claude/rules/restored.md", copy)
+        self.assertNotIn("claude/rules/same.md", copy)
+        write(out_dir, {"claude/reference/notes.md": "secret-client-skill\n"})  # as an earlier version could have
+        code, out = self.run_tool("share", "--out", out_dir, "--push", self.tmp / "nowhere", "--yes")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("holds your skills list", out)
 
     def test_a_shared_copy_neither_restores_nor_pushes_a_skills_list(self):
         held = "# My skills and plugins\n\n```json your-skills\n{}\n```\n"
