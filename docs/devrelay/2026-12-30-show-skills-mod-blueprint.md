@@ -177,7 +177,8 @@ What a second plugin changes here (read on 2026-12-30):
 
 ### Phase: Ship
 
-10. Write the mod's `README.md` with the two commands that install it and the `git show` command that takes only the list file from the backup, mention the mod in the root README, then, with your yes, push and open the pull request. Why: the walk in Verification starts on a machine that has neither the mod nor the list. Verify: follow the README in a fresh clone and a fresh `CLAUDE_CONFIG_DIR`.
+10. [x] Write the mod's `README.md` with the two commands that install it and the `git show` command that takes only the list file from the backup, mention the mod in the root README, then, with your yes, push and open the pull request. Why: the walk in Verification starts on a machine that has neither the mod nor the list. Verify: follow the README in a fresh clone and a fresh `CLAUDE_CONFIG_DIR`.
+   Result (2026-12-30): passes. The mod and root READMEs say how to install it and fetch the list. Walked in a fresh clone and an empty `CLAUDE_CONFIG_DIR`: the two install commands (from the pushed branch) installed `your-skills`, and the `git show` command took only the list from a backup Agent Sync made of an invented computer. The branch is pushed with its pull request.
 
 ## Acceptance Criteria
 

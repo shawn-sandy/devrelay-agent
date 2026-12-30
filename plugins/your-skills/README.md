@@ -49,6 +49,8 @@ git clone YOUR-BACKUP-REPOSITORY agent-backup
 mkdir -p ~/.claude/reference && git -C agent-backup show origin/machines/NAME:claude/reference/my-skills.md > ~/.claude/reference/my-skills.md
 ```
 
+Git may warn that it could not check anything out from a backup repository. That is expected: the second command reads the one file from your computer's branch.
+
 ## Use it
 
 Say `show me skills`, or run `/your-skills`. In a terminal, press the key shown in `[ ]`. If the panel does not take the keys, press ctrl+x then Tab first.
