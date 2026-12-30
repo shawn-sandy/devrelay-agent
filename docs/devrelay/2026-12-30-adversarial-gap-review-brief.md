@@ -1,10 +1,11 @@
 ---
-status: draft
+status: approved
 created: 2026-12-30
 updated: 2026-12-30
 repo: shawn-sandy/devrelay-agent
 priority: Medium
 difficulty: Medium
+issue: none
 ---
 
 # Implementation brief: Adversarial pass in the gap review
@@ -38,4 +39,4 @@ difficulty: Medium
 
 **Delivery:** One pull request with the rule change, tests, the usage guide's Gap check section, changelog and version bump. Pull request 114 edits the last three too, so rebase if it merges first. The notes say ChatGPT and Codex are unverified.
 
-**Approval:** Awaiting approval: "Approve and create an issue", "Approve only" or "Request changes"?
+**Approval:** Approved 2026-12-30 after a gap check, with no issue.
