@@ -86,6 +86,47 @@ test('an account list in an unknown layout saves nothing', async ($, on) => {
   expect(disk[LIST]).toBe('earlier')
 })
 
+test('the list opened without the mod shows the commands to copy', async ($, on) => {
+  const disk = computer(on)
+
+  await $.command.run(save(`save ${OLD_SETTINGS}`))
+
+  const page = disk[LIST]!
+  expect(page).toContain('### here (plugin, also used in Codex)\n\n```bash\nclaude plugin marketplace add acme/plugins\nclaude plugin install here@acme\n```')
+  expect(page).toContain('codex plugin marketplace add https://github.com/acme/plugins.git\ncodex plugin add here@acme\n')
+  expect(page).toContain('- uploaded (plugin), Claude Code: uploaded to your account; download it from claude.ai')
+  expect(page).toContain('- mine (skill), Claude Code: a local skill: copy its folder')
+})
+
+test('the saved list holds no secret, email address or home path', async ($, on) => {
+  // Put together here so that no scanner takes the source file to hold a key.
+  const key = `sk-${'a1'.repeat(12)}`
+  const email = 'pat.doe@corp.io'
+  const disk = files()
+  disk[`${HOME}/.claude/plugins/synced/a1/manifest.json`] = JSON.stringify({
+    plugins: [key, email, `${HOME}/private/market`, '/home/sam/market'].map((marketplaceName, at) => ({
+      name: `planted-${at}`,
+      marketplaceName,
+      marketplaceKind: 'account_marketplace',
+    })),
+  })
+  disk[`${HOME}/.claude/settings.json`] = JSON.stringify({
+    enabledPlugins: { 'signed@closed': true, [`${email}@closed`]: true, 'token@keyed': true },
+    extraKnownMarketplaces: {
+      closed: { source: { source: 'git', url: 'https://pat:hunter2hunter2@git.example/a.git' } },
+      keyed: { source: { source: 'github', repo: `pat/${key}` } },
+    },
+  })
+  computer(on, disk)
+
+  await $.command.run(save('save'))
+
+  const page = disk[LIST]!
+  for (const planted of [key, email, HOME, '/home/sam', 'hunter2']) expect(page).not.toContain(planted)
+  expect(page).toContain('planted-3')
+  expect(readList(page)!.items.filter(item => item.name === 'signed' || item.name === 'token').map(item => item.source)).toEqual([undefined, undefined])
+})
+
 test('without Codex the list is saved and says so', async ($, on) => {
   const run = commands()
   delete run['codex plugin list --json']

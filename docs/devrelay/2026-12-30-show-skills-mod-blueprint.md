@@ -158,7 +158,8 @@ What a second plugin changes here (read on 2026-12-30):
    - The account records a marketplace name only, so a source comes from marketplaces recorded on this computer or in the old settings, matched by name or repository name. Otherwise the item is manual.
    - The upload matches are read from `your-skills.json` beside the settings, not written into the public plugin, so no one else is offered them.
    - What the old settings added is carried into later saves.
-5. Add to the saved file each installable item's commands, the source reasons for manual items, and redaction of secrets, email addresses and home paths. Why: the list opened without the mod shows each item's commands, and holds no secrets, email address or home path. Verify: `claude plugin test` on a fixture that plants each of the three; then read the file as plain Markdown.
+5. [x] Add to the saved file each installable item's commands, the source reasons for manual items, and redaction of secrets, email addresses and home paths. Why: the list opened without the mod shows each item's commands, and holds no secrets, email address or home path. Verify: `claude plugin test` on a fixture that plants each of the three; then read the file as plain Markdown.
+   Result (2026-12-30): passes. `claude plugin test` (10 tests) covers the commands and a fixture that plants a key, an email address, home paths and an address with a password; the file read as plain Markdown. A live save on this Mac, in the test folder with copies of the two account manifests, listed 98 items with no email address or home path. With no old settings file given, 13 had install commands; 40 account plugins had no recorded repository, and no Codex item recorded one. `codex plugin list` once took over 3 minutes, so the save waits up to 5 for it.
 
 ### Phase: The panel and Install
 
@@ -182,8 +183,8 @@ What a second plugin changes here (read on 2026-12-30):
 - [ ] Confirming Install on `impeccable` adds its marketplace and shows it in `claude plugin list`; cancelling changes nothing (live run, throwaway folder).
 - [ ] Confirming Install on a Codex item shows it in `codex plugin list`, using an empty `CODEX_HOME` (live run).
 - [ ] A missing list or Codex CLI, a repo without access, a flagged or blocked source, or a failure after the marketplace was added shows what happened and installs nothing (`claude plugin test`).
-- [ ] The saved list, opened without the mod, shows each installable item's commands, ready to copy (test).
-- [ ] The saved list holds no secrets, email address or home path (test on a fixture).
+- [x] The saved list, opened without the mod, shows each installable item's commands, ready to copy (test).
+- [x] The saved list holds no secrets, email address or home path (test on a fixture).
 - [x] A shared copy made by agent sync does not hold the list file, while a backup does (test).
 - [ ] `claude plugin validate` and `claude plugin test` pass for `plugins/your-skills`, in this checkout and in the `validate` workflow.
 

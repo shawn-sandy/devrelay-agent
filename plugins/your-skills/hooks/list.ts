@@ -20,6 +20,45 @@ const CODEX = ['codex', '/Applications/ChatGPT.app/Contents/Resources/codex-cli/
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const REPO = /^(?:[A-Za-z0-9][\w.-]*\/[\w.-]+|(?:https:\/\/|ssh:\/\/|git@)[\w.@:/~%+-]+)$/
 
+// The shapes agent sync refuses to copy, so the list holds none of them either.
+const SECRET =
+  /(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{16,}|sk_live_[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[abprs]-[0-9A-Za-z-]{10,}/g
+// `git@host` is how an SSH address starts, not a person.
+const EMAIL = /(?<![\w.+-])(?!git@)[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}/g
+const HOME_PATH = /(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)(?!Shared\b)[\w.-]+/g
+const SIGN_IN = /^https?:\/\/[^/]*@|^[a-z]+:\/\/[^/@]*:[^/@]*@/i
+
+/** Text fit to be written down: one line, and no secret, email address or home path. */
+export function redact(value: string, home: string): string {
+  const plain = value.replace(/[\u0000-\u001f\u007f`]/g, ' ')
+  return (home.length > 3 ? plain.split(home).join('~') : plain)
+    .replace(/(:\/\/)[^/\s]*:[^/\s]*@/g, '$1***@')
+    .replace(SECRET, '[removed]')
+    .replace(HOME_PATH, '~')
+    .replace(EMAIL, '[email removed]')
+}
+
+function scrub(item: Item, home: string): Item {
+  const clean: Item = { ...item, name: redact(item.name, home), from: item.from.map(one => redact(one, home)) }
+  if (item.manual) clean.manual = redact(item.manual, home)
+  // A source that would be changed is not a source any more.
+  if (item.source && Object.values(item.source).some(part => redact(part, home) !== part)) {
+    delete clean.source
+    clean.manual = 'its recorded source holds a secret, an address or a home path'
+  }
+  return clean
+}
+
+/** What installs an item, as argument lists: what the list shows and what a button runs. */
+export function installCommands(item: Item): string[][] {
+  if (!item.source) return []
+  const { repo, marketplace, plugin } = item.source
+  return [
+    [item.tool, 'plugin', 'marketplace', 'add', repo],
+    [item.tool, 'plugin', item.tool === 'claude' ? 'install' : 'add', `${plugin}@${marketplace}`],
+  ]
+}
+
 class Stop extends Error {}
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -62,6 +101,7 @@ export function resolve(known: Known, label: string, plugin: string): { source: 
   if (names.length > 1 || repos.size > 1) return { manual: `different sources are recorded for the marketplace "${label}"` }
   const repo = [...repos][0]
   if (!repo) return { manual: 'its marketplace is a folder on one computer' }
+  if (SIGN_IN.test(repo)) return { manual: 'its recorded address holds a sign-in' }
   if (!REPO.test(repo) || !NAME.test(names[0]!) || !NAME.test(plugin)) return { manual: 'its recorded source cannot be used in a command' }
   return { source: { repo, marketplace: names[0]!, plugin } }
 }
@@ -70,9 +110,9 @@ async function json($: EngineInterface, path: string): Promise<unknown> {
   return (await $.fs.exists(path)) ? parse(await $.fs.read(path), path) : undefined
 }
 
-async function run($: EngineInterface, argv: string[]): Promise<string | null> {
+async function run($: EngineInterface, argv: string[], timeoutMs = 60000): Promise<string | null> {
   try {
-    const ran = await $.process.run(argv, { timeoutMs: 60000 })
+    const ran = await $.process.run(argv, { timeoutMs })
     return ran.exitCode === 0 && !ran.isStdoutTruncated ? ran.stdout : null
   } catch {
     return null
@@ -133,16 +173,35 @@ export function readList(markdown: string): SkillList | null {
   }
 }
 
+const title = (item: Item): string => `${item.name} (${item.kind}${item.inCodex ? ', also used in Codex' : ''})`
+
 export function renderList(list: SkillList): string {
-  const rows = list.items.map(item => `- ${item.name} (${item.tool} ${item.kind})`)
+  const section = (heading: string, intro: string[], items: Item[]) =>
+    items.length === 0
+      ? []
+      : [
+          `## ${heading}`,
+          '',
+          ...intro,
+          ...items.flatMap(item => [`### ${title(item)}`, '', '```bash', ...installCommands(item).map(argv => argv.join(' ')), '```', '']),
+        ]
+  const manual = list.items.filter(item => !item.source)
   return [
     '# My skills and plugins',
     '',
-    `Saved ${list.saved}. ${list.items.length} items.`,
+    `Saved ${list.saved}. ${list.items.length} items. Installing on one computer does not install anywhere else.`,
     '',
-    ...list.notes.map(line => `> ${line}`),
-    '',
-    ...rows,
+    ...list.notes.flatMap(line => [`> ${line}`, '']),
+    ...section('Install in Claude Code', [], list.items.filter(item => item.source && item.tool === 'claude')),
+    ...section(
+      'Install in Codex',
+      [`If \`codex\` is not found, it is inside the ChatGPT app at \`${CODEX[1]}\`.`, ''],
+      list.items.filter(item => item.source && item.tool === 'codex'),
+    ),
+    ...(manual.length === 0
+      ? []
+      : ['## No install command', '', ...manual.map(item => `- ${title(item)}, ${item.tool === 'codex' ? 'Codex' : 'Claude Code'}: ${item.manual}`), '']),
+    '## Data the panel reads',
     '',
     FENCE,
     JSON.stringify(list, null, 1),
@@ -242,7 +301,8 @@ async function gather($: EngineInterface, config: string, home: string, oldPath:
 
   let codex: string | null = null
   for (const program of CODEX) {
-    codex = await run($, [program, 'plugin', 'list', '--json'])
+    // Codex can spend minutes fetching its remote catalog.
+    codex = await run($, [program, 'plugin', 'list', '--json'], 300000)
     if (codex !== null) break
   }
   if (codex === null) notes.push('Codex was not found or did not answer, so no Codex item is listed.')
@@ -280,7 +340,8 @@ export async function saveList($: EngineInterface, oldPath: string): Promise<str
     // The old computer's settings are read once: a later save keeps what they added.
     const before = (await $.fs.exists(path)) ? readList(await $.fs.read(path)) : null
     const kept = (before?.items ?? []).filter(item => item.from.includes(OLD)).map(item => ({ ...item, from: [OLD] }))
-    list.items = merge([...list.items, ...kept])
+    list.items = merge([...list.items, ...kept].map(item => scrub(item, home)))
+    list.notes = list.notes.map(line => redact(line, home))
     await $.fs.write(path, renderList(list))
     return [`Saved ${list.items.length} items to ${path}.`, ...list.notes].join('\n')
   } catch (error) {
