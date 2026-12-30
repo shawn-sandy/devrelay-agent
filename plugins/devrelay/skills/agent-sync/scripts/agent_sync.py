@@ -153,7 +153,8 @@ def split_synced(files, wanted):
     """Take account-synced skills out of wanted. Returns their folders, and the folders that are copies of them.
 
     Before they were skipped, a link to one was saved as ordinary files under the link's name, so in a source that
-    still holds synced skills a skill with exactly the same files is one of those.
+    still holds synced skills a skill with exactly the same files is one of those. Only a whole skill counts: a
+    matching folder inside another skill is part of that skill, which would break without it.
     """
     def skill_folders(names):
         return {n.rsplit("/", 1)[0] for n in names if n.lower().endswith("/skill.md") and n.count("/") >= 3}
@@ -166,7 +167,7 @@ def split_synced(files, wanted):
     originals = [contents(folder) for folder in account]
     for name in stored:
         del wanted[name]
-    copies = outermost({folder for folder in skill_folders(wanted) if contents(folder) in originals})
+    copies = {folder for folder in outermost(skill_folders(wanted)) if contents(folder) in originals}
     for name in [n for n in wanted if any(n.startswith(folder + "/") for folder in copies)]:
         del wanted[name]
     return outermost(account), sorted(copies)

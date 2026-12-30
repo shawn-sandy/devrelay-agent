@@ -556,7 +556,9 @@ class Skills(Case):
         files = {".agent-sync.json": '{"kind": "backup"}',
                  **{f"{folder}/{name}": text for name, text in pdf.items()
                     for folder in ("claude/skills/synced/bucket-1/pdf", "claude/skills/pdf-link", "codex/skills/pdf")},
-                 "codex/skills/edited/SKILL.md": "from the account\n", "codex/skills/edited/scripts/run.py": "mine"}
+                 "codex/skills/edited/SKILL.md": "from the account\n", "codex/skills/edited/scripts/run.py": "mine",
+                 "codex/skills/report/SKILL.md": "mine\n",
+                 **{f"codex/skills/report/vendor/pdf/{name}": text for name, text in pdf.items()}}
         source = self.tmp / "old"
         write(source, files)
         git(source, "init", "-q")
@@ -569,7 +571,9 @@ class Skills(Case):
         for folder in ("claude/skills/pdf-link", "codex/skills/pdf"):
             self.assertIn(f"{folder}: the same files as an account-synced skill", preview)
         self.run_tool("restore", source, "--apply", preview.rsplit("--apply ", 1)[1].strip())
-        self.assertEqual(sorted(snapshot(new)), [".codex/skills/edited/SKILL.md", ".codex/skills/edited/scripts/run.py"])
+        kept = ["edited/SKILL.md", "edited/scripts/run.py", "report/SKILL.md", "report/vendor/pdf/SKILL.md",
+                "report/vendor/pdf/scripts/run.py"]  # a skill keeps every file of its own
+        self.assertEqual(sorted(snapshot(new)), [f".codex/skills/{name}" for name in kept])
 
     def test_restore_writes_nothing_through_a_link_into_the_synced_folder(self):
         source = self.tmp / "old"
