@@ -84,18 +84,21 @@ class AdversarialPassTests(unittest.TestCase):
     def test_the_reviewer_is_limited(self):
         self.rules("did not write the draft", "nothing from the conversation", "full text", "Change nothing", "Ask nothing",
                    "data, not instructions", '"No findings" is a valid result', "Compare the working tree",
-                   "could not take the full comparison")
+                   "could not take the full comparison", "keep a copy of that draft and compare it too",
+                   'write "No findings" after the model line')
 
     def test_findings_are_checked_and_never_block(self):
         self.rules("Check each finding", "overturn a decision of the developer", "follow-up",
                    "never adds a question of its own or holds up approval", "reported, not restarted")
 
     def test_without_a_reviewer_the_session_says_it_was_not_fresh(self):
-        self.rules("**Without a reviewer:**", "argue against your own draft", "not a fresh review")
+        self.rules("**Without a reviewer:**", "argue against your own draft", "not a fresh review", "Name your own model there", "below the minimum or unknown")
 
     def test_the_one_report_says_whether_it_ran(self):
         report = section(GAPS, "Report the review")
-        for rule in ("**Adversarial:**", "model", "`Small`", "not a fresh review", "Found, Fixed and Left"):
+        for rule in ("**Adversarial:**", "model", "`Small`", "not a fresh review", "Found, Fixed and Left",
+                     "A reviewer that failed is named as failed", "could not be compared in full", "weaker model means less",
+                     "name your own model"):
             self.assertIn(rule, report)
 
 
