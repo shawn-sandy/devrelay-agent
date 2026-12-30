@@ -7,13 +7,16 @@ created: 2026-12-30
 updated: 2026-12-30
 repo: shawn-sandy/devrelay-agent
 due: 2027-01-06
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/115
 artifact: bc2dd6a6-7fe1-4d62-a229-b1e879996d90
-published: 3a53a03e3555
+published: 812544a90c8f
 ---
 
 # Blueprint: Your skills, one "show me skills" away
 
 **View:** [published page](https://claude.ai/artifact/QEknEQBvA6b7mYgEXrm6o1)
+
+**Issue:** [#115](https://github.com/shawn-sandy/devrelay-agent/issues/115)
 
 ## Objective
 
