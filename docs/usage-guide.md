@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.25.0 provides fourteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.26.0 provides fourteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -56,7 +56,7 @@ Both need Python 3.9 or newer and git.
 
 > Back up my agent settings to the private repository at ~/repos/agent-backup, and tell me what was left out.
 
-Expected: one branch for this computer, the commit and whether it was pushed, and each file left out because it looks like it holds a secret.
+Expected: one branch for this computer, the commit and whether it was pushed, each file left out because it looks like it holds a secret, and how many skills synced from your claude.ai account were skipped. The backup's `SKILLS.md` lists your skills.
 
 > On this new computer, preview a restore from https://github.com/me/agent-backup. Change nothing until I say yes.
 

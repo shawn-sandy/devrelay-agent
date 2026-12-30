@@ -4,6 +4,16 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-30
+
+### Added
+
+- **A backup lists your skills.** `SKILLS.md` names each skill found, its folder, its source where an install record gives one, and whether it is synced from your claude.ai account. A shared copy does not hold it, and a restore installs nothing from it.
+
+### Changed
+
+- **Account-synced skills are no longer backed up, shared or restored.** Skills under `~/.claude/skills/synced/`, and links that lead there, come back when you sign in to claude.ai. Each command says how many it skipped, also when restoring an older or `settings-sync` backup, where a skill folder with exactly the same files as a synced one is skipped and named too. The files of every other skill are saved as before. Earlier commits in a backup repository still hold the synced files.
+
 ## [0.25.0] — 2026-12-29
 
 ### Added
