@@ -30,7 +30,9 @@ It runs on every blueprint, and on a brief whose `difficulty` is `Medium` or `Hi
 
 It runs with this check, once per document: one reviewer, one round. None after a revision, unless the developer asks. A `Small` brief raised to `Medium` or `High` before approval, with no pass yet, gets one then.
 
-**Pick the reviewer** as Pick the reviewer and Check the model first in `spec-review.md` say, with the adapter they point to: the same way to start it, the same model and the same minimum. Never use a weaker model silently. Their three choices for a missing reviewer do not apply here.
+**Pick the reviewer** as Pick the reviewer in `spec-review.md` says, with the adapter it points to: the same way to start it, the same model to ask for and the same minimum. Never use a weaker model silently. Its three choices for a missing reviewer do not apply here.
+
+A reviewer that answers on a model below the minimum, or that cannot name its model, still counts: keep its findings and check them like any others, and name the model in the report. This replaces what Check the model first says to do there.
 
 **Brief it** with the draft, the repository folder and the paths of its rule files, and nothing from the conversation. Before approval the draft is often outside the project: give its full path, or its full text if the reviewer cannot read it there. Send this, filled in:
 
@@ -61,14 +63,14 @@ Compare the working tree before and after, as Compare the working tree in `spec-
 
 The pass never adds a question of its own or holds up approval. A reviewer that fails, times out or returns no usable report is reported, not restarted.
 
-**Without a reviewer:** if the host has no subagents, or no model that meets the minimum, argue against your own draft with the same instructions, and say in the report that it was not a fresh review. Name your own model there, and say if it is below the minimum or unknown.
+**Without a reviewer:** if the host has no subagents, or no model that meets the minimum to ask for, argue against your own draft with the same instructions, and say in the report that it was not a fresh review. Name your own model there, and say if it is below the minimum or unknown.
 
 ## Report the review
 
 Always tell the developer the result, before asking anything about the draft, so they never have to ask whether the check ran. Keep it short and plain:
 
 - **Ran:** the gap review ran on this draft.
-- **Adversarial:** the model the fresh reviewer ran on; or why there was none. For a `Small` brief, name the level, so the developer can raise it. Without a reviewer, say that you argued against your own draft and that this was not a fresh review; name your own model, and say if it is below the minimum or unknown. A reviewer that failed is named as failed. With no minimum known for the host, add that a clean report from a weaker model means less. What the pass found is counted in Found, Fixed and Left, not listed apart.
+- **Adversarial:** always name the model that did the review, or `unknown`; or say why there was none. When the reviewer is below the minimum or cannot name its model, say plainly that it is below the minimum or unknown, and that the developer can ask for another review. For a `Small` brief, name the level, so the developer can raise it. Without a reviewer, say that you argued against your own draft and that this was not a fresh review; name your own model, and say if it is below the minimum or unknown. A reviewer that failed is named as failed. With no minimum known for the host, add that a clean report from a weaker model means less. What the pass found is counted in Found, Fixed and Left, not listed apart.
 - **Tree check:** only when a fresh reviewer ran, and never left out then. Name what you actually compared, as one of `full snapshot` (both trees from Compare the working tree matched or differed), `HEAD and status only` or `none`. Then say what changed, or that nothing did. For a draft outside the repository, add whether its copy was compared.
 - **Found:** how many gaps, or that it found none.
 - **Fixed:** what you fixed yourself, one line each, or nothing.

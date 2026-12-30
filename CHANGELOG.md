@@ -8,7 +8,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
-- **The gap review attacks the plan.** A fresh reviewer that did not write the draft argues how it would fail or be misused, and its findings go into the same report. It runs on every blueprint, and on a brief unless its difficulty is `Small`. The reviewer is picked as for the pull request spec review. With no subagents, or no model that meets the minimum, the session argues against its own draft and says it was not a fresh review. It adds one model run to each reviewed document. It has not been run in ChatGPT or Codex.
+- **The gap review attacks the plan.** A fresh reviewer that did not write the draft argues how it would fail or be misused, and its findings go into the same report. It runs on every blueprint, and on a brief unless its difficulty is `Small`. The reviewer is picked as for the pull request spec review. The report always names the reviewing model. A reviewer below the minimum, or that cannot name its model, still counts, and the report says so. With no subagents, or no model that meets the minimum to ask for, the session argues against its own draft and says it was not a fresh review. It adds one model run to each reviewed document. It has not been run in ChatGPT or Codex.
 
 ## [0.26.0] — 2026-12-30
 

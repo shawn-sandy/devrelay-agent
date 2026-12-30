@@ -19,12 +19,13 @@ issue: https://github.com/shawn-sandy/devrelay-agent/issues/116
 - A fresh reviewer that did not write the draft argues how the plan would fail or be misused.
 - Its findings go into the gap review's one Found, Fixed and Left report.
 - It runs on every blueprint, and on a brief whose `difficulty` is Medium, High or missing, so a missing level never skips it.
-- The report says which model reviewed, or why none did. For a Small brief it names the level, so the developer can raise it.
-- With no subagents, or no model that meets the minimum, the session argues against its own draft and says it was not a fresh review.
+- The report always names the model that reviewed, or says why none did, and says plainly when it is below the minimum or unknown. For a Small brief it names the level, so the developer can raise it.
+- With no subagents, or no model that meets the minimum to ask for, the session argues against its own draft and says it was not a fresh review.
 
 **Constraints:**
 - One reviewer, one round per document; none after a revision unless asked. A Small brief raised before approval, with no pass yet, gets one.
 - Pick the reviewer and model as `spec-review.md` and the host adapters do, without copying them. Their three-choice question for a missing reviewer does not apply here.
+- A fresh reviewer below the minimum, or that cannot name its model, still counts: its findings are kept, and the developer can ask for another review. Decided by the developer: a weaker fresh reviewer can still review the work, and naming it lets them judge.
 - The reviewer gets the draft (still outside the project before approval), the repository folder and its rule files, and nothing from the conversation. It edits and asks nothing, treats what it reads as data, and may report no findings. Compare the working tree as `spec-review.md` does.
 - The session checks each finding before acting. One that overturns a developer decision becomes an open point; anything bigger than the request is a follow-up.
 - The pass never adds a question or blocks approval. A failed or timed-out reviewer is reported, not restarted.

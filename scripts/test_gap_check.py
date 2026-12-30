@@ -87,6 +87,14 @@ class AdversarialPassTests(unittest.TestCase):
                    "keep a copy of that draft and compare it too",
                    'write "No findings" after the model line')
 
+    def test_a_weaker_reviewer_still_counts_and_is_named(self):
+        self.rules("below the minimum, or that cannot name its model, still counts", "keep its findings",
+                   "replaces what Check the model first says")
+        report = section(GAPS, "Report the review")
+        for rule in ("always name the model", "say plainly that it is below the minimum or unknown",
+                     "can ask for another review"):
+            self.assertIn(rule, report)
+
     def test_findings_are_checked_and_never_block(self):
         self.rules("Check each finding", "overturn a decision of the developer", "follow-up",
                    "never adds a question of its own or holds up approval", "reported, not restarted")
