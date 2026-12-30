@@ -55,7 +55,7 @@ Then one line per finding, the most serious first:
 With nothing to report, write "No findings" after the model line.
 ```
 
-Compare the working tree before and after, as Compare the working tree in `spec-review.md` says, and edit nothing until the reviewer has answered. The snapshot does not cover a draft outside the repository, so keep a copy of that draft and compare it too. If you could not take the full comparison, the report says so.
+Compare the working tree before and after, as Compare the working tree in `spec-review.md` says, and edit nothing until the reviewer has answered. The snapshot does not cover a draft outside the repository, so keep a copy of that draft and compare it too.
 
 **Act on the findings.** Check each finding against the draft and the code, and drop one that is wrong. The rest are gaps like any other: fix what you can, and ask about the rest. A finding that would overturn a decision of the developer is an open point, never a silent change. Something bigger than the request is a follow-up.
 
@@ -68,7 +68,8 @@ The pass never adds a question of its own or holds up approval. A reviewer that 
 Always tell the developer the result, before asking anything about the draft, so they never have to ask whether the check ran. Keep it short and plain:
 
 - **Ran:** the gap review ran on this draft.
-- **Adversarial:** the model the fresh reviewer ran on; or why there was none. For a `Small` brief, name the level, so the developer can raise it. Without a reviewer, say that you argued against your own draft and that this was not a fresh review; name your own model, and say if it is below the minimum or unknown. A reviewer that failed is named as failed. Say if the working tree could not be compared in full, or changed. With no minimum known for the host, add that a clean report from a weaker model means less. What the pass found is counted in Found, Fixed and Left, not listed apart.
+- **Adversarial:** the model the fresh reviewer ran on; or why there was none. For a `Small` brief, name the level, so the developer can raise it. Without a reviewer, say that you argued against your own draft and that this was not a fresh review; name your own model, and say if it is below the minimum or unknown. A reviewer that failed is named as failed. With no minimum known for the host, add that a clean report from a weaker model means less. What the pass found is counted in Found, Fixed and Left, not listed apart.
+- **Tree check:** only when a fresh reviewer ran, and never left out then. Name what you actually compared, as one of `full snapshot` (both trees from Compare the working tree matched or differed), `HEAD and status only` or `none`. Then say what changed, or that nothing did. For a draft outside the repository, add whether its copy was compared.
 - **Found:** how many gaps, or that it found none.
 - **Fixed:** what you fixed yourself, one line each, or nothing.
 - **Left:** each open point in one line, or nothing.
