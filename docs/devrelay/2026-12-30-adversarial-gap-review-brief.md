@@ -1,5 +1,5 @@
 ---
-status: built
+status: done
 branch: feat/adversarial-gap-review
 created: 2026-12-30
 updated: 2026-12-30
