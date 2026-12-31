@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: built
 branch: feat/show-skills-mod
 type: feature
 priority: Medium
@@ -191,7 +191,7 @@ What a second plugin changes here (read on 2026-12-30):
 - [x] The saved list, opened without the mod, shows each installable item's commands, ready to copy (test).
 - [x] The saved list holds no secrets, email address or home path (test on a fixture).
 - [x] A shared copy made by agent sync does not hold the list file, while a backup does (test).
-- [ ] `claude plugin validate` and `claude plugin test` pass for `plugins/your-skills`, in this checkout and in the `validate` workflow.
+- [x] `claude plugin validate` and `claude plugin test` pass for `plugins/your-skills`, in this checkout and in the `validate` workflow.
 
 ## Verification
 
