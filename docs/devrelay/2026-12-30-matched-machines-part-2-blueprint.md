@@ -36,6 +36,9 @@ Part 1 provides the item list, the picks file, the approval code, and `~/.agent-
 
 ## Decisions
 
+- Decided by the developer on 2026-12-30: a locally installed plugin is installed only once picked, and is recommended no until then. The developer means to avoid local plugins and rely on account plugins, which sync by themselves. The interview therefore asks about plugins last, in one question that a single no answers.
+- Decided by the developer on 2026-12-30: a hook that names the lead's home folder in full (`/Users/<name>/...`) is rewritten to this computer's agent folder when it points inside the lead's, and the preview shows the change. Part 1 builds this; removals compare the rewritten hook.
+- Decided by the developer on 2026-12-30: moving the cleaner setup to the lead is a one-time clean-up by hand there, before its next backup. A restore cannot do it, because "no plugins here" is not something a backup records.
 - A removal needs all of this: the developer's own backup, a record here that a restore from that same lead put the item here, and no change to it since. Items restored before part 1 have no record, so they are never offered.
 - The backup saves the names, never the values, of what it left out, which agent folders it found, and the names of its account-synced skills. An item named there is never offered for removal. Nor is anything when that information or the agent's whole folder is missing, as in a backup made by an older version.
 - Only what the restore put here goes. Files added to a skill folder here stay, and so does the folder. A link is never removed or followed.
@@ -88,7 +91,3 @@ With two fake homes, back up the lead, then have a fresh agent session follow th
 
 - Offer to uninstall a plugin that the lead turned off.
 - Install Codex plugins, once its command has been checked.
-
-## Open Questions
-
-- Assumed: plugins are recommended no on every computer until picked once, since the account may already provide them and the script cannot tell.

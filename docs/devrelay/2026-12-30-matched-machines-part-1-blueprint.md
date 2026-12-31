@@ -41,6 +41,9 @@ Not in this work: merging changes both ways, scheduled restores, choosing what a
 
 ## Decisions
 
+- Decided by the developer on 2026-12-30: a hook that names the lead's home folder in full (`/Users/<name>/...`) is rewritten to this computer's agent folder when it points inside the lead's, and the preview shows the change. Today it is dropped when the user names differ.
+- Decided by the developer on 2026-12-30: moving the cleaner setup to the lead is a one-time clean-up by hand there, before its next backup. A restore cannot do it, because "no plugins here" is not something a backup records.
+- Decided by the developer on 2026-12-30: a locally installed plugin is installed only once picked, and is recommended no until then. The developer means to avoid local plugins and rely on account plugins, which sync by themselves. Part 2 adds the question; until then the interview only names them.
 - Two linked parts, each with its own pull request, because the developer asked for two stages and part 1 is useful alone.
 - The script lists and writes; the agent only talks. `restore SOURCE --list` prints JSON and `restore SOURCE --picks FILE` previews the picks. Any agent that can run Python can then hold the interview, with no question tool. The picks file goes in a temporary folder, or comes in on standard input as `-`.
 - `--list` shows names, states and commands, never a setting's value, and hides secrets in commands as the preview does now.
@@ -118,8 +121,3 @@ With two fake homes under different user names, back up the lead, then have a fr
 
 - Split Codex's `config.toml` into parts.
 - Let a backup leave out chosen items.
-
-## Open Questions
-
-- Assumed: a hook that names the lead's home folder in full (`/Users/<name>/...`) is rewritten to this computer's agent folder when it points inside the lead's, and the preview shows the change. Today it is dropped when the user names differ.
-- Assumed: moving the cleaner setup to the lead is a one-time clean-up by hand there, before its next backup. A restore cannot do it, because "no plugins here" is not something a backup records.
