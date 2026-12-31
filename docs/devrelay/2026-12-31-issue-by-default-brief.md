@@ -4,6 +4,7 @@ created: 2026-12-31
 updated: 2026-12-31
 repo: shawn-sandy/devrelay-agent
 due: 2027-01-07
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/126
 artifact: e55d9d35-eca8-428b-a8e9-a2d16532878c
 priority: Medium
 difficulty: Medium
@@ -12,6 +13,8 @@ difficulty: Medium
 # Implementation brief: Issues by default, and due-today briefs start at once
 
 **View:** [published page](https://claude.ai/artifact/VKjkKrNpSbkLY9uGVNWBvB)
+
+**Issue:** [#126](https://github.com/shawn-sandy/devrelay-agent/issues/126)
 
 **Goal:** Track every approved brief and blueprint with an issue unless the developer says "no issue", and start a brief due today as soon as it is approved.
 
