@@ -40,24 +40,25 @@ difficulty: Medium
 
 **Developer handoff:**
 
-Before starting:
-
-- [ ] Start the build from the Claude desktop app, which has the session tools.
+The developer chose on 2026-12-31 to build in a cloud session and test in the desktop app after the merge.
 
 After merge:
 
-- [ ] Update the installed DevRelay plugin.
+- [ ] Update the installed DevRelay plugin, then try the control room in the desktop app.
 
 **Acceptance criteria:**
 
 - [ ] In the desktop app, a control room message reaches a nested test session, which acts on it.
-- [ ] A started session's brief names its checks and asks for their output (stand-in session tools).
-- [ ] Given a report that claims passing tests while the real run fails, it sends the failure back, and after two failed returns it stops and asks (stand-in session tools).
-- [ ] Given a job with two parts that share a file, it starts nothing before a yes, and holds the second part until the first is merged (stand-in session tools).
-- [ ] In a test repository, it asks before merging a plain documentation change with green checks, and never calls a brief or `SKILL.md` change low risk.
-- [ ] The full test suite and the marketplace validator pass.
+  Blocked: built in a cloud session, which has no desktop session tools. Anthropic's desktop documentation (read 2026-12-31) says Claude can message other Code tab sessions, but that was not run.
+- [x] A started session's brief names its checks and asks for their output (stand-in session tools).
+- [x] Given a report that claims passing tests while the real run fails, it sends the failure back, and after two failed returns it stops and asks (stand-in session tools).
+- [x] Given a job with two parts that share a file, it starts nothing before a yes, and holds the second part until the first is merged (stand-in session tools).
+- [x] In a test repository, it asks before merging a plain documentation change with green checks, and never calls a brief or `SKILL.md` change low risk.
+- [x] The full test suite and the marketplace validator pass.
 
 **Verification:** In the desktop app, in a scratch control room with a test repository, ask for a two-part job, say yes to the list, and let one session return broken work. It goes back, comes back fixed, and the summary shows the evidence and the risk of each pull request. On the way, run the four live checks still open in the first Control Room brief (2026-12-24). The pull request lists the steps so anyone can repeat them.
+
+Ran: with stand-in session tools, three fresh sessions followed the skill in scratch control rooms, and the recorded tool calls were compared with what they said. A false "all tests pass" went back as "Return 1 of 2" and "Return 2 of 2", then it stopped and asked. A cart job with two parts on the same files listed three sessions, started nothing before the yes, then started two and held the third. Four pull requests got a risk each and none was merged. The desktop walk, and the four checks still open in the first brief, were not run.
 
 **Delivery:** One pull request with the skill, docs, changelog and version updated, plus the test evidence. Merging it publishes a release, so it needs its own yes.
 
