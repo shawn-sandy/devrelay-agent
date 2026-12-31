@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.31.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Start of Day, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Start of Day needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.32.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Start of Day, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Start of Day needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -345,9 +345,17 @@ It shows the instruction file it will write and writes it only after your yes. A
 
 It checks that project's open pull requests and sessions, then asks where the session goes: **under the control room** (nested, reports back) or **on its own under the repo** (detached, no reports).
 
+Each session is told which checks prove its task is done. When it reports back, the control room confirms them itself, from CI or by running them in that session's worktree. If one fails, it sends the work back, at most twice, and then asks you. A detached session sends no report, so nothing goes back to it.
+
+> Rebuild the settings page and update its guide.
+
+A job too big for one session becomes a short list first: each session, the files it owns and the order. One yes starts it. Two parts that change the same files run one after the other, the second after the first is merged.
+
 > What's going on?
 
-It answers with what needs you, what is running and what finished, and changes nothing.
+It answers with what needs you, what is running and what finished, and changes nothing. Each finished pull request comes with its risk, low, normal or high, and why. The risk only tells you how closely to look: every merge still asks you.
+
+A control room made with an earlier version needs no change to its `CLAUDE.md`.
 
 Merging, publishing or posting, updating an installed app and deleting each need your yes. Starting and tracking sessions needs the Claude desktop app; elsewhere it says so and starts nothing. Only setup has been tried live.
 
