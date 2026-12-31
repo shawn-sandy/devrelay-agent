@@ -30,7 +30,7 @@ except ImportError:  # Python 3.9 and 3.10
 
 MARKER = ".agent-sync.json"
 SKILL_LIST = "SKILLS.md"  # a backup's list of skills: for reading, never restored
-MY_SKILLS = "reference/my-skills.md"  # Your skills' list, under Claude Code's folder: backed up, never shared
+MY_SKILLS = "reference/my-skills.md"  # Skill sync's list, under Claude Code's folder: backed up, never shared
 
 # What is saved, per agent. Nothing outside these lists is ever read.
 AGENTS = {
@@ -624,12 +624,13 @@ def commit_share(out, pushed_ref=None):
 
 
 def holds_list(name, data, held=b""):
-    """Whether a file is Your skills' list, under its own name or another: a restore writes a link to it as a file.
+    """Whether a file is Skill sync's list, under its own name or another: a restore writes a link to it as a file.
 
     held is this computer's list, which may have been edited past recognising.
     """
     return name.lower() == f"claude/{MY_SKILLS}" or (bool(held) and data == held) or (
-        data.startswith(b"# My skills and plugins") and b"```json your-skills" in data)
+        data.startswith(b"# My skills and plugins") and any(
+            b"```json " + fence in data for fence in (b"skill-sync", b"your-skills")))
 
 
 def local_list(places):

@@ -166,7 +166,9 @@ function merge(items: Item[]): Item[] {
   return [...merged.values()].sort((a, b) => a.tool.localeCompare(b.tool) || a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name))
 }
 
-const FENCE = '```json your-skills'
+const FENCE = '```json skill-sync'
+// Lists saved by the first release of this panel carry this fence.
+const OLD_FENCE = '```json your-skills'
 
 /** An item read from a file, which anyone may have edited: only a source that passes the same checks stays. */
 function checked(raw: Record<string, unknown>): Item {
@@ -186,11 +188,12 @@ function checked(raw: Record<string, unknown>): Item {
 }
 
 export function readList(markdown: string): SkillList | null {
-  const start = markdown.indexOf(`\n${FENCE}\n`)
-  const end = markdown.indexOf('\n```\n', start + FENCE.length)
+  const fence = markdown.includes(`\n${FENCE}\n`) ? FENCE : OLD_FENCE
+  const start = markdown.indexOf(`\n${fence}\n`)
+  const end = markdown.indexOf('\n```\n', start + fence.length)
   if (start < 0 || end < 0) return null
   try {
-    const list = record(JSON.parse(markdown.slice(start + FENCE.length + 2, end)))
+    const list = record(JSON.parse(markdown.slice(start + fence.length + 2, end)))
     if (list.version !== 1 || !Array.isArray(list.items)) return null
     const items = list.items.map(record).filter(item => text(item.name) && (item.tool === 'claude' || item.tool === 'codex'))
     return {
@@ -249,7 +252,9 @@ async function gather($: EngineInterface, config: string, home: string, oldPath:
   const known: Known = new Map()
   const expand = (path: string) => path.replace(/^~(?=\/|$)/, home)
   // Kept beside the settings, outside every folder agent sync reads.
-  const mine = record(await json($, `${config}/your-skills.json`))
+  const mine = record(
+    (await json($, `${config}/skill-sync.json`)) ?? (await json($, `${config}/your-skills.json`)),
+  )
   const matches = record(mine.matches)
   const oldFile = expand(oldPath || text(mine.oldSettings))
 

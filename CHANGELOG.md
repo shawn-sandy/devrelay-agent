@@ -4,6 +4,15 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-12-30
+
+### Changed
+
+- **Your skills is now Skill sync, and part of the `devrelay` plugin.** It no longer needs a separate install. Run `/skill-sync` (or say "show me skills"), and `/skill-sync save` to save your list. The list keeps its file, `reference/my-skills.md`, and a list saved before is still read.
+- The optional upload matches are now read from `skill-sync.json` in your Claude folder. An existing `your-skills.json` is still read when there is no `skill-sync.json`.
+- The `your-skills` plugin and its marketplace entry are removed. If you installed it, remove it with `claude plugin uninstall your-skills@devrelay`; kept installed, both would answer "show me skills".
+- If you had set the panel's list file in the old plugin's settings, set it again in DevRelay's.
+
 ## [0.28.0] — 2026-12-30
 
 ### Changed

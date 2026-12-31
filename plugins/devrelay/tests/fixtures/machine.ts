@@ -8,7 +8,7 @@ const plugin = (name: string, marketplaceName: string, marketplaceKind: string) 
 
 export const files = (): Record<string, string> => ({
   [`${C}/settings.json`]: JSON.stringify({ enabledPlugins: { 'here@acme': true, 'off@acme': false } }),
-  [`${C}/your-skills.json`]: JSON.stringify({ matches: { matched: { repo: 'pat/matched', marketplace: 'matched-market', plugin: 'matched-plugin' } } }),
+  [`${C}/skill-sync.json`]: JSON.stringify({ matches: { matched: { repo: 'pat/matched', marketplace: 'matched-market', plugin: 'matched-plugin' } } }),
   [OLD_SETTINGS]: JSON.stringify({
     enabledPlugins: { 'older@tools': true, 'folder@desk': true },
     extraKnownMarketplaces: {

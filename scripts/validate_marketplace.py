@@ -30,7 +30,6 @@ def require(condition, message):
 
 
 VERSION = r"(\d+\.\d+\.\d+)"
-PLUGINS = ("devrelay", "your-skills")
 # Where each document states the current version; an Unreleased changelog section has no number, so it is skipped.
 DOCUMENTED_VERSIONS = {
     "README.md": rf"^Version {VERSION}(?!\S)",
@@ -42,23 +41,18 @@ DOCUMENTED_VERSIONS = {
 def validate(root):
     market = json.loads((root / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
     require(market.get("name") == "devrelay", "Unexpected marketplace name")
-    require([entry["name"] for entry in market["plugins"]] == list(PLUGINS), f"Expected the plugins {', '.join(PLUGINS)}")
-    plugins, manifests = {}, {}
-    for entry in market["plugins"]:
-        name = entry["name"]
-        folder = (root / entry["source"]).resolve()
-        require(folder.is_relative_to(root.resolve()), "Plugin source escapes root")
-        found = json.loads((folder / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
-        require(found["name"] == name, f"{name}: plugin name mismatch")
-        require(bool(re.fullmatch(r"\d+\.\d+\.\d+", found["version"])), f"{name}: invalid version")
-        plugins[name], manifests[name] = folder, found
-    hooks = json.loads((plugins["your-skills"] / "hooks/hooks.json").read_text(encoding="utf-8"))
-    under = (plugins["your-skills"] / "hooks").resolve()
+    require(len(market["plugins"]) == 1, "Expected one plugin")
+    entry = market["plugins"][0]
+    plugin = (root / entry["source"]).resolve()
+    require(plugin.is_relative_to(root.resolve()), "Plugin source escapes root")
+    manifest = json.loads((plugin / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    require(manifest["name"] == entry["name"] == "devrelay", "Plugin name mismatch")
+    require(bool(re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"])), "Invalid version")
+    hooks = json.loads((plugin / "hooks/hooks.json").read_text(encoding="utf-8"))
+    under = (plugin / "hooks").resolve()
     require(bool(hooks.get("modules")) and all((under / module).resolve().is_relative_to(under) and (under / module).is_file()
                                                for module in hooks["modules"]),
-            "your-skills: hooks.json must name a module that exists")
-    # The documents state devrelay's version; the mod has its own.
-    plugin, manifest = plugins["devrelay"], manifests["devrelay"]
+            "hooks.json must name a module that exists")
     for document, pattern in DOCUMENTED_VERSIONS.items():
         stated = re.search(pattern, (root / document).read_text(encoding="utf-8"), re.M)
         require(stated is not None, f"{document}: no current version found")

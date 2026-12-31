@@ -4,10 +4,10 @@ import type { EngineInterface, Register } from 'claude-code'
 import { install, plan } from './install'
 import { saveList } from './list'
 import { load } from './status'
-import type { Panel, PanelItem, Tab } from '../types'
+import type { Panel, PanelItem, Tab } from '../../types'
 
-const PANE = 'your-skills'
-const TITLE = 'Your skills'
+const PANE = 'skill-sync'
+const TITLE = 'Skill sync'
 // The whole prompt, so that a sentence that only mentions the words still reaches Claude.
 const PHRASE = /^\s*show me (my )?skills[.!?]?\s*$/i
 const HINT = 'To use this panel: ctrl+x then Tab, then press the key shown in [ ]. Esc goes back to the prompt.'
@@ -17,7 +17,7 @@ const TABS: [Tab, string, string][] = [
   ['manual', 'c', 'No install'],
 ]
 const EMPTY: Panel = { phase: 'loading', path: '', saved: '', rows: [], notes: [], tab: 'installable', page: 0, asking: null, running: '', outcome: null }
-const panel = atom({ plugin: 'your-skills', key: 'panel' } as const, EMPTY, { shape: 'panel-1' })
+const panel = atom({ plugin: 'devrelay', key: 'skillSync' } as const, EMPTY, { shape: 'panel-1' })
 
 async function refresh($: EngineInterface, listPath: string): Promise<void> {
   // A panel left on "Reading" would say nothing at all.
@@ -57,16 +57,11 @@ async function takeKeys($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: TITLE, focus: true })
 }
 
-export const register: Register = (on, options) => {
+// /skill-sync is registered by ../register.tsx: a module may hook session.start only once.
+export const registerSkillSync: Register = (on, options) => {
   const listPath = typeof options.listPath === 'string' ? options.listPath : ''
 
-  on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'your-skills', description: 'Open the Your skills panel, or save your list with: save [old settings.json]' })
-
-    return next(e)
-  })
-
-  on('command.run', { command: 'your-skills' }, async ($, e) => {
+  on('command.run', { command: 'skill-sync' }, async ($, e) => {
     const [, verb, rest = ''] = /^\s*(\S*)\s*(.*?)\s*$/.exec(e.args) ?? []
     if (verb === 'save') {
       const said = await saveList($, rest)
@@ -76,7 +71,7 @@ export const register: Register = (on, options) => {
     }
     await open($, listPath)
 
-    return { text: 'Opened Your skills.' }
+    return { text: 'Opened Skill sync.' }
   })
 
   on('prompt.submit', async ($, e, next) => {
@@ -84,7 +79,7 @@ export const register: Register = (on, options) => {
     await open($, listPath)
     $.clock.after(150, () => void takeKeys($))
 
-    return { drop: 'Opened Your skills.' }
+    return { drop: 'Opened Skill sync.' }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -97,7 +92,7 @@ export const register: Register = (on, options) => {
         <Box flexDirection="column" gap={1}>
           <Text>{now.phase === 'missing' ? 'No list saved yet.' : 'The list could not be read.'}</Text>
           <Text dimColor>{now.path}</Text>
-          <Text>Save it here with /your-skills save, or copy the file from your backup to that place.</Text>
+          <Text>Save it here with /skill-sync save, or copy the file from your backup to that place.</Text>
         </Box>
       )
     }

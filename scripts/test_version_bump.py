@@ -36,26 +36,6 @@ class VersionBumpTest(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-qm", "change")
 
-    def mod(self, version, text):
-        self.write("plugins/your-skills/.claude-plugin/plugin.json", json.dumps({"version": version}))
-        self.write("plugins/your-skills/hooks/register.tsx", text)
-        self.commit()
-
-    def test_a_new_mod_needs_no_bump(self):
-        self.mod("0.1.0", "one")
-        check(self.root)
-
-    def test_mod_change_without_a_bump_fails(self):
-        self.mod("0.1.0", "one")
-        self.mod("0.1.0", "two")
-        with self.assertRaisesRegex(ValueError, "plugins/your-skills changed.*raise the version"):
-            check(self.root)
-
-    def test_mod_change_with_a_bump_passes(self):
-        self.mod("0.1.0", "one")
-        self.mod("0.1.1", "two")
-        check(self.root)
-
     def test_change_outside_the_plugin_needs_no_bump(self):
         self.write("README.md", "docs")
         self.commit()
