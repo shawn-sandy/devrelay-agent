@@ -95,6 +95,12 @@ class AdversarialPassTests(unittest.TestCase):
                      "can ask for another review"):
             self.assertIn(rule, report)
 
+    def test_a_weaker_model_is_used_before_self_review(self):
+        self.rules("**No model meets the minimum:**", "start the reviewer anyway", "strongest model the host does offer")
+        fallback = section(GAPS, "The adversarial pass").split("**Without a reviewer:**")[1]
+        self.assertIn("only if the host has no subagents", fallback)
+        self.assertNotIn("minimum to ask for", fallback)
+
     def test_findings_are_checked_and_never_block(self):
         self.rules("Check each finding", "overturn a decision of the developer", "follow-up",
                    "never adds a question of its own or holds up approval", "reported, not restarted")

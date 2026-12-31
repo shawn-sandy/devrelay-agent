@@ -34,6 +34,8 @@ It runs with this check, once per document: one reviewer, one round. None after 
 
 A reviewer that answers on a model below the minimum, or that cannot name its model, still counts: keep its findings and check them like any others, and name the model in the report. This replaces what Check the model first says to do there.
 
+**No model meets the minimum:** if the host has subagents but offers none that does, start the reviewer anyway, on the strongest model the host does offer, and treat it as the weaker reviewer above. This replaces what `spec-review.md` and the adapter say to do then.
+
 **Brief it** with the draft, the repository folder and the paths of its rule files, and nothing from the conversation. Before approval the draft is often outside the project: give its full path, or its full text if the reviewer cannot read it there. Send this, filled in:
 
 ```
@@ -63,7 +65,7 @@ Compare the working tree before and after, as Compare the working tree in `spec-
 
 The pass never adds a question of its own or holds up approval. A reviewer that fails, times out or returns no usable report is reported, not restarted.
 
-**Without a reviewer:** if the host has no subagents, or no model that meets the minimum to ask for, argue against your own draft with the same instructions, and say in the report that it was not a fresh review. Name your own model there, and say if it is below the minimum or unknown.
+**Without a reviewer:** only if the host has no subagents, argue against your own draft with the same instructions, and say in the report that it was not a fresh review. Name your own model there, and say if it is below the minimum or unknown.
 
 ## Report the review
 
