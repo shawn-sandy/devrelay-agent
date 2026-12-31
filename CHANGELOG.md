@@ -4,6 +4,12 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-12-31
+
+### Added
+
+- **Start of Day, a morning rundown.** Say "start my day": it records yesterday in your devlog with `enterprise:devlog`, then says what needs you, what is due, what is running and what finished, and changes nothing else. Due covers overdue records, ones due today and release checks marked `Blocked:`, including built records, which the plan hub never marks overdue. It reads records from GitHub, also ones the hub has not seen. It does not see records that are not pushed, or ones on a branch with no pull request that the hub does not know. No schedule is made unless you ask.
+
 ## [0.30.0] — 2026-12-30
 
 ### Changed

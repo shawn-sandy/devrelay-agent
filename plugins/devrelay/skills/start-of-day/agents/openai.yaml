@@ -1,0 +1,9 @@
+interface:
+  display_name: Start of Day
+  short_description: Log yesterday and hear what needs you today
+  default_prompt: Use $start-of-day to record yesterday in my devlog and tell
+    me what needs me and what is due.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: true

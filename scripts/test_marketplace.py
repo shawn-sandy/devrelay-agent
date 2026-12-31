@@ -22,7 +22,7 @@ class SkillLineCapTests(unittest.TestCase):
     skills_dir = ROOT / "plugins/devrelay/skills"
 
     def test_every_skill_is_within_the_line_cap(self):
-        self.assertEqual(len(list(self.skills_dir.glob("*/SKILL.md"))), 14)
+        self.assertEqual(len(list(self.skills_dir.glob("*/SKILL.md"))), 15)
         self.assertEqual(oversized_skills(self.skills_dir), [])
 
     def test_an_oversized_skill_is_caught(self):
@@ -91,7 +91,7 @@ class MarketplaceTests(unittest.TestCase):
 
     def test_products_are_rejected_for_each_skill(self):
         for skill in ("build-task", "build-team", "control-room", "create-setup", "dependency-alerts", "implementation-blueprint", "implementation-brief",
-                      "live-verification", "manage-setup", "plan-hub", "repository-security", "wcag-guide"):
+                      "live-verification", "manage-setup", "plan-hub", "repository-security", "start-of-day", "wcag-guide"):
             with self.subTest(skill=skill):
                 self.set_policy(skill, "policy:\n  products: [chatgpt, codex, api, atlas]\n  allow_implicit_invocation: true\n")
                 with self.assertRaisesRegex(ValueError, f"{skill}: policy may contain only"):
