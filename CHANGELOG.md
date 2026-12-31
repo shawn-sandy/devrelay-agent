@@ -9,7 +9,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 ### Changed
 
 - **Start of Day is now Session Manager**, since it is run more than once a day. Call it with `/devrelay:session-manager`; "start my day" still works. A scheduled task or saved prompt that names `devrelay:start-of-day` needs the new name.
-- The session is titled `Session · <date>`, such as `Session · December 31, 2026`. The time is added when another session that day has that title or the old `Start of day ·` one. Nothing else about the run changes.
+- The session is titled `Session · <date>`, such as `Session · December 31, 2026`. The time is added when another session that day has that title or the old `Start of day ·` one.
 
 ### Added
 
