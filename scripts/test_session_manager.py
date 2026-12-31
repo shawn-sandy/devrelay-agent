@@ -135,6 +135,11 @@ class SessionNameTest(unittest.TestCase):
     def test_a_session_under_the_old_name_counts_as_an_earlier_one(self):
         self.assertIn("or with the older `Start of day · December 31, 2026`, add the time", self.step)
 
+    def test_a_name_the_developer_gives_is_used_as_it_is(self):
+        self.assertIn("`--name <text>`", self.step)
+        self.assertIn("title it with exactly that text, with no date or time added", self.step)
+        self.assertIn("Without one, use the date as below.", self.step)
+
     def test_a_host_that_cannot_rename_or_refuses_still_runs(self):
         self.assertIn("Without such a tool, skip this without a word.", self.step)
         self.assertIn("**Never hold the run up.**", self.step)

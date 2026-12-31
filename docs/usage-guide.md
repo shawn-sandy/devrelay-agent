@@ -367,6 +367,8 @@ The rundown of your day, usually from a control room. Run it first thing, and ag
 
 It titles the session with today's date, such as `Session · December 31, 2026`, adding the time if another session already has that name or the older `Start of day · <date>` one, where the host can rename it.
 
+To pick the title yourself, add `--name` or say what to call it: `/devrelay:session-manager --name Release day`. It is used exactly as given, with no date added.
+
 It asks which model to use, Sonnet, Opus or Fable, naming the current one where it can tell; say "keep" to stay on it. A switch in the desktop app needs your approval and lasts for that session, and no default is changed. A scheduled run does not ask.
 
 Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from the session's name and a model you pick, it changes nothing but the devlog, and names anything it could not read. It needs the whole plugin: copied on its own, its folder cannot check what is due.
