@@ -46,7 +46,7 @@ In this order, one line each, in everyday words:
 3. **Running**
 4. **Finished**
 
-Then one line for the devlog and, if anything was missed, one line naming it. Single records that could not be read get a count, such as "3 old records could not be read", and their names only when asked. If `lastRefresh` is more than a day old, say how old.
+Then one line for the devlog and, if anything was missed, one line naming each source, record and due date in `unread`, by title and with no paths. When something was missed, or `lastRefresh` is more than a day old, say how old the hub is.
 
 Keep it short enough to follow by ear: no links, file names, record paths or repository owners read out. Give links only when asked. Running and Finished stop at three, then a count. **Needs you and Due are never cut.** An empty group is "nothing", except Due when the check is not complete: say "nothing found, but" and what was missed.
 

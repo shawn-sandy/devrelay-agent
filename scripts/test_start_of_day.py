@@ -189,6 +189,13 @@ class DueTest(unittest.TestCase):
         self.assertIn({"what": "the plan hub"}, nothing["unread"])
         self.assertFalse(nothing["complete"])
 
+    def test_a_page_or_record_link_the_hub_could_not_use_is_named(self):
+        items = {f"s{n}": {"title": title, "kind": "brief", "status": "unknown", "reason": reason}
+                 for n, (title, reason) in enumerate((("Blank", "unreadable-page"), ("Odd", "unsafe-path")))}
+        out = self.run_due({}, items=items)
+        self.assertEqual(out["unread"], [{"what": "the record of Blank"}, {"what": "the record of Odd"}])
+        self.assertFalse(out["complete"])
+
     def test_a_date_that_is_not_a_date_is_named(self):
         out = self.run_due({"docs/devrelay/typo.md": record("Typo", day="2026-12-32")})
         self.assertEqual(out["unread"], [{"what": "the due date of Typo"}])

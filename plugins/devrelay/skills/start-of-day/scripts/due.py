@@ -173,7 +173,8 @@ def due(run, today, extra=()):
         saved_day = blueprint.due_date(data.get("due"))
         project = data.get("project") or (data.get("repo") or "").split("/")[-1]
         if key not in records:
-            if path:  # it has a record, and the record could not be read
+            # It has a record that could not be read, or the hub could not use its page or record link.
+            if path or data.get("reason") in ("unreadable-page", "unsafe-path"):
                 out["unread"].append({"what": f"the record of {str(data['title'])[:MAX_TITLE]}"})
             add(data["title"], project, data.get("status", "unknown"), saved_day, False, saved=True)
             continue
