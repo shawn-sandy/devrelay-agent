@@ -1,5 +1,6 @@
 ---
 status: approved
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/120
 type: feature
 priority: Medium
 difficulty: High
@@ -9,6 +10,8 @@ repo: shawn-sandy/devrelay-agent
 ---
 
 # Blueprint: Coordinate Claude Code, Codex and ChatGPT from Control Room
+
+**Issue:** [#120](https://github.com/shawn-sandy/devrelay-agent/issues/120)
 
 ## Objective
 
