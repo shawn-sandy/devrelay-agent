@@ -1,11 +1,11 @@
 ---
-name: start-of-day
-description: The morning rundown. Records yesterday in the devlog, then says in a few plain lines what needs you, what is due, what is running and what finished. Use for "start my day", "start of day", "morning rundown" or "what's due today?". Not for "what's going on?", which is Control Room and changes nothing.
+name: session-manager
+description: The rundown of your day, run first thing or again later. Records yesterday in the devlog, then says in a few plain lines what needs you, what is due, what is running and what finished. Use for "start my day", "start of day", "morning rundown", "session manager" or "what's due today?". Not for starting or checking sessions, or "what's going on?", which are Control Room.
 ---
 
-# Start of Day
+# Session Manager
 
-One request that records yesterday and says what needs the developer today. Run it from the control room session. The developer may be listening by voice.
+One request that records yesterday and says what needs the developer today. Run it from the control room session, first thing or again later in the day. The developer may be listening by voice.
 
 ## Rules that always hold
 
@@ -16,9 +16,9 @@ One request that records yesterday and says what needs the developer today. Run 
 
 ## First, name the session
 
-Where the host has a tool that renames the current session (`set_session_title` with "self" in the desktop app), title it with today's date in the developer's time zone: `Start of day · December 31, 2026`. Without such a tool, skip this without a word.
+Where the host has a tool that renames the current session (`set_session_title` with "self" in the desktop app), title it with today's date in the developer's time zone: `Session · December 31, 2026`. Without such a tool, skip this without a word.
 
-- **More than one today:** list the other sessions, archived ones too (`list_sessions` with `include_archived`). If one's title already starts with today's name, add the time: `Start of day · December 31, 2026 · 2:05 PM`. Never rename another session.
+- **More than one today:** list the other sessions, archived ones too (`list_sessions` with `include_archived`). If one's title already starts with today's name, or with the older `Start of day · December 31, 2026`, add the time: `Session · December 31, 2026 · 2:05 PM`. Never rename another session.
 - **Already named** with today's date: keep the name.
 - **Never hold the run up.** If the rename is refused or fails, carry on and say nothing. The app asks before it replaces a title the developer typed, and declines in an unattended run.
 
@@ -77,4 +77,4 @@ End with at most one question, and none with nobody to answer.
 
 ## Every morning
 
-A scheduled task can run this. Make one only when the developer asks: in the Claude desktop app, from the control room session, ask for a scheduled task at 8:00 each day whose instruction is `Use the devrelay:start-of-day skill. This run is unattended, so ask nothing.` A schedule stays on the computer it is made on, and runs only while the app is open and the computer is awake; a missed run happens at the next launch.
+A scheduled task can run this. Make one only when the developer asks: in the Claude desktop app, from the control room session, ask for a scheduled task at 8:00 each day whose instruction is `Use the devrelay:session-manager skill. This run is unattended, so ask nothing.` A schedule stays on the computer it is made on, and runs only while the app is open and the computer is awake; a missed run happens at the next launch.

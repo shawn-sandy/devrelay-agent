@@ -1,7 +1,7 @@
 interface:
-  display_name: Start of Day
+  display_name: Session Manager
   short_description: Log yesterday and hear what needs you today
-  default_prompt: Use $start-of-day to record yesterday in my devlog and tell
+  default_prompt: Use $session-manager to record yesterday in my devlog and tell
     me what needs me and what is due.
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
