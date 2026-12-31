@@ -149,5 +149,6 @@ Use the practice runner for every command, so that no real agent folder can be r
 
 ## Follow-ups
 
+- Check before a backup, asked for by the developer as its own piece of work: on the computer being backed up, report scripts a hook or setting names that are missing, files that will be left out and why, and settings that loosen safety. It only reports and never edits the agent folders. Problems can then be fixed on the lead instead of being found at a restore.
 - Split Codex's `config.toml` into parts.
 - Let a backup leave out chosen items.
