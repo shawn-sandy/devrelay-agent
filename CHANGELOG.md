@@ -8,7 +8,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Added
 
-- **Start of Day asks which model to use.** At the start of a run you are there for, it names the current model and offers the other two of Sonnet, Opus and Fable. Anything but a new name keeps the current one. In the Claude desktop app it switches this session once you approve; elsewhere, or if refused, it says how to switch by hand. No default is changed, and a scheduled run does not ask. ([#132](https://github.com/shawn-sandy/devrelay-agent/issues/132))
+- **Start of Day asks which model to use.** At the start of a run you are there for, it names the current model and offers the other two of Sonnet, Opus and Fable; where it cannot tell which is current, it asks whether to keep this one or switch. Anything but a new name keeps the current one. In the Claude desktop app it switches this session once you approve; elsewhere, or if refused, it says how to switch by hand. No default is changed, and a scheduled run does not ask. ([#132](https://github.com/shawn-sandy/devrelay-agent/issues/132))
 - **The session carries the date**, such as `Start of day · December 31, 2026`, in your time zone, with the time added when another session that day has the name. Where the host cannot rename a session, nothing happens, and a refused rename never holds up the run.
 
 ### Changed
