@@ -50,6 +50,7 @@ After merge:
 
 - [ ] In the desktop app, a control room message reaches a nested test session, which acts on it.
   Blocked: built in a cloud session, which has no desktop session tools. Anthropic's desktop documentation (read 2026-12-31) says Claude can message other Code tab sessions, but that was not run.
+  Accepted: merged open in #131, 2026-12-31.
 - [x] A started session's brief names its checks and asks for their output (stand-in session tools).
 - [x] Given a report that claims passing tests while the real run fails, it sends the failure back, and after two failed returns it stops and asks (stand-in session tools).
 - [x] Given a job with two parts that share a file, it starts nothing before a yes, and holds the second part until the first is merged (stand-in session tools).
