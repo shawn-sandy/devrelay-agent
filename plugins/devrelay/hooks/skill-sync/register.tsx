@@ -21,7 +21,7 @@ const panel = atom({ plugin: 'devrelay', key: 'skillSync' } as const, EMPTY, { s
 
 async function refresh($: EngineInterface): Promise<void> {
   // A panel left on "Reading" would say nothing at all.
-  const loaded = await load($).catch(() => ({ phase: 'unreadable' as const, path: 'Your list' }))
+  const loaded = await load($).catch(() => ({ phase: 'unreadable' as const, path: '' }))
   // An install under way, or its result, outlasts the panel being reopened.
   await update($, panel, now => ({ ...EMPTY, ...loaded, tab: now.tab, running: now.running, outcome: now.outcome }))
 }
