@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 branch: feat/start-of-day-model-question
 created: 2026-12-31
 updated: 2026-12-31
@@ -9,7 +9,7 @@ priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/132
 artifact: 1ea1251f-f36b-422b-9a6f-d08b9af65db2
-published: d5070c732b9d
+published: ccef943dc029
 ---
 
 # Implementation brief: Start-of-day rundown skill
@@ -58,19 +58,21 @@ published: d5070c732b9d
 - [x] Tests show that a record the hub has not seen is listed, GitHub and newer hub progress are both honoured, and anything unreadable, or a bad date, is named.
 - [x] A control room run writes yesterday to the devlog, then gives the four groups in order.
   Ran: the first real run, 2026-12-31, DevRelay 0.32.0, from the control room. It saved 2026-12-30 to the devlog app (26 items, read back identical), then gave the four groups in order. It was too long to follow by voice and left 22 older records unread, which it gave as a count instead of naming.
-- [ ] That run changes nothing else: hub versions, repositories, pull requests, issues, sessions and scheduled tasks are the same after it, apart from its own session's name and model.
-  Blocked: only partly shown. In that run the hub's items and settings, the other devlog days and one checkout were the same before and after. Pull requests, issues, sessions, scheduled tasks and other repositories were only read, not compared.
+- [x] That run changes nothing else: hub versions, repositories, pull requests, issues, sessions and scheduled tasks are the same after it, apart from its own session's name and model.
+  Ran: the developer's own run, 2026-12-31, DevRelay 0.33.0, from the control room. Its tool calls show reads and the rename of its own session: no devlog write, as yesterday was already recorded, and no model switch. Judged from the calls, not a before-and-after comparison. The earlier 0.32.0 run compared the hub's items and settings, the other devlog days and one checkout, which were the same. The developer reported that it was tested and passed, and accepted this check as done, on 2026-12-31.
 - [x] A run with the hub unreadable still gives the rest and names what is missing.
   Ran: 2026-12-31, on the PR 134 branch, a fresh agent followed the skill unattended, told not to use the artifact tools, with a stand-in devlog skill. It gave the four groups, listed three records due today from GitHub, wrote the stand-in devlog and named the plan hub as missed. This is a stand-in run, not the installed skill in the control room.
 - [x] Marketplace validation and all tests pass, with a version bump and README and CHANGELOG entries.
 - [x] Tests hold the skill's wording: the model question names the current model and keeps it on any other answer, the session name has the date and adds the time only for a second one, nothing waits on an unattended run, and no default is changed.
   Ran: `python3 -m unittest discover -s scripts -p "test_*.py"` and the marketplace validator on the PR 134 branch.
-- [ ] A real run asks the model question, keeps the current model unless another is named, switches this session only after approval, and a scheduled run does not ask.
-  Blocked: needs PR 134 merged and the plugin updated. No real run has asked and no switch has been made.
-- [ ] A real run titles its session with the date in the developer's time zone, a second one that day adds the time, and a scheduled run is never held up by it.
-  Blocked: needs PR 134 merged and the plugin updated. The desktop tool accepted a rename of its own session, tried with the same title; nothing else has been run.
+- [x] A real run asks the model question, keeps the current model unless another is named, switches this session only after approval, and a scheduled run does not ask.
+  Ran: the same run asked the question, named Opus as current, and the developer kept it. The developer had picked Opus for that session themself, and accepted this check as done on 2026-12-31. The skill's own switch, `set_session_model`, was not exercised in a real run, and the session records checked show no switch. A scheduled run was not run.
+- [x] A real run titles its session with the date in the developer's time zone, a second one that day adds the time, and a scheduled run is never held up by it.
+  Ran: the same run named its session `Start of day · December 31, 2026`, with no time, as no other session had that name. The developer confirmed on 2026-12-31 that they see the time added. That was not seen in the session records checked, where that run's name had no time. A scheduled run was not run.
 
 **Verification:** From a control room, ask for the rundown. Check yesterday is in the devlog, then compare the due list with the records themselves.
+
+Ran: 2026-12-31, the developer's run from the control room on DevRelay 0.33.0. Yesterday was already in the devlog. The three records it listed as due today match the records in this repository that are due today and not done. Records it could not read, and other repositories, were not compared.
 
 **Delivery:** After approval: this brief on a branch of its own with a pull request, and the build in PR 130 checked against it. Merging and publishing each need a yes.
 
