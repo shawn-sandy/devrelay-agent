@@ -114,6 +114,9 @@ class ModelQuestionTest(unittest.TestCase):
         self.assertIn("`s` on the model", self.step)
         self.assertIn("Never change a default model, a settings file, the effort level or another session's model.", self.step)
 
+    def test_an_unknown_id_is_retried_from_the_list_the_tool_gives(self):
+        self.assertIn("that refusal is not a no, so call again once with the right id from the list", self.step)
+
     def test_a_host_without_the_tool_or_the_models_still_runs(self):
         self.assertIn("say in one line how to switch by hand, and carry on", self.step)
         self.assertIn("a host that offers none of Sonnet, Opus and Fable", self.step)

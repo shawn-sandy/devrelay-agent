@@ -30,8 +30,8 @@ Otherwise, before anything else, ask one short question and wait: "You're on Son
 
 When they name another:
 
-- **The host can switch this session's own model** (`set_session_model` with "self" in the desktop app): use it with that family's newest id. Do not guess an id; the tool refuses one it does not know and lists those it does. The app asks the developer to approve, and the new model applies from the next request.
-- **No such tool, or the switch is refused:** say in one line how to switch by hand, and carry on without waiting. In the desktop app, the model menu by the message box. In the Claude Code terminal, `/model`, then `s` on the model, which lasts for this session only; `Enter` or `/model <name>` would save it as the default. Elsewhere, the host's own model menu.
+- **The host can switch this session's own model** (`set_session_model` with "self" in the desktop app): use it with that family's newest id. An id it does not know is refused with the list of those it does; that refusal is not a no, so call again once with the right id from the list. The app asks the developer to approve, and the new model applies from the next request.
+- **No such tool, or the developer or the app turns the switch down:** say in one line how to switch by hand, and carry on without waiting. In the desktop app, the model menu by the message box. In the Claude Code terminal, `/model`, then `s` on the model, which lasts for this session only; `Enter` or `/model <name>` would save it as the default. Elsewhere, the host's own model menu.
 
 The pick is for this session. Never change a default model, a settings file, the effort level or another session's model.
 
