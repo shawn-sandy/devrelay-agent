@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 created: 2026-12-31
 updated: 2026-12-31
 repo: shawn-sandy/devrelay-agent
@@ -59,6 +59,8 @@ After merge:
 **Verification:** In the desktop app, in a scratch control room with a test repository, ask for a two-part job, say yes to the list, and let one session return broken work. It goes back, comes back fixed, and the summary shows the evidence and the risk of each pull request. On the way, run the four live checks still open in the first Control Room brief (2026-12-24). The pull request lists the steps so anyone can repeat them.
 
 Ran: with stand-in session tools, three fresh sessions followed the skill in scratch control rooms, and the recorded tool calls were compared with what they said. A false "all tests pass" went back as "Return 1 of 2" and "Return 2 of 2", then it stopped and asked. A cart job with two parts on the same files listed three sessions, started nothing before the yes, then started two and held the third. Four pull requests got a risk each and none was merged. The desktop walk, and the four checks still open in the first brief, were not run.
+
+Closed without the walk: on 2026-12-31 the developer chose to close this brief without the two-part desktop walk under Verification, so that walk and the four live checks from the 2026-12-24 Control Room brief were not run.
 
 **Delivery:** One pull request with the skill, docs, changelog and version updated, plus the test evidence. Merging it publishes a release, so it needs its own yes.
 
