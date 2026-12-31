@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.32.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Start of Day, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Start of Day needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.33.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Start of Day, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Start of Day needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -365,9 +365,13 @@ The morning rundown, usually from a control room. Say:
 
 > Start my day.
 
-It records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. It changes nothing but the devlog, and names anything it could not read. It needs the whole plugin: copied on its own, its folder cannot check what is due.
+It titles the session with today's date, such as `Start of day · December 31, 2026`, adding the time if another session already has that name, where the host can rename it.
 
-To get it every morning, ask in the control room for a scheduled task at 8:00 whose instruction is `Use the devrelay:start-of-day skill.` The schedule stays on that computer and runs while the Claude desktop app is open and the computer is awake.
+It asks which model to use, Sonnet, Opus or Fable, naming the current one where it can tell; say "keep" to stay on it. A switch in the desktop app needs your approval and lasts for that session, and no default is changed. A scheduled run does not ask.
+
+Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from the session's name and a model you pick, it changes nothing but the devlog, and names anything it could not read. It needs the whole plugin: copied on its own, its folder cannot check what is due.
+
+To get it every morning, ask in the control room for a scheduled task at 8:00 whose instruction is `Use the devrelay:start-of-day skill. This run is unattended, so ask nothing.` The schedule stays on that computer and runs while the Claude desktop app is open and the computer is awake.
 
 ## End-to-end workflow
 

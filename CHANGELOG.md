@@ -4,6 +4,18 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.33.0] — 2026-12-31
+
+### Added
+
+- **Start of Day asks which model to use.** At the start of a run you are there for, it names the current model and offers the other two of Sonnet, Opus and Fable; where it cannot tell which is current, it asks whether to keep this one or switch. Anything but a new name keeps the current one. In the Claude desktop app it switches this session once you approve; elsewhere, or if refused, it says how to switch by hand. No default is changed, and a scheduled run does not ask. ([#132](https://github.com/shawn-sandy/devrelay-agent/issues/132))
+- **The session carries the date**, such as `Start of day · December 31, 2026`, in your time zone, with the time added when another session that day has the name. Where the host cannot rename a session, nothing happens, and a refused rename never holds up the run.
+
+### Changed
+
+- Control Room still never changes its own model unasked, and now says your own pick is the exception.
+- The suggested morning task's instruction now says the run is unattended. A task made earlier can keep its old wording.
+
 ## [0.32.0] — 2026-12-31
 
 ### Added
