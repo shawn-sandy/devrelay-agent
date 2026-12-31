@@ -365,9 +365,11 @@ The morning rundown, usually from a control room. Say:
 
 > Start my day.
 
-It first asks which model to use, Sonnet, Opus or Fable, naming the current one; say "keep" to stay on it. A switch in the desktop app needs your approval and lasts for that session, and no default is changed. A scheduled run does not ask.
+It titles the session with today's date, such as `Start of day · December 31, 2026`, adding the time if another session already has that name, where the host can rename it.
 
-Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from a model you pick, it changes nothing but the devlog, and names anything it could not read. It needs the whole plugin: copied on its own, its folder cannot check what is due.
+It asks which model to use, Sonnet, Opus or Fable, naming the current one; say "keep" to stay on it. A switch in the desktop app needs your approval and lasts for that session, and no default is changed. A scheduled run does not ask.
+
+Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from the session's name and a model you pick, it changes nothing but the devlog, and names anything it could not read. It needs the whole plugin: copied on its own, its folder cannot check what is due.
 
 To get it every morning, ask in the control room for a scheduled task at 8:00 whose instruction is `Use the devrelay:start-of-day skill. This run is unattended, so ask nothing.` The schedule stays on that computer and runs while the Claude desktop app is open and the computer is awake.
 

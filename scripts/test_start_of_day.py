@@ -119,6 +119,21 @@ class ModelQuestionTest(unittest.TestCase):
         self.assertIn("a host that offers none of Sonnet, Opus and Fable", self.step)
 
 
+class SessionNameTest(unittest.TestCase):
+    def setUp(self):
+        text = (ROOT / "plugins/devrelay/skills/start-of-day/SKILL.md").read_text()
+        self.step = text.split("## First, name the session\n")[1].split("\n## 1.")[0]
+
+    def test_the_name_has_the_date_and_the_time_only_for_a_second_one(self):
+        self.assertIn("in the developer's time zone: `Start of day · December 31, 2026`", self.step)
+        self.assertIn("add the time: `Start of day · December 31, 2026 · 2:05 PM`", self.step)
+        self.assertIn("Never rename another session.", self.step)
+
+    def test_a_host_that_cannot_rename_or_refuses_still_runs(self):
+        self.assertIn("Without such a tool, skip this without a word.", self.step)
+        self.assertIn("**Never hold the run up.**", self.step)
+
+
 class DueTest(unittest.TestCase):
     def run_due(self, records, items=None, github=None, corrections=None, settings=True):
         with tempfile.TemporaryDirectory() as folder:
