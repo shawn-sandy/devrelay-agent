@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: built
 created: 2026-12-31
 updated: 2026-12-31
 repo: shawn-sandy/devrelay-agent
@@ -48,9 +48,8 @@ After merge:
 
 **Acceptance criteria:**
 
-- [ ] In the desktop app, a control room message reaches a nested test session, which acts on it.
-  Blocked: built in a cloud session, which has no desktop session tools. Anthropic's desktop documentation (read 2026-12-31) says Claude can message other Code tab sessions, but that was not run.
-  Accepted: merged open in #131, 2026-12-31.
+- [x] In the desktop app, a control room message reaches a nested test session, which acts on it.
+  Passed: on 2026-12-31, in the Claude desktop app with the installed DevRelay plugin at 0.33.0, a control room session started a nested read-only test session and sent it a follow-up message. The session acted on it, answering 23 rows for the project table, which the control room confirmed with its own command.
 - [x] A started session's brief names its checks and asks for their output (stand-in session tools).
 - [x] Given a report that claims passing tests while the real run fails, it sends the failure back, and after two failed returns it stops and asks (stand-in session tools).
 - [x] Given a job with two parts that share a file, it starts nothing before a yes, and holds the second part until the first is merged (stand-in session tools).
