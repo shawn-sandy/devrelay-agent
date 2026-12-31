@@ -20,6 +20,15 @@
         "security",
         "accessibility"
       ]
+    },
+    {
+      "name": "your-skills",
+      "source": "./plugins/your-skills",
+      "description": "A Claude Code panel listing your skills and plugins and installing them from the marketplace each came from. Say \"show me skills\" or run /your-skills.",
+      "category": "development",
+      "tags": [
+        "skills"
+      ]
     }
   ]
 }

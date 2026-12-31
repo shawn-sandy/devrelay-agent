@@ -4,6 +4,16 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-30
+
+### Changed
+
+- **A shared copy leaves out your skills list.** `~/.claude/reference/my-skills.md`, the list the Your skills plugin saves, is backed up and never shared, because it can name private skills.
+
+### Added
+
+- **Your skills, a second plugin in this marketplace** (`your-skills@devrelay`). Say "show me skills" in Claude Code to see your saved skills and plugins and install the ones with a recorded source. It has its own version and [README](plugins/your-skills/README.md). ([#115](https://github.com/shawn-sandy/devrelay-agent/issues/115))
+
 ## [0.26.0] — 2026-12-30
 
 ### Added
