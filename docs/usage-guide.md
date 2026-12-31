@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.26.0 provides fourteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.29.0 provides fourteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -13,7 +13,9 @@ Installation steps are in the README for [Claude Code](../README.md#install-in-c
 
 ## Plugin and command reference
 
-DevRelay is a single marketplace plugin (`devrelay@devrelay`) containing fourteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+This marketplace also lists [Your skills](../plugins/your-skills/README.md) (`your-skills@devrelay`), a separate Claude Code panel.
+
+DevRelay (`devrelay@devrelay`) is one plugin containing fourteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -176,6 +178,8 @@ Expected: one round of questions, then a markdown blueprint. Every step carries 
 After the first draft of a brief or blueprint, the agent checks it for gaps without being asked: missing cases, weak checks, unstated assumptions, conflicts with the code, and work only you can do. It fixes what it can, then reports that it ran, what it found, what it fixed and what is left, even when it found nothing. It offers to walk through the open points, one question at a time, most important first, each with a recommended answer.
 
 Say no to the walk, or "that's enough" at any point, and the recommended answers fill in the rest; the approval question names them. With no gaps for you to settle, you go from the report straight to approval. The check runs once per document; ask for another whenever you want one.
+
+The check also attacks the plan. A fresh reviewer that did not write the draft argues how it would fail or be misused, and what it finds is part of the same report. This runs on every blueprint and on any brief whose difficulty is not `Small`; raise a brief's difficulty before approval to get it. It adds one model run. The report names the model that reviewed. A reviewer weaker than the minimum still counts, and the report says so, so you can ask for another. If your host offers no model that good, the strongest one it has reviews instead. With no subagents, the agent argues against its own draft and tells you it was not a fresh review.
 
 ## Shorter briefs
 

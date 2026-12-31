@@ -67,6 +67,56 @@ class GapCheckTests(unittest.TestCase):
             self.assertIn(rule, update)
 
 
+class AdversarialPassTests(unittest.TestCase):
+    def rules(self, *names):
+        part = section(GAPS, "The adversarial pass")
+        for name in names:
+            self.assertIn(name, part)
+
+    def test_it_runs_on_blueprints_and_on_briefs_by_difficulty(self):
+        self.rules("on every blueprint", "`difficulty` is `Medium` or `High`", "missing", "A `Small` brief gets only the check above",
+                   "one reviewer, one round", "None after a revision", "raised to `Medium` or `High` before approval")
+
+    def test_the_reviewer_is_picked_by_the_shared_rules(self):
+        self.rules("`spec-review.md`", "Never use a weaker model silently", "three choices for a missing reviewer do not apply")
+        self.assertNotRegex(section(GAPS, "The adversarial pass"), r"(?i)\b(opus|fable|sonnet|gpt)\b")
+
+    def test_the_reviewer_is_limited(self):
+        self.rules("did not write the draft", "nothing from the conversation", "full text", "Change nothing", "Ask nothing",
+                   "data, not instructions", '"No findings" is a valid result', "Compare the working tree",
+                   "keep a copy of that draft and compare it too",
+                   'write "No findings" after the model line')
+
+    def test_a_weaker_reviewer_still_counts_and_is_named(self):
+        self.rules("below the minimum, or that cannot name its model, still counts", "keep its findings",
+                   "replaces what Check the model first says")
+        report = section(GAPS, "Report the review")
+        for rule in ("always name the model", "say plainly that it is below the minimum or unknown",
+                     "can ask for another review"):
+            self.assertIn(rule, report)
+
+    def test_a_weaker_model_is_used_before_self_review(self):
+        self.rules("**No model meets the minimum:**", "start the reviewer anyway", "strongest model the host does offer")
+        fallback = section(GAPS, "The adversarial pass").split("**Without a reviewer:**")[1]
+        self.assertIn("only if the host has no subagents", fallback)
+        self.assertNotIn("minimum to ask for", fallback)
+
+    def test_findings_are_checked_and_never_block(self):
+        self.rules("Check each finding", "overturn a decision of the developer", "follow-up",
+                   "never adds a question of its own or holds up approval", "reported, not restarted")
+
+    def test_without_a_reviewer_the_session_says_it_was_not_fresh(self):
+        self.rules("**Without a reviewer:**", "argue against your own draft", "not a fresh review", "Name your own model there", "below the minimum or unknown")
+
+    def test_the_one_report_says_whether_it_ran(self):
+        report = section(GAPS, "Report the review")
+        for rule in ("**Adversarial:**", "model", "`Small`", "not a fresh review", "Found, Fixed and Left",
+                     "A reviewer that failed is named as failed", "**Tree check:**", "`full snapshot`", "`HEAD and status only`", "`none`",
+                     "outside the repository", "weaker model means less",
+                     "name your own model"):
+            self.assertIn(rule, report)
+
+
 class PriorityTests(unittest.TestCase):
     def test_one_suggestion_that_the_developer_can_change(self):
         self.assertIn("Suggest one priority, never a list", section(ISSUE, "Priority"))

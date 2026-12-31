@@ -529,6 +529,58 @@ class Skills(Case):
         self.assertEqual([n for n in copy if "synced" in n or "pdf" in n], [])
         self.assertIn("codex/skills/mine/notes.txt", copy)
 
+    def test_a_backup_holds_your_skills_list_and_a_shared_copy_does_not(self):
+        self.fake_machine()
+        listed = "claude/reference/my-skills.md"
+        write(self.home, {".claude/reference/my-skills.md": "secret-client-skill\n",
+                          ".claude/reference/notes.md": "kept\n"})
+        (self.home / ".claude/rules").mkdir()
+        # A link to an edited list, as a restore writes it: an ordinary file with the same bytes.
+        write(self.home, {".claude/rules/same.md": "secret-client-skill\n"})
+        (self.home / ".claude/rules/link.md").symlink_to(self.home / ".claude/reference/my-skills.md")
+        # Where the filesystem ignores case, a link spelled differently reaches the list too.
+        other_case = self.home / ".claude/REFERENCE/MY-SKILLS.MD"
+        if other_case.exists():
+            (self.home / ".claude/rules/shout.md").symlink_to(other_case)
+        # What a restore makes of a link to the list: an ordinary file, here an older one.
+        write(self.home, {".claude/rules/restored.md": "# My skills and plugins\n\n```json your-skills\n{}\n```\n"})
+        repo, _ = self.backed_up()
+        self.assertIn(listed, git(repo, "ls-tree", "-r", "--name-only", "machines/laptop").split())
+        out_dir = self.tmp / "public-copy"
+        code, out = self.run_tool("share", "--out", out_dir, "--repo", repo)
+        self.assertEqual(code, 0, out)
+        copy = snapshot(out_dir)
+        self.assertIn("claude/reference/notes.md", copy)
+        self.assertNotIn(listed, copy)
+        self.assertNotIn("claude/rules/link.md", copy)
+        self.assertNotIn("claude/rules/shout.md", copy)
+        self.assertNotIn("claude/rules/restored.md", copy)
+        self.assertNotIn("claude/rules/same.md", copy)
+        write(out_dir, {"claude/reference/notes.md": "secret-client-skill\n"})  # as an earlier version could have
+        code, out = self.run_tool("share", "--out", out_dir, "--push", self.tmp / "nowhere", "--yes")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("holds your skills list", out)
+
+    def test_a_shared_copy_neither_restores_nor_pushes_a_skills_list(self):
+        held = "# My skills and plugins\n\n```json your-skills\n{}\n```\n"
+        theirs = self.tmp / "theirs"
+        write(theirs, {".agent-sync.json": '{"kind": "share"}', "claude/reference/my-skills.md": "plain\n",
+                       "claude/rules/copy.md": held, "claude/rules/kept.md": "kept\n"})
+        git(theirs, "init", "-q")
+        git(theirs, "add", "-A")
+        git(theirs, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c")
+        code, out = self.run_tool("restore", theirs)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("a skills list is not restored"), 2, out)
+        write(self.home, {".claude/rules/kept.md": "kept\n"})
+        out_dir = self.tmp / "public-copy"
+        self.assertEqual(self.run_tool("share", "--out", out_dir)[0], 0)
+        # As an earlier version could have written it.
+        write(out_dir, {"claude/rules/kept.md": held})
+        code, out = self.run_tool("share", "--out", out_dir, "--push", self.tmp / "nowhere", "--yes")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("holds your skills list", out)
+
     def test_restore_skips_synced_skills_from_older_backups(self):
         old = {"skills/synced/bucket-1/pdf/SKILL.md": "old copy\n", "skills/synced/bucket-1/manifest.json": "{}",
                "skills/own/SKILL.md": "own\n"}
