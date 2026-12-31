@@ -4,6 +4,21 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-12-31
+
+### Added
+
+- **Control Room works as the lead session.** Each session's brief names the checks that prove the task is done. The control room confirms them itself, from CI or in the session's worktree, and never from pasted output alone. When one fails it sends the work back to the nested session, at most twice, then asks you. ([#129](https://github.com/shawn-sandy/devrelay-agent/issues/129))
+- **Big jobs become a list of sessions.** It shows each session, the files it owns and the order, and one yes starts the list. Parts that change the same files run one after the other, the second after the first is merged.
+- **Each finished pull request gets a risk**, low, normal or high, with the reason. It guides your review only: every merge, publish, app update and deletion still asks you. Agent instructions, briefs, settings, workflows, dependencies and anything that deploys are never low.
+- It suggests a judging model for the control room and a building model for the sessions, and sets a session's model only where the session tool allows it.
+
+Existing control rooms need no change.
+
+### Limits
+
+- Sending work back needs the Claude desktop app's session messaging. That has not been run live for this release; without it, you get the text to paste.
+
 ## [0.30.0] — 2026-12-30
 
 ### Changed

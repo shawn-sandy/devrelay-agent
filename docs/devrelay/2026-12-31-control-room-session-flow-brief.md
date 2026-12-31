@@ -1,10 +1,12 @@
 ---
-status: approved
+status: in-progress
 created: 2026-12-31
 updated: 2026-12-31
 repo: shawn-sandy/devrelay-agent
 due: 2026-12-31
 artifact: 6682c08a-edf9-4e4f-9b4a-f040326a0ebf
+branch: feat/control-room-session-flow
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/129
 priority: Medium
 difficulty: Medium
 ---
@@ -12,6 +14,8 @@ difficulty: Medium
 # Implementation brief: Control Room session flow
 
 **View:** [published page](https://claude.ai/artifact/DfC5KpXpiqeixn1rgNDaKx)
+
+**Issue:** [#129](https://github.com/shawn-sandy/devrelay-agent/issues/129)
 
 **Goal:** A developer running several sessions from the control room gets finished, proven work back without checking on each one. The control room acts as the lead session: it says what proof is needed, sends weak work back, and brings the developer only what needs them.
 
