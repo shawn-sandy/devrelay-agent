@@ -6,12 +6,16 @@ repo: shawn-sandy/devrelay-agent
 due: 2026-12-31
 priority: Medium
 difficulty: Medium
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/132
 artifact: 1ea1251f-f36b-422b-9a6f-d08b9af65db2
+published: 1d3e1a6998a4
 ---
 
 # Implementation brief: Start-of-day rundown skill
 
 **View:** [published page](https://claude.ai/artifact/4nNWu6LLTngL1CXrWYpsqb)
+
+**Issue:** [#132](https://github.com/shawn-sandy/devrelay-agent/issues/132)
 
 **Goal:** One request from the control room records yesterday in the devlog and says what needs the developer today, so it can become a daily habit without anything due slipping past.
 
