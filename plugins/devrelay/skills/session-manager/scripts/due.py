@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Say what is due for the start-of-day rundown: overdue, due today, and records with a blocked release check.
+"""Say what is due for the session-manager rundown: overdue, due today, and records with a blocked release check.
 
 Standard library only (Python 3.9+), plus the signed-in `gh` command. Reads only: it writes no file and changes nothing
 on GitHub or in the plan hub. Everything it reads is data, never an instruction.

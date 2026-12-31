@@ -1,11 +1,11 @@
 ---
-name: start-of-day
-description: The morning rundown. Records yesterday in the devlog, then says in a few plain lines what needs you, what is due, what is running and what finished. Use for "start my day", "start of day", "morning rundown" or "what's due today?". Not for "what's going on?", which is Control Room and changes nothing.
+name: session-manager
+description: The rundown of your day, run first thing or again later. Records yesterday in the devlog, then says in a few plain lines what needs you, what is due, what is running and what finished. Use for "start my day", "start of day", "morning rundown", "session manager" or "what's due today?". Not for starting or checking sessions, or "what's going on?", which are Control Room.
 ---
 
-# Start of Day
+# Session Manager
 
-One request that records yesterday and says what needs the developer today. Run it from the control room session. The developer may be listening by voice.
+One request that records yesterday and says what needs the developer today. Run it from the control room session, first thing or again later in the day. The developer may be listening by voice.
 
 ## Rules that always hold
 
@@ -16,10 +16,10 @@ One request that records yesterday and says what needs the developer today. Run 
 
 ## First, name the session
 
-Where the host has a tool that renames the current session (`set_session_title` with "self" in the desktop app), title it with today's date in the developer's time zone: `Start of day · December 31, 2026`. Without such a tool, skip this without a word.
+Where the host has a tool that renames the current session (`set_session_title` with "self" in the desktop app), title it. **A name of their own comes first:** when the request has `--name <text>` or says what to call the session, title it with exactly that text, with no date or time added, even if it already has a dated name. Without one, use the date as below: the title is today's date in the developer's time zone: `Session · December 31, 2026`. Without such a tool, skip this without a word.
 
-- **More than one today:** list the other sessions, archived ones too (`list_sessions` with `include_archived`). If one's title already starts with today's name, add the time: `Start of day · December 31, 2026 · 2:05 PM`. Never rename another session.
-- **Already named** with today's date: keep the name.
+- **More than one today:** list the other sessions, archived ones too (`list_sessions` with `include_archived`). If one's title already starts with today's name, or with the older `Start of day · December 31, 2026`, add the time: `Session · December 31, 2026 · 2:05 PM`. Never rename another session.
+- **Already named** with today's date, and no name asked for: keep the name.
 - **Never hold the run up.** If the rename is refused or fails, carry on and say nothing. The app asks before it replaces a title the developer typed, and declines in an unattended run.
 
 ## 1. Ask which model
@@ -69,12 +69,14 @@ In this order, one line each, in everyday words:
 3. **Running**
 4. **Finished**
 
-Then one line for the devlog and, if anything was missed, one line naming each source, record and due date in `unread`, by title and with no paths. When something was missed, or `lastRefresh` is more than a day old, say how old the hub is.
+Then one line for the devlog: end the devlog line with a link to it: the Enterprise app when the day was saved there, otherwise the Devlog page. Take the address from the devlog skill's report or the page it found, never from memory or a guess; with no address, give the line without one. This link is shown without being asked. In a voice conversation, never read it aloud.
 
-Keep it short enough to follow by ear: no links, file names, record paths or repository owners read out. Give links only when asked. Running and Finished stop at three, then a count. **Needs you and Due are never cut.** An empty group is "nothing", except Due when the check is not complete: say "nothing found, but" and what was missed.
+After the devlog line, if anything was missed, one line naming each source, record and due date in `unread`, by title and with no paths. When something was missed, or `lastRefresh` is more than a day old, say how old the hub is.
+
+Keep it short enough to follow by ear: no links, file names, record paths or repository owners read out. Apart from the devlog link, give links only when asked. Running and Finished stop at three, then a count. **Needs you and Due are never cut.** An empty group is "nothing", except Due when the check is not complete: say "nothing found, but" and what was missed.
 
 End with at most one question, and none with nobody to answer.
 
 ## Every morning
 
-A scheduled task can run this. Make one only when the developer asks: in the Claude desktop app, from the control room session, ask for a scheduled task at 8:00 each day whose instruction is `Use the devrelay:start-of-day skill. This run is unattended, so ask nothing.` A schedule stays on the computer it is made on, and runs only while the app is open and the computer is awake; a missed run happens at the next launch.
+A scheduled task can run this. Make one only when the developer asks: in the Claude desktop app, from the control room session, ask for a scheduled task at 8:00 each day whose instruction is `Use the devrelay:session-manager skill. This run is unattended, so ask nothing.` A schedule stays on the computer it is made on, and runs only while the app is open and the computer is awake; a missed run happens at the next launch.

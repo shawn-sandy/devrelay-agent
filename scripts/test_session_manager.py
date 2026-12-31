@@ -1,4 +1,4 @@
-"""Start of day: which records the rundown calls due.
+"""Session Manager: which records the rundown calls due.
 
 No network and no `gh`: FakeGitHub answers in place of `hub.gh`, and its records are stand-ins."""
 import base64
@@ -16,7 +16,7 @@ from unittest import mock
 
 from validate_marketplace import ROOT
 
-_spec = importlib.util.spec_from_file_location("due", ROOT / "plugins/devrelay/skills/start-of-day/scripts/due.py")
+_spec = importlib.util.spec_from_file_location("due", ROOT / "plugins/devrelay/skills/session-manager/scripts/due.py")
 due = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(due)
 hub = due.hub
@@ -85,8 +85,8 @@ class FakeGitHub:
 class AloneTest(unittest.TestCase):
     def test_the_folder_on_its_own_says_what_it_needs(self):
         with tempfile.TemporaryDirectory() as folder:
-            copy = Path(folder) / "skills" / "start-of-day"
-            shutil.copytree(ROOT / "plugins/devrelay/skills/start-of-day", copy)
+            copy = Path(folder) / "skills" / "session-manager"
+            shutil.copytree(ROOT / "plugins/devrelay/skills/session-manager", copy)
             done = subprocess.run([sys.executable, str(copy / "scripts/due.py"), folder, "--today", TODAY],
                                   capture_output=True, text=True)
         self.assertEqual(done.returncode, 1)
@@ -96,7 +96,7 @@ class AloneTest(unittest.TestCase):
 
 class ModelQuestionTest(unittest.TestCase):
     def setUp(self):
-        text = (ROOT / "plugins/devrelay/skills/start-of-day/SKILL.md").read_text()
+        text = (ROOT / "plugins/devrelay/skills/session-manager/SKILL.md").read_text()
         self.text = text
         self.step = text.split("## 1. Ask which model\n")[1].split("\n## 2.")[0]
 
@@ -124,17 +124,38 @@ class ModelQuestionTest(unittest.TestCase):
 
 class SessionNameTest(unittest.TestCase):
     def setUp(self):
-        text = (ROOT / "plugins/devrelay/skills/start-of-day/SKILL.md").read_text()
+        text = (ROOT / "plugins/devrelay/skills/session-manager/SKILL.md").read_text()
         self.step = text.split("## First, name the session\n")[1].split("\n## 1.")[0]
 
     def test_the_name_has_the_date_and_the_time_only_for_a_second_one(self):
-        self.assertIn("in the developer's time zone: `Start of day · December 31, 2026`", self.step)
-        self.assertIn("add the time: `Start of day · December 31, 2026 · 2:05 PM`", self.step)
+        self.assertIn("in the developer's time zone: `Session · December 31, 2026`", self.step)
+        self.assertIn("add the time: `Session · December 31, 2026 · 2:05 PM`", self.step)
         self.assertIn("Never rename another session.", self.step)
+
+    def test_a_session_under_the_old_name_counts_as_an_earlier_one(self):
+        self.assertIn("or with the older `Start of day · December 31, 2026`, add the time", self.step)
+
+    def test_a_name_the_developer_gives_is_used_as_it_is(self):
+        self.assertIn("`--name <text>`", self.step)
+        self.assertIn("title it with exactly that text, with no date or time added", self.step)
+        self.assertIn("Without one, use the date as below", self.step)
 
     def test_a_host_that_cannot_rename_or_refuses_still_runs(self):
         self.assertIn("Without such a tool, skip this without a word.", self.step)
         self.assertIn("**Never hold the run up.**", self.step)
+
+
+class DevlogLinkTest(unittest.TestCase):
+    def setUp(self):
+        text = (ROOT / "plugins/devrelay/skills/session-manager/SKILL.md").read_text()
+        self.step = text.split("## 5. Say it\n")[1].split("\n## ")[0]
+
+    def test_the_devlog_line_links_where_the_day_was_saved(self):
+        self.assertIn("end the devlog line with a link to it", self.step)
+        self.assertIn("the Enterprise app when the day was saved there, otherwise the Devlog page", self.step)
+        self.assertIn("without being asked", self.step)
+        self.assertIn("never read it aloud", self.step)
+        self.assertNotIn("claude.ai/", self.step)
 
 
 class DueTest(unittest.TestCase):

@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.33.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Start of Day, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Start of Day needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.34.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -29,7 +29,7 @@ DevRelay (`devrelay@devrelay`) is one plugin containing fifteen invocable skills
 | [Manage Setup](../plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
 | [WCAG Guide](../plugins/devrelay/skills/wcag-guide/SKILL.md) | `/devrelay:wcag-guide` | Build UI to WCAG 2.2 AA, or review existing UI read-only, with a 2.1 AA and a 2.2 AA result and evidence for each finding. |
 | [Control Room](../plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting and tracking sessions needs the Claude desktop app. |
-| [Start of Day](../plugins/devrelay/skills/start-of-day/SKILL.md) | `/devrelay:start-of-day` | Record yesterday in the devlog, then say what needs you, what is due, what is running and what finished. |
+| [Session Manager](../plugins/devrelay/skills/session-manager/SKILL.md) | `/devrelay:session-manager` | Record yesterday in the devlog, then say what needs you, what is due, what is running and what finished. |
 | [Agent Sync](../plugins/devrelay/skills/agent-sync/SKILL.md) | `/devrelay:agent-sync` | Back up your coding-agent setup to a private git repository, or write a cleaned copy to share. |
 | [Agent Restore](../plugins/devrelay/skills/agent-restore/SKILL.md) | `/devrelay:agent-restore` | Preview and restore that backup, a shared copy or a `settings-sync` backup. |
 
@@ -49,7 +49,7 @@ In Claude Code the plugin also has [Agent Skill Manager](agent-skill-manager.md)
 /devrelay:manage-setup open
 /devrelay:wcag-guide Review the checkout page against WCAG 2.1 and 2.2 AA; do not change anything.
 /devrelay:control-room What is going on?
-/devrelay:start-of-day Start my day.
+/devrelay:session-manager Start my day.
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
@@ -359,19 +359,21 @@ A control room made with an earlier version needs no change to its `CLAUDE.md`.
 
 Merging, publishing or posting, updating an installed app and deleting each need your yes. Starting and tracking sessions needs the Claude desktop app; elsewhere it says so and starts nothing. Only setup has been tried live.
 
-## Start of Day
+## Session Manager
 
-The morning rundown, usually from a control room. Say:
+The rundown of your day, usually from a control room. Run it first thing, and again whenever you want to hear where things stand. Say:
 
 > Start my day.
 
-It titles the session with today's date, such as `Start of day · December 31, 2026`, adding the time if another session already has that name, where the host can rename it.
+It titles the session with today's date, such as `Session · December 31, 2026`, adding the time if another session already has that name or the older `Start of day · <date>` one, where the host can rename it.
+
+To pick the title yourself, add `--name` or say what to call it: `/devrelay:session-manager --name Release day`. It is used exactly as given, with no date added.
 
 It asks which model to use, Sonnet, Opus or Fable, naming the current one where it can tell; say "keep" to stay on it. A switch in the desktop app needs your approval and lasts for that session, and no default is changed. A scheduled run does not ask.
 
-Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from the session's name and a model you pick, it changes nothing but the devlog, and names anything it could not read. It needs the whole plugin: copied on its own, its folder cannot check what is due.
+Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from the session's name and a model you pick, it changes nothing but the devlog, and names anything it could not read. The devlog line ends with a link to the devlog, in the Enterprise app or on your Devlog page; other links come when you ask. It needs the whole plugin: copied on its own, its folder cannot check what is due.
 
-To get it every morning, ask in the control room for a scheduled task at 8:00 whose instruction is `Use the devrelay:start-of-day skill. This run is unattended, so ask nothing.` The schedule stays on that computer and runs while the Claude desktop app is open and the computer is awake.
+To get it every morning, ask in the control room for a scheduled task at 8:00 whose instruction is `Use the devrelay:session-manager skill. This run is unattended, so ask nothing.` The schedule stays on that computer and runs while the Claude desktop app is open and the computer is awake.
 
 ## End-to-end workflow
 
