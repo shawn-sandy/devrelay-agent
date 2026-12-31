@@ -94,6 +94,31 @@ class AloneTest(unittest.TestCase):
         self.assertNotIn("Traceback", done.stderr)
 
 
+class ModelQuestionTest(unittest.TestCase):
+    def setUp(self):
+        text = (ROOT / "plugins/devrelay/skills/start-of-day/SKILL.md").read_text()
+        self.text = text
+        self.step = text.split("## 1. Ask which model\n")[1].split("\n## 2.")[0]
+
+    def test_it_asks_first_and_keeping_the_current_model_is_the_easy_answer(self):
+        self.assertIn('"You\'re on Sonnet. Keep it, or switch to Opus or Fable?"', self.step)
+        self.assertIn("Any answer that does not name another model keeps this one.", self.step)
+        self.assertLess(self.text.index("## 1. Ask which model"), self.text.index("## 2. Record yesterday"))
+
+    def test_nobody_there_means_no_question(self):
+        self.assertIn("Ask nothing about models when nobody is there to answer", self.step)
+        self.assertIn("This run is unattended, so ask nothing.", self.text)
+
+    def test_the_switch_is_this_session_only_and_never_a_default(self):
+        self.assertIn('`set_session_model` with "self"', self.step)
+        self.assertIn("`s` on the model", self.step)
+        self.assertIn("Never change a default model, a settings file, the effort level or another session's model.", self.step)
+
+    def test_a_host_without_the_tool_or_the_models_still_runs(self):
+        self.assertIn("say in one line how to switch by hand, and carry on", self.step)
+        self.assertIn("a host that offers none of Sonnet, Opus and Fable", self.step)
+
+
 class DueTest(unittest.TestCase):
     def run_due(self, records, items=None, github=None, corrections=None, settings=True):
         with tempfile.TemporaryDirectory() as folder:
