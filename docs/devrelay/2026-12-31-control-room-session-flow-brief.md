@@ -1,5 +1,5 @@
 ---
-status: built
+status: in-progress
 created: 2026-12-31
 updated: 2026-12-31
 repo: shawn-sandy/devrelay-agent
