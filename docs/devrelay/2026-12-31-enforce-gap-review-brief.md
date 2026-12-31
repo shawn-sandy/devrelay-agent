@@ -1,10 +1,12 @@
 ---
 status: approved
 artifact: f3efcf14-0555-4a91-bc95-13ce8a328ee3
+published: e286f590cc86
 created: 2026-12-31
 updated: 2026-12-31
 repo: shawn-sandy/devrelay-agent
 due: 2027-01-07
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/121
 priority: High
 difficulty: Medium
 ---
@@ -12,6 +14,8 @@ difficulty: Medium
 # Implementation brief: Make the gap review impossible to skip quietly
 
 **View:** [published page](https://claude.ai/artifact/X86b1Ud9uU2FW159JBTcp2)
+
+**Issue:** [#121](https://github.com/shawn-sandy/devrelay-agent/issues/121)
 
 **Goal:** Every new brief and blueprint gets its gap review, report, interview and private page before approval, and a skipped one shows without the developer asking. Today a brief that skipped them all passed the check with no warnings, and the hook said nothing.
 
