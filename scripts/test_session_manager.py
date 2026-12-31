@@ -138,7 +138,7 @@ class SessionNameTest(unittest.TestCase):
     def test_a_name_the_developer_gives_is_used_as_it_is(self):
         self.assertIn("`--name <text>`", self.step)
         self.assertIn("title it with exactly that text, with no date or time added", self.step)
-        self.assertIn("Without one, use the date as below.", self.step)
+        self.assertIn("Without one, use the date as below", self.step)
 
     def test_a_host_that_cannot_rename_or_refuses_still_runs(self):
         self.assertIn("Without such a tool, skip this without a word.", self.step)
