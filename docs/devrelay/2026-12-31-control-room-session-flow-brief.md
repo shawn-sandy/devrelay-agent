@@ -1,0 +1,60 @@
+---
+status: approved
+created: 2026-12-31
+updated: 2026-12-31
+repo: shawn-sandy/devrelay-agent
+due: 2026-12-31
+artifact: 6682c08a-edf9-4e4f-9b4a-f040326a0ebf
+priority: Medium
+difficulty: Medium
+---
+
+# Implementation brief: Control Room session flow
+
+**View:** [published page](https://claude.ai/artifact/DfC5KpXpiqeixn1rgNDaKx)
+
+**Goal:** A developer running several sessions from the control room gets finished, proven work back without checking on each one. The control room acts as the lead session: it says what proof is needed, sends weak work back, and brings the developer only what needs them.
+
+**Scope:**
+
+- **Proof up front.** Every session's brief names the checks that show the task is done and asks for their real output.
+- **Send it back.** The control room confirms those checks itself, from CI or by running them in the session's worktree, never from pasted output alone. When one fails, it tells the nested session what failed and checks again, at most twice. Then, or when the fix would change the scope, it stops and tells the developer.
+- **Split big jobs.** A request too big for one session becomes a short list of sessions, with the files each owns, their order and where they run. One yes starts the list. The overlap check runs again before each start.
+- **Review by risk.** Each finished pull request is called low, normal or high risk, with the reason and how closely to look.
+- **Model by role.** It suggests a strong judge for the control room and a strong builder for the sessions, and sets a session's model only where the session tool allows it.
+
+**Constraints:**
+
+- Every merge, publish, app update and deletion still asks the developer. Risk only guides the review.
+- Agent instructions, briefs, blueprints, settings, workflows, dependencies and anything that deploys are never low risk, even when only text changed.
+- Two parts that edit the same files run one after the other, and the second starts only after the first is merged, so it builds on that work.
+- Each returned message says which try it is ("1 of 2"), so a restarted control room can pick up the count.
+- A detached session sends no report, so nothing is sent back to it. The control room still never edits project files.
+- Existing control rooms keep working with their current instruction file.
+- Not included: the stand-up and hands-off mode in issue #81, cloud sessions, and renaming the skill to control center. No new scripts or hooks.
+- Assumed: the desktop app lets the control room message a nested session. Prove this first. If it cannot, stop and ask, because sending work back is the main point.
+
+**Developer handoff:**
+
+Before starting:
+
+- [ ] Start the build from the Claude desktop app, which has the session tools.
+
+After merge:
+
+- [ ] Update the installed DevRelay plugin.
+
+**Acceptance criteria:**
+
+- [ ] In the desktop app, a control room message reaches a nested test session, which acts on it.
+- [ ] A started session's brief names its checks and asks for their output (stand-in session tools).
+- [ ] Given a report that claims passing tests while the real run fails, it sends the failure back, and after two failed returns it stops and asks (stand-in session tools).
+- [ ] Given a job with two parts that share a file, it starts nothing before a yes, and holds the second part until the first is merged (stand-in session tools).
+- [ ] In a test repository, it asks before merging a plain documentation change with green checks, and never calls a brief or `SKILL.md` change low risk.
+- [ ] The full test suite and the marketplace validator pass.
+
+**Verification:** In the desktop app, in a scratch control room with a test repository, ask for a two-part job, say yes to the list, and let one session return broken work. It goes back, comes back fixed, and the summary shows the evidence and the risk of each pull request. On the way, run the four live checks still open in the first Control Room brief (2026-12-24). The pull request lists the steps so anyone can repeat them.
+
+**Delivery:** One pull request with the skill, docs, changelog and version updated, plus the test evidence. Merging it publishes a release, so it needs its own yes.
+
+**Approval:** Approved 2026-12-31.
