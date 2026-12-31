@@ -70,6 +70,41 @@ class MarketplaceTests(unittest.TestCase):
                         self.check()
             path.write_text(original, encoding="utf-8")
 
+    def change_json(self, name, change):
+        path = self.root / name
+        data = json.loads(path.read_text(encoding="utf-8"))
+        change(data)
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    def test_an_unlisted_or_extra_plugin_is_rejected(self):
+        for change in (lambda market: market["plugins"].pop(), lambda market: market["plugins"].append(market["plugins"][0])):
+            original = (self.root / ".claude-plugin/marketplace.json").read_text(encoding="utf-8")
+            self.change_json(".claude-plugin/marketplace.json", change)
+            with self.assertRaisesRegex(ValueError, "Expected the plugins"):
+                self.check()
+            (self.root / ".claude-plugin/marketplace.json").write_text(original, encoding="utf-8")
+
+    def test_the_mod_needs_its_own_name_and_version(self):
+        for key, value, message in (("name", "other", "plugin name mismatch"), ("version", "0.1", "invalid version")):
+            with self.subTest(key=key):
+                path = self.root / "plugins/your-skills/.claude-plugin/plugin.json"
+                original = path.read_text(encoding="utf-8")
+                self.change_json("plugins/your-skills/.claude-plugin/plugin.json", lambda data: data.update({key: value}))
+                with self.assertRaisesRegex(ValueError, f"your-skills: {message}"):
+                    self.check()
+                path.write_text(original, encoding="utf-8")
+
+    def test_a_mod_without_its_module_is_rejected(self):
+        (self.root / "plugins/your-skills/hooks/register.tsx").unlink()
+        with self.assertRaisesRegex(ValueError, "module that exists"):
+            self.check()
+
+    def test_a_module_outside_the_hooks_folder_is_rejected(self):
+        path = self.root / "plugins/your-skills/hooks/hooks.json"
+        path.write_text('{"modules": ["../.claude-plugin/plugin.json"]}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "module that exists"):
+            self.check()
+
     def test_unreleased_changelog_section_is_ignored(self):
         path = self.root / "CHANGELOG.md"
         text = path.read_text(encoding="utf-8")
