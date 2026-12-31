@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { registerSkillSync } from './skill-sync/register'
+import { registerAgentSkillManager } from './agent-skill-manager/register'
 
 // The /devrelay-hub pane: draws the developer's plan hub from its database, fills
 // the prompt box with requests, and refreshes the hub when Refresh is pressed. The
@@ -339,12 +339,12 @@ async function refresh($: EngineInterface): Promise<void> {
 }
 
 export const register: Register = on => {
-  // A plugin has one hooks module, so the Skill sync panel is registered from here.
-  registerSkillSync(on)
+  // A plugin has one hooks module, so the Agent Skill Manager panel is registered from here.
+  registerAgentSkillManager(on)
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: PANE, description: 'Show your DevRelay plan hub in a pane' })
-    await $.command.register({ name: 'skill-sync', description: 'Open the Skill sync panel, or save your list with: save [old settings.json]' })
+    await $.command.register({ name: 'agent-skill-manager', description: 'Open the Agent Skill Manager panel, or save your list with: save [old settings.json]' })
     return next(e)
   })
 

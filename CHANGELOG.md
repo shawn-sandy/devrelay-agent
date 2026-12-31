@@ -8,10 +8,10 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ### Changed
 
-- **Your skills is now Skill sync, and part of the `devrelay` plugin.** It no longer needs a separate install. Run `/skill-sync` (or say "show me skills"), and `/skill-sync save` to save your list. The list keeps its file, `reference/my-skills.md`, and a list saved before is still read.
-- The optional upload matches are now read from `skill-sync.json` in your Claude folder. An existing `your-skills.json` is still read when there is no `skill-sync.json`.
+- **Your skills is now Agent Skill Manager, and part of the `devrelay` plugin.** It no longer needs a separate install. Run `/agent-skill-manager` (or say "show me skills"), and `/agent-skill-manager save` to save your list. The list keeps its file, `reference/my-skills.md`, and a list saved before is still read.
+- The optional upload matches are now read from `agent-skill-manager.json` in your Claude folder. An existing `your-skills.json` is still read when there is no `agent-skill-manager.json`.
 - The `your-skills` plugin and its marketplace entry are removed. If you installed it, remove it with `claude plugin uninstall your-skills@devrelay`; kept installed, both would answer "show me skills".
-- The panel's `listPath` setting moved into `skill-sync.json`, so installing DevRelay asks you to configure nothing.
+- The panel's `listPath` setting moved into `agent-skill-manager.json`, so installing DevRelay asks you to configure nothing.
 
 ## [0.29.0] — 2026-12-30
 

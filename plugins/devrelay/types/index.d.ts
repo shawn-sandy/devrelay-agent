@@ -26,6 +26,6 @@ export type Panel = {
 
 declare module 'claude-code' {
   interface PluginState {
-    devrelay: { skillSync: Shaped<Panel> }
+    devrelay: { agentSkillManager: Shaped<Panel> }
   }
 }

@@ -5,7 +5,7 @@ import { commands, files, HOME, LIST, OLD_SETTINGS } from '../../tests/fixtures/
 import { readList } from './list'
 import { same } from './status'
 
-const save = (args: string) => ({ command: 'skill-sync', args, origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } }) as const
+const save = (args: string) => ({ command: 'agent-skill-manager', args, origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } }) as const
 
 const from = (repo: string, marketplace: string, plugin: string) => ({ source: { repo, marketplace, plugin } })
 
@@ -151,7 +151,7 @@ test('an account list that has gone since the last save saves nothing', async ($
 test('an address that holds a sign-in is not saved, wherever it was recorded', async ($, on) => {
   const signed = 'https://tok3nvalue@git.example/a.git'
   const disk = files()
-  disk[`${HOME}/.claude/skill-sync.json`] = JSON.stringify({ matches: { matched: { repo: signed, marketplace: 'm', plugin: 'matched' } } })
+  disk[`${HOME}/.claude/agent-skill-manager.json`] = JSON.stringify({ matches: { matched: { repo: signed, marketplace: 'm', plugin: 'matched' } } })
   const run = commands()
   run['codex plugin list --json'] = JSON.stringify({
     installed: [{ name: 'here', marketplaceName: 'acme', marketplaceSource: { sourceType: 'git', source: signed } }],
@@ -203,19 +203,19 @@ test('letter case matters in a repository address only off GitHub', () => {
 test('a list saved under the old fence is still read, and the next save renames it', async ($, on) => {
   const disk = computer(on)
   await $.command.run(save(`save ${OLD_SETTINGS}`))
-  disk[LIST] = disk[LIST]!.replace('```json skill-sync', '```json your-skills')
+  disk[LIST] = disk[LIST]!.replace('```json agent-skill-manager', '```json your-skills')
 
   await $.command.run(save('save'))
 
-  expect(disk[LIST]).toContain('```json skill-sync\n')
-  expect(readList(disk[LIST]!.replace('```json skill-sync', '```json your-skills'))!.items.map(item => item.name)).toContain('older')
+  expect(disk[LIST]).toContain('```json agent-skill-manager\n')
+  expect(readList(disk[LIST]!.replace('```json agent-skill-manager', '```json your-skills'))!.items.map(item => item.name)).toContain('older')
   expect(readList(disk[LIST]!)!.items.map(item => item.name)).toContain('older')
 })
 
 test('matches are still read from the earlier file name, and the new name wins', async ($, on) => {
   const disk = files()
   const matches = (plugin: string) => JSON.stringify({ matches: { matched: { repo: 'pat/matched', marketplace: 'm', plugin } } })
-  delete disk[`${HOME}/.claude/skill-sync.json`]
+  delete disk[`${HOME}/.claude/agent-skill-manager.json`]
   disk[`${HOME}/.claude/your-skills.json`] = matches('earlier')
   computer(on, disk)
   const found = () => readList(disk[LIST]!)!.items.find(item => item.name === 'matched')!.source?.plugin
@@ -223,7 +223,7 @@ test('matches are still read from the earlier file name, and the new name wins',
   await $.command.run(save('save'))
   expect(found()).toBe('earlier')
 
-  disk[`${HOME}/.claude/skill-sync.json`] = matches('newer')
+  disk[`${HOME}/.claude/agent-skill-manager.json`] = matches('newer')
   await $.command.run(save('save'))
   expect(found()).toBe('newer')
 })

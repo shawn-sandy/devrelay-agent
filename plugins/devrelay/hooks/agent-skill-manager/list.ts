@@ -166,7 +166,7 @@ function merge(items: Item[]): Item[] {
   return [...merged.values()].sort((a, b) => a.tool.localeCompare(b.tool) || a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name))
 }
 
-const FENCE = '```json skill-sync'
+const FENCE = '```json agent-skill-manager'
 // Lists saved by the first release of this panel carry this fence.
 const OLD_FENCE = '```json your-skills'
 
@@ -253,7 +253,7 @@ async function gather($: EngineInterface, config: string, home: string, oldPath:
   const expand = (path: string) => path.replace(/^~(?=\/|$)/, home)
   // Kept beside the settings, outside every folder agent sync reads.
   const mine = record(
-    (await json($, `${config}/skill-sync.json`)) ?? (await json($, `${config}/your-skills.json`)),
+    (await json($, `${config}/agent-skill-manager.json`)) ?? (await json($, `${config}/your-skills.json`)),
   )
   const matches = record(mine.matches)
   const oldFile = expand(oldPath || text(mine.oldSettings))

@@ -125,9 +125,9 @@ export function status(item: Item, here: Computer): Row {
   return { item, status: 'installable', note: '' }
 }
 
-/** The list to read: `listPath` in skill-sync.json, else the one a save writes. */
+/** The list to read: `listPath` in agent-skill-manager.json, else the one a save writes. */
 async function listFile($: EngineInterface, home: string, config: string): Promise<string> {
-  const set = await json($, `${config}/skill-sync.json`).catch(() => undefined)
+  const set = await json($, `${config}/agent-skill-manager.json`).catch(() => undefined)
   const named = text(record(set).listPath)
   return named ? named.replace(/^~(?=\/|$)/, home) : `${config}/reference/my-skills.md`
 }

@@ -29,7 +29,7 @@ An allow list, per agent. Anything else is never read.
 
 A backup also holds `SKILLS.md`, a list of the skills found in these folders: each one's name, folder, source where `~/.agents/.skill-lock.json` records one, and whether it is synced. It is for reading; nothing is installed from it. A shared copy does not hold it, because it can name private skills.
 
-A shared copy does not hold `reference/my-skills.md` either, the list Skill sync saves, for the same reason. A backup does.
+A shared copy does not hold `reference/my-skills.md` either, the list Agent Skill Manager saves, for the same reason. A backup does.
 
 ChatGPT has no folder to read. The developer exports or copies what they want into the import folder by hand. Nothing signs in to any service.
 

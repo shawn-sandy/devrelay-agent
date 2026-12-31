@@ -6,8 +6,8 @@ import { saveList } from './list'
 import { load } from './status'
 import type { Panel, PanelItem, Tab } from '../../types'
 
-const PANE = 'skill-sync'
-const TITLE = 'Skill sync'
+const PANE = 'agent-skill-manager'
+const TITLE = 'Agent Skill Manager'
 // The whole prompt, so that a sentence that only mentions the words still reaches Claude.
 const PHRASE = /^\s*show me (my )?skills[.!?]?\s*$/i
 const HINT = 'To use this panel: ctrl+x then Tab, then press the key shown in [ ]. Esc goes back to the prompt.'
@@ -17,7 +17,7 @@ const TABS: [Tab, string, string][] = [
   ['manual', 'c', 'No install'],
 ]
 const EMPTY: Panel = { phase: 'loading', path: '', saved: '', rows: [], notes: [], tab: 'installable', page: 0, asking: null, running: '', outcome: null }
-const panel = atom({ plugin: 'devrelay', key: 'skillSync' } as const, EMPTY, { shape: 'panel-1' })
+const panel = atom({ plugin: 'devrelay', key: 'agentSkillManager' } as const, EMPTY, { shape: 'panel-1' })
 
 async function refresh($: EngineInterface): Promise<void> {
   // A panel left on "Reading" would say nothing at all.
@@ -57,9 +57,9 @@ async function takeKeys($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: TITLE, focus: true })
 }
 
-// /skill-sync is registered by ../register.tsx: a module may hook session.start only once.
-export const registerSkillSync = (on: On) => {
-  on('command.run', { command: 'skill-sync' }, async ($, e) => {
+// /agent-skill-manager is registered by ../register.tsx: a module may hook session.start only once.
+export const registerAgentSkillManager = (on: On) => {
+  on('command.run', { command: 'agent-skill-manager' }, async ($, e) => {
     const [, verb, rest = ''] = /^\s*(\S*)\s*(.*?)\s*$/.exec(e.args) ?? []
     if (verb === 'save') {
       const said = await saveList($, rest)
@@ -69,7 +69,7 @@ export const registerSkillSync = (on: On) => {
     }
     await open($)
 
-    return { text: 'Opened Skill sync.' }
+    return { text: 'Opened Agent Skill Manager.' }
   })
 
   on('prompt.submit', async ($, e, next) => {
@@ -77,7 +77,7 @@ export const registerSkillSync = (on: On) => {
     await open($)
     $.clock.after(150, () => void takeKeys($))
 
-    return { drop: 'Opened Skill sync.' }
+    return { drop: 'Opened Agent Skill Manager.' }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -90,7 +90,7 @@ export const registerSkillSync = (on: On) => {
         <Box flexDirection="column" gap={1}>
           <Text>{now.phase === 'missing' ? 'No list saved yet.' : 'The list could not be read.'}</Text>
           <Text dimColor>{now.path}</Text>
-          <Text>Save it here with /skill-sync save, or copy the file from your backup to that place.</Text>
+          <Text>Save it here with /agent-skill-manager save, or copy the file from your backup to that place.</Text>
         </Box>
       )
     }

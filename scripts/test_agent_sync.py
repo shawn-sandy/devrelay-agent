@@ -543,8 +543,8 @@ class Skills(Case):
         if other_case.exists():
             (self.home / ".claude/rules/shout.md").symlink_to(other_case)
         # What a restore makes of a link to the list: an ordinary file, here an older one.
-        # Under the fence Skill sync writes, and the one the first release wrote.
-        write(self.home, {".claude/rules/restored.md": "# My skills and plugins\n\n```json skill-sync\n{}\n```\n",
+        # Under the fence Agent Skill Manager writes, and the one the first release wrote.
+        write(self.home, {".claude/rules/restored.md": "# My skills and plugins\n\n```json agent-skill-manager\n{}\n```\n",
                           ".claude/rules/earlier.md": "# My skills and plugins\n\n```json your-skills\n{}\n```\n"})
         repo, _ = self.backed_up()
         self.assertIn(listed, git(repo, "ls-tree", "-r", "--name-only", "machines/laptop").split())
@@ -565,11 +565,11 @@ class Skills(Case):
         self.assertIn("holds your skills list", out)
 
     def test_a_shared_copy_neither_restores_nor_pushes_a_skills_list(self):
-        held = "# My skills and plugins\n\n```json skill-sync\n{}\n```\n"
+        held = "# My skills and plugins\n\n```json agent-skill-manager\n{}\n```\n"
         theirs = self.tmp / "theirs"
         write(theirs, {".agent-sync.json": '{"kind": "share"}', "claude/reference/my-skills.md": "plain\n",
                        "claude/rules/copy.md": held, "claude/rules/kept.md": "kept\n",
-                       "claude/rules/earlier.md": held.replace("skill-sync", "your-skills")})
+                       "claude/rules/earlier.md": held.replace("agent-skill-manager", "your-skills")})
         git(theirs, "init", "-q")
         git(theirs, "add", "-A")
         git(theirs, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c")

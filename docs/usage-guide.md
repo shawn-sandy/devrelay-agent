@@ -32,7 +32,7 @@ DevRelay (`devrelay@devrelay`) is one plugin containing fourteen invocable skill
 | [Agent Sync](../plugins/devrelay/skills/agent-sync/SKILL.md) | `/devrelay:agent-sync` | Back up your coding-agent setup to a private git repository, or write a cleaned copy to share. |
 | [Agent Restore](../plugins/devrelay/skills/agent-restore/SKILL.md) | `/devrelay:agent-restore` | Preview and restore that backup, a shared copy or a `settings-sync` backup. |
 
-In Claude Code the plugin also has [Skill sync](skill-sync.md): say "show me skills" or run `/skill-sync` to open a panel of your saved skills and plugins.
+In Claude Code the plugin also has [Agent Skill Manager](agent-skill-manager.md): say "show me skills" or run `/agent-skill-manager` to open a panel of your saved skills and plugins.
 
 **Example commands** (enter each in an interactive Claude Code session):
 
