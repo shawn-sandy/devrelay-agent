@@ -69,9 +69,11 @@ In this order, one line each, in everyday words:
 3. **Running**
 4. **Finished**
 
-Then one line for the devlog and, if anything was missed, one line naming each source, record and due date in `unread`, by title and with no paths. When something was missed, or `lastRefresh` is more than a day old, say how old the hub is.
+Then one line for the devlog: end the devlog line with a link to it: the Enterprise app when the day was saved there, otherwise the Devlog page. Take the address from the devlog skill's report or the page it found, never from memory or a guess; with no address, give the line without one. This link is shown without being asked. In a voice conversation, never read it aloud.
 
-Keep it short enough to follow by ear: no links, file names, record paths or repository owners read out. Give links only when asked. Running and Finished stop at three, then a count. **Needs you and Due are never cut.** An empty group is "nothing", except Due when the check is not complete: say "nothing found, but" and what was missed.
+After the devlog line, if anything was missed, one line naming each source, record and due date in `unread`, by title and with no paths. When something was missed, or `lastRefresh` is more than a day old, say how old the hub is.
+
+Keep it short enough to follow by ear: no links, file names, record paths or repository owners read out. Apart from the devlog link, give links only when asked. Running and Finished stop at three, then a count. **Needs you and Due are never cut.** An empty group is "nothing", except Due when the check is not complete: say "nothing found, but" and what was missed.
 
 End with at most one question, and none with nobody to answer.
 

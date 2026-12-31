@@ -145,6 +145,19 @@ class SessionNameTest(unittest.TestCase):
         self.assertIn("**Never hold the run up.**", self.step)
 
 
+class DevlogLinkTest(unittest.TestCase):
+    def setUp(self):
+        text = (ROOT / "plugins/devrelay/skills/session-manager/SKILL.md").read_text()
+        self.step = text.split("## 5. Say it\n")[1].split("\n## ")[0]
+
+    def test_the_devlog_line_links_where_the_day_was_saved(self):
+        self.assertIn("end the devlog line with a link to it", self.step)
+        self.assertIn("the Enterprise app when the day was saved there, otherwise the Devlog page", self.step)
+        self.assertIn("without being asked", self.step)
+        self.assertIn("never read it aloud", self.step)
+        self.assertNotIn("claude.ai/", self.step)
+
+
 class DueTest(unittest.TestCase):
     def run_due(self, records, items=None, github=None, corrections=None, settings=True):
         with tempfile.TemporaryDirectory() as folder:

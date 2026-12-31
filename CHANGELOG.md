@@ -14,6 +14,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 ### Added
 
 - **Name the session yourself** with `--name <text>`, or by saying what to call it. That text is the title, with no date added. Without it you get the dated name.
+- **A link to your devlog** on the rundown's devlog line: the Enterprise app when the day was saved there, otherwise your Devlog page. Other links still come only when you ask.
 
 ## [0.33.0] — 2026-12-31
 
