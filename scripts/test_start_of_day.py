@@ -1,0 +1,178 @@
+"""Start of day: which records the rundown calls due.
+
+No network and no `gh`: FakeGitHub answers in place of `hub.gh`, and its records are stand-ins."""
+import base64
+import hashlib
+import importlib.util
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from validate_marketplace import ROOT
+
+_spec = importlib.util.spec_from_file_location("due", ROOT / "plugins/devrelay/skills/start-of-day/scripts/due.py")
+due = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(due)
+hub = due.hub
+
+REPO = "octo/app"
+TODAY = "2026-12-31"
+BLOCKED = "- [ ] After release: the app shows it.\n  Blocked: the app is not updated.\n"
+
+
+def record(title, status="approved", day=None, checks="- [ ] It works.\n", artifact=""):
+    front = f"status: {status}\ncreated: 2026-12-20\n"
+    front += f"due: {day}\n" if day else ""
+    front += f"artifact: {artifact}\n" if artifact else ""
+    return f"---\n{front}---\n\n# Implementation brief: {title}\n\n**Acceptance criteria:**\n\n{checks}"
+
+
+class FakeGitHub:
+    """Records on the default branch, {path: text}, and files of open pull requests."""
+
+    def __init__(self, records, pulls=(), broken=False):
+        self.records, self.pulls, self.broken = records, list(pulls), broken
+
+    def __call__(self, *args):
+        if self.broken:
+            raise hub.GitHubError("no access")
+        query = next((a for a in args if a.startswith("query=")), "")
+        if "pullRequests" in query:
+            nodes = [{"number": i, "url": f"https://github.com/{REPO}/pull/{i}", "updatedAt": "2026-12-30T00:00:00Z",
+                      "headRefName": f"b{i}", "headRefOid": f"head{i}", "headRepository": {"nameWithOwner": pull["from"]},
+                      "files": {"pageInfo": {"hasNextPage": False}, "nodes": [{"path": p} for p in pull["files"]]}}
+                     for i, pull in enumerate(self.pulls, 1)]
+            page = {"data": {"repository": {"defaultBranchRef": {"name": "main", "target": {"oid": "main"}},
+                                            "pullRequests": {"pageInfo": {"hasNextPage": False, "endCursor": None},
+                                                             "nodes": nodes}}}}
+            return [page] if "--paginate" in args else page
+        found = {}
+        for alias, folder in re.findall(r'(f\d+):object\(expression:"HEAD:([^"]+)"\)', query):
+            names = [p.rsplit("/", 1)[1] for p in self.records if p.rsplit("/", 1)[0] == folder]
+            found[alias] = {"entries": [{"name": n, "type": "blob"} for n in names]} if names else None
+        for alias, where in re.findall(r'(a\d+):object\(expression:"([^"]+)"\)', query):
+            commit, path = where.split(":", 1)
+            text = self.text(commit, path)
+            found[alias] = {"oid": self.sha(text)} if text is not None else None
+        for alias, sha in re.findall(r'(b\d+):object\(oid:"([^"]+)"\)', query):
+            text = next(t for t in self.everything() if self.sha(t) == sha)
+            found[alias] = {"text": text, "isTruncated": False}
+        if "git/blobs" in args[0]:
+            sha = args[0].rsplit("/", 1)[1]
+            text = next(t for t in self.everything() if self.sha(t) == sha)
+            return {"content": base64.b64encode(text.encode()).decode()}
+        return {"data": {"repository": found}}
+
+    def everything(self):
+        return [*self.records.values(), *(t for p in self.pulls for t in p["files"].values())]
+
+    def text(self, commit, path):
+        if commit == "main":
+            return self.records.get(path)
+        return self.pulls[int(commit[4:]) - 1]["files"].get(path)
+
+    @staticmethod
+    def sha(text):
+        return hashlib.sha1(text.encode()).hexdigest()
+
+
+class DueTest(unittest.TestCase):
+    def run_due(self, records, items=None, github=None, corrections=None, settings=True):
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder)
+
+            def save(name, docs):
+                lines = [json.dumps({"id": key, "data": data, "version": 1}) for key, data in docs.items()]
+                (run / f"{name}.jsonl").write_text("\n".join(lines), encoding="utf-8")
+
+            save("items", items or {})
+            save("corrections", corrections or {})
+            if settings:
+                save("settings", {"hub": {"repos": [REPO], "lastRefresh": "2026-12-29T08:00:00Z"}})
+            with mock.patch.object(hub, "gh", github or FakeGitHub(records)), \
+                    mock.patch.object(hub, "read_setup", return_value=([], None, [])):
+                return due.due(run, TODAY)
+
+    @staticmethod
+    def item(path, title, **fields):
+        return {"title": title, "kind": "brief", "status": "approved", "repo": REPO, "recordPath": path, **fields}
+
+    @staticmethod
+    def titles(out, group):
+        return [entry["title"] for entry in out[group]]
+
+    def test_each_kind_of_due_record_is_listed_and_no_other(self):
+        records = {f"docs/devrelay/{name}.md": text for name, text in {
+            "late": record("Late", day="2026-12-30"),
+            "built-late": record("Built late", "built", "2026-12-30", "- [ ] After release: it shows.\n"),
+            "today": record("Today", day=TODAY),
+            "blocked-later": record("Blocked later", "built", "2027-01-09", BLOCKED),
+            "blocked-undated": record("Blocked undated", "built", checks=BLOCKED),
+            "waiting": record("Only waiting", "built", checks="- [ ] After release: it shows.\n"),
+            "done": record("Done", "done", "2026-12-01", "- [x] It works.\n"),
+            "next-week": record("Next week", day="2027-01-07"),
+            "example": record("Example only", "built", checks="```\n" + BLOCKED + "```\n"),
+        }.items()}
+        out = self.run_due(records)
+        self.assertEqual(self.titles(out, "overdue"), ["Built late", "Late"])
+        self.assertEqual(self.titles(out, "dueToday"), ["Today"])
+        self.assertEqual(sorted(self.titles(out, "blocked")), ["Blocked later", "Blocked undated"])
+        self.assertTrue(out["complete"])
+        self.assertEqual(out["checked"], [REPO])
+
+    def test_github_wins_over_the_hubs_saved_copy_and_hidden_items_are_left_out(self):
+        records = {"docs/devrelay/a.md": record("A", day=TODAY), "docs/devrelay/b.md": record("B", day=TODAY, artifact="s2")}
+        out = self.run_due(records, items={"s1": self.item("docs/devrelay/a.md", "A in hub", status="done"),
+                                           "s2": self.item("docs/devrelay/b.md", "B in hub")},
+                           corrections={"s2": {"hidden": True}})
+        self.assertEqual(self.titles(out, "dueToday"), ["A in hub"])
+
+    def test_progress_the_hub_has_and_github_does_not_yet_is_kept(self):
+        records = {"docs/devrelay/a.md": record("A", day=TODAY)}
+        sent = self.item("docs/devrelay/a.md", "A", status="done", recordSha=FakeGitHub.sha(records["docs/devrelay/a.md"]),
+                         unpushed={"sha": "newer", "at": "2026-12-31T00:00:00Z"})
+        github = FakeGitHub(records)
+
+        def answer(*args):
+            if "/commits?" in args[0]:
+                return [{"commit": {"committer": {"date": "2026-12-30T00:00:00Z"}}}]
+            return github(*args)
+
+        del sent["recordSha"]
+        self.assertEqual(self.run_due(records, items={"s1": sent}, github=answer)["dueToday"], [])
+
+    def test_a_record_only_in_an_open_pull_request_counts_but_not_one_from_a_fork(self):
+        pulls = [{"from": REPO, "files": {"docs/devrelay/new.md": record("New", day=TODAY)}},
+                 {"from": "stranger/app", "files": {"docs/devrelay/fake.md": record("Fake", day=TODAY)}}]
+        out = self.run_due({}, github=FakeGitHub({}, pulls))
+        self.assertEqual(self.titles(out, "dueToday"), ["New"])
+
+    def test_what_cannot_be_read_is_named_and_never_counts_as_nothing_due(self):
+        item = {"s1": self.item("docs/devrelay/gone.md", "Gone", due="2026-12-30")}
+        missing = self.run_due({}, items=item)
+        self.assertEqual(missing["unread"], [{"what": "the record of Gone"}])
+        self.assertEqual(self.titles(missing, "overdue"), ["Gone"])
+        self.assertTrue(missing["overdue"][0]["fromHubCopy"])
+        self.assertFalse(missing["complete"])
+        broken = self.run_due({}, github=FakeGitHub({}, broken=True))
+        self.assertEqual(broken["unread"], [{"what": f"the records in {REPO}"}])
+        self.assertFalse(broken["complete"])
+        nothing = self.run_due({}, settings=False)
+        self.assertIn({"what": "the plan hub"}, nothing["unread"])
+        self.assertFalse(nothing["complete"])
+
+    def test_a_date_that_is_not_a_date_is_named(self):
+        out = self.run_due({"docs/devrelay/typo.md": record("Typo", day="2026-12-32")})
+        self.assertEqual(out["unread"], [{"what": "the due date of Typo"}])
+        self.assertFalse(out["complete"])
+
+    def test_today_must_be_a_date(self):
+        with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
+            due.main([".", "--today", "today"])
+
+
+if __name__ == "__main__":
+    unittest.main()

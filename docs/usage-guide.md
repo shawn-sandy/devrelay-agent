@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.30.0 provides fourteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.31.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Start of Day, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -13,7 +13,7 @@ Installation steps are in the README for [Claude Code](../README.md#install-in-c
 
 ## Plugin and command reference
 
-DevRelay (`devrelay@devrelay`) is one plugin containing fourteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
+DevRelay (`devrelay@devrelay`) is one plugin containing fifteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
 | --- | --- | --- |
@@ -29,6 +29,7 @@ DevRelay (`devrelay@devrelay`) is one plugin containing fourteen invocable skill
 | [Manage Setup](../plugins/devrelay/skills/manage-setup/SKILL.md) | `/devrelay:manage-setup` | Open, change, save or show your own DevRelay settings, such as which repositories the plan hub reads. |
 | [WCAG Guide](../plugins/devrelay/skills/wcag-guide/SKILL.md) | `/devrelay:wcag-guide` | Build UI to WCAG 2.2 AA, or review existing UI read-only, with a 2.1 AA and a 2.2 AA result and evidence for each finding. |
 | [Control Room](../plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting and tracking sessions needs the Claude desktop app. |
+| [Start of Day](../plugins/devrelay/skills/start-of-day/SKILL.md) | `/devrelay:start-of-day` | Record yesterday in the devlog, then say what needs you, what is due, what is running and what finished. |
 | [Agent Sync](../plugins/devrelay/skills/agent-sync/SKILL.md) | `/devrelay:agent-sync` | Back up your coding-agent setup to a private git repository, or write a cleaned copy to share. |
 | [Agent Restore](../plugins/devrelay/skills/agent-restore/SKILL.md) | `/devrelay:agent-restore` | Preview and restore that backup, a shared copy or a `settings-sync` backup. |
 
@@ -48,6 +49,7 @@ In Claude Code the plugin also has [Agent Skill Manager](agent-skill-manager.md)
 /devrelay:manage-setup open
 /devrelay:wcag-guide Review the checkout page against WCAG 2.1 and 2.2 AA; do not change anything.
 /devrelay:control-room What is going on?
+/devrelay:start-of-day Start my day.
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
@@ -348,6 +350,16 @@ It checks that project's open pull requests and sessions, then asks where the se
 It answers with what needs you, what is running and what finished, and changes nothing.
 
 Merging, publishing or posting, updating an installed app and deleting each need your yes. Starting and tracking sessions needs the Claude desktop app; elsewhere it says so and starts nothing. Only setup has been tried live.
+
+## Start of Day
+
+The morning rundown, usually from a control room. Say:
+
+> Start my day.
+
+It records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. It changes nothing but the devlog, and names anything it could not read.
+
+To get it every morning, ask in the control room for a scheduled task at 8:00 whose instruction is `Use the devrelay:start-of-day skill.` The schedule stays on that computer and runs while the Claude desktop app is open and the computer is awake.
 
 ## End-to-end workflow
 
