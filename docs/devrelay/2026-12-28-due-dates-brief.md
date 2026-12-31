@@ -2,7 +2,7 @@
 status: built
 branch: feat/brief-due-dates
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-31
 due: 2026-12-31
 repo: shawn-sandy/devrelay-agent
 priority: Medium
@@ -41,6 +41,7 @@ published: 753f176d3bda
 - [x] A refresh and the building update both write `due`, and both remove it once the record's date is removed. Verify: tests in `scripts/test_hub.py`.
 - [x] `python -m unittest discover -s scripts -p "test_*.py"` and the hub pane's test pass, with the plugin version raised and the changelog updated.
 - [ ] After release: the existing Plan hub page is republished, since a refresh updates only its data, and shows a due date.
+  Blocked: the developer said on 2026-12-31 that this works, but the published pages say otherwise, so it stays open (read on 2026-12-31, nothing changed). The original Plan hub page was last published on 2026-12-23, before due dates, and has no due-date display. The hub's data now lives in an app page: its items carry `due`, but that page does not show it. The `/devrelay-hub` pane was not looked at.
 
 **Verification:** Write a brief in a scratch project, answer the question with yesterday's date, and open its page: it says "Overdue". Refresh the hub and see the same date and flag there and in the pane. Set the status to built and confirm the flag is gone.
 

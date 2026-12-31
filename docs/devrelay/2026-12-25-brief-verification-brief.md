@@ -1,8 +1,8 @@
 ---
-status: built
+status: done
 branch: feat/brief-verification
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-31
 repo: shawn-sandy/devrelay-agent
 artifact: 57503d26-54f5-45b9-a731-b5fb68220001
 published: 843565f8c094
@@ -45,7 +45,8 @@ difficulty: Small
 - [x] The page shows the section in the right place in light, dark and phone width, shown by screenshots.
 - [x] The full test suite and `validate_marketplace.py` pass.
 - [x] The walk under Verification was run once with this branch's skill, and its `Ran:` line says what it showed.
-- [ ] After release: a fresh session, asked only for a brief, drafts one that has a Verification section.
+- [x] After release: a fresh session, asked only for a brief, drafts one that has a Verification section.
+  Confirmed by the developer on 2026-12-31; this walk was not run by the agent that ticked it. Seen without changing anything: `2026-12-31-enforce-gap-review-brief.md`, created after this shipped, has a Verification section. The record does not show how its session was asked.
 
 **Verification:** In a scratch repository, with this branch's skill:
 
