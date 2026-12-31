@@ -1,5 +1,6 @@
 ---
-status: approved
+status: in-progress
+branch: feat/start-of-day-skill
 created: 2026-12-31
 updated: 2026-12-31
 repo: shawn-sandy/devrelay-agent
@@ -8,7 +9,7 @@ priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/132
 artifact: 1ea1251f-f36b-422b-9a6f-d08b9af65db2
-published: 1d3e1a6998a4
+published: 3d9f2903e2d5
 ---
 
 # Implementation brief: Start-of-day rundown skill
@@ -44,12 +45,15 @@ published: 1d3e1a6998a4
 
 **Acceptance criteria:**
 
-- [ ] Script tests with a stand-in hub list overdue, due today, past-due `built`, and blocked release checks, and leave out done, hidden and not-yet-due records.
-- [ ] Tests show that a record the hub has not seen is listed, GitHub and newer hub progress are both honoured, and anything unreadable, or a bad date, is named.
+- [x] Script tests with a stand-in hub list overdue, due today, past-due `built`, and blocked release checks, and leave out done, hidden and not-yet-due records.
+- [x] Tests show that a record the hub has not seen is listed, GitHub and newer hub progress are both honoured, and anything unreadable, or a bad date, is named.
 - [ ] A control room run writes yesterday to the devlog, then gives the four groups in order.
+  Blocked: the new skill is not in the control room until PR 130 is merged and the plugin updated. No full run has been made, and yesterday is not in the devlog app yet.
 - [ ] That run changes nothing else: hub versions, repositories, pull requests, issues, sessions and scheduled tasks are the same after it.
+  Blocked: needs the control room run above, compared before and after.
 - [ ] A run with the hub unreadable still gives the rest and names what is missing.
-- [ ] Marketplace validation and all tests pass, with a version bump and README and CHANGELOG entries.
+  Blocked: only the due step was run without the hub (it listed the due records and named the hub). The whole skill was not run.
+- [x] Marketplace validation and all tests pass, with a version bump and README and CHANGELOG entries.
 
 **Verification:** From a control room, ask for the rundown. Check yesterday is in the devlog, then compare the due list with the records themselves.
 
