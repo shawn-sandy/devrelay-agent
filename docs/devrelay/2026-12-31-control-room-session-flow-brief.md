@@ -44,7 +44,7 @@ The developer chose on 2026-12-31 to build in a cloud session and test in the de
 
 After merge:
 
-- [ ] Update the installed DevRelay plugin, then try the control room in the desktop app.
+- [x] Update the installed DevRelay plugin, then try the control room in the desktop app.
 
 **Acceptance criteria:**
 
