@@ -33,6 +33,8 @@ It reads every record in the hub's repositories from GitHub, also ones the hub h
 
 It reads the files directly in each record folder, not in folders inside them. It cannot see a record that is not pushed, one on a branch with no pull request that the hub does not know, or one in a repository it was not given. `checked` names the repositories it asked.
 
+The script reads with the other skills' code, so it needs the whole `devrelay` plugin. If it cannot run, say that what is due was not checked, and give the rest.
+
 ## 3. Look at the sessions
 
 Use the groups of "What's going on?" in `../control-room/SKILL.md`: what needs the developer, what is running, what finished. Here "finished" means since yesterday morning. Without session tools, say sessions were not checked and give the pull requests.

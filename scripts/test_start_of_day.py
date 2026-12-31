@@ -6,6 +6,9 @@ import hashlib
 import importlib.util
 import json
 import re
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -77,6 +80,18 @@ class FakeGitHub:
     @staticmethod
     def sha(text):
         return hashlib.sha1(text.encode()).hexdigest()
+
+
+class AloneTest(unittest.TestCase):
+    def test_the_folder_on_its_own_says_what_it_needs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder) / "skills" / "start-of-day"
+            shutil.copytree(ROOT / "plugins/devrelay/skills/start-of-day", copy)
+            done = subprocess.run([sys.executable, str(copy / "scripts/due.py"), folder, "--today", TODAY],
+                                  capture_output=True, text=True)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("needs the whole devrelay plugin", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
 
 
 class DueTest(unittest.TestCase):

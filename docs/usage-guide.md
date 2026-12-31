@@ -357,7 +357,7 @@ The morning rundown, usually from a control room. Say:
 
 > Start my day.
 
-It records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. It changes nothing but the devlog, and names anything it could not read.
+It records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. It changes nothing but the devlog, and names anything it could not read. It needs the whole plugin: copied on its own, its folder cannot check what is due.
 
 To get it every morning, ask in the control room for a scheduled task at 8:00 whose instruction is `Use the devrelay:start-of-day skill.` The schedule stays on that computer and runs while the Claude desktop app is open and the computer is awake.
 

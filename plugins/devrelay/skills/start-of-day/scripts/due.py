@@ -24,7 +24,10 @@ from pathlib import Path
 _path = Path(__file__).resolve().parents[2] / "plan-hub" / "scripts" / "hub.py"
 _spec = importlib.util.spec_from_file_location("hub", _path)
 hub = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(hub)
+try:
+    _spec.loader.exec_module(hub)
+except FileNotFoundError:  # this skill's folder was copied without the ones it reads with
+    sys.exit("What is due cannot be checked: this skill needs the whole devrelay plugin, not its folder alone.")
 blueprint = hub.blueprint
 
 # Where DevRelay and Plan Agent save records. The folders of the hub's own records are added per repository.
