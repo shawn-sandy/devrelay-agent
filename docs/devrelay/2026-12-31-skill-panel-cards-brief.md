@@ -7,7 +7,7 @@ priority: Low
 difficulty: Small
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/123
 artifact: 3a557598-a921-42e6-8e90-c06e6d117b80
-published: 4e0c7caa5f21
+published: 0444dba84137
 ---
 
 # Implementation brief: Bordered cards for the Agent Skill Manager panel
@@ -23,7 +23,7 @@ published: 4e0c7caa5f21
 - On the Can install, Installed and No install tabs, rows sit in cards, one per tool and kind: Codex first, then Claude Code, plugins before skills. The heading reads like "Codex · plugins", with the card's item count across all pages at its right.
 - Codex cards use the theme colour `permission` (blue) and Claude Code cards use `claude` (orange) for border and heading.
 - On No install, a reason shared by every item in a card shows once under the heading; where reasons differ, each name carries its own under it.
-- No install opens with: "The panel has no install command for these and did not find them on this computer."
+- No install opens with: "The panel cannot install these. Each card says why."
 
 The look, with made-up names (the drawing cannot show colour):
 
@@ -31,8 +31,7 @@ The look, with made-up names (the drawing cannot show colour):
 List saved 2030-01-02.  To use this panel: (the same hint as now)
 [a] Can install (1)   [b] Installed (103)   [c] No install (13) *
 
-The panel has no install command for these and did not find them
-on this computer.
+The panel cannot install these. Each card says why.
 
 ╭──────────────────────────────────────────────────────────╮
 │ Codex · plugins                                       12 │  blue
