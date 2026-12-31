@@ -5,7 +5,7 @@ updated: 2026-12-31
 repo: shawn-sandy/devrelay-agent
 priority: Low
 difficulty: Small
-issue: none
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/123
 artifact: 3a557598-a921-42e6-8e90-c06e6d117b80
 published: 13a71d24a07a
 ---
@@ -13,6 +13,8 @@ published: 13a71d24a07a
 # Implementation brief: Bordered cards for the Agent Skill Manager panel
 
 **View:** [published page](https://claude.ai/artifact/8Cnw7uWDxpqwF67QsnMJKR)
+
+**Issue:** [#123](https://github.com/shawn-sandy/devrelay-agent/issues/123)
 
 **Goal:** Make the panel easier to scan by putting its rows in bordered, headed cards (look B of the three mocked), showing each item's tool and kind at a glance.
 
