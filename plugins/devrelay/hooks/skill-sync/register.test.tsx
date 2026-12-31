@@ -97,8 +97,8 @@ test('each item shows installed, installable or why not', async ($, on) => {
   expect(await ui.findAll({ type: 'Button', text: /Install / })).toEqual([])
 })
 
-test('a list file elsewhere is read, and a missing one is said', { options: { listPath: '~/elsewhere.md' } }, async ($, on) => {
-  computer(on, disk(), answers())
+test('a list file elsewhere is read, and a missing one is said', async ($, on) => {
+  computer(on, { ...disk(), [`${HOME}/.claude/skill-sync.json`]: JSON.stringify({ listPath: '~/elsewhere.md' }) }, answers())
   on('ui.open', () => ({ value: { isPlaced: true } }))
   await $.command.run(OPEN)
 

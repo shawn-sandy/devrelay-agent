@@ -338,9 +338,9 @@ async function refresh($: EngineInterface): Promise<void> {
   $.ui.invalidate('ui.render')
 }
 
-export const register: Register = (on, options) => {
+export const register: Register = on => {
   // A plugin has one hooks module, so the Skill sync panel is registered from here.
-  registerSkillSync(on, options)
+  registerSkillSync(on)
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: PANE, description: 'Show your DevRelay plan hub in a pane' })

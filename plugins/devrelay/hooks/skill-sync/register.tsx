@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, On } from 'claude-code'
 
 import { install, plan } from './install'
 import { saveList } from './list'
@@ -19,16 +19,16 @@ const TABS: [Tab, string, string][] = [
 const EMPTY: Panel = { phase: 'loading', path: '', saved: '', rows: [], notes: [], tab: 'installable', page: 0, asking: null, running: '', outcome: null }
 const panel = atom({ plugin: 'devrelay', key: 'skillSync' } as const, EMPTY, { shape: 'panel-1' })
 
-async function refresh($: EngineInterface, listPath: string): Promise<void> {
+async function refresh($: EngineInterface): Promise<void> {
   // A panel left on "Reading" would say nothing at all.
-  const loaded = await load($, listPath).catch(() => ({ phase: 'unreadable' as const, path: listPath }))
+  const loaded = await load($).catch(() => ({ phase: 'unreadable' as const, path: 'Your list' }))
   // An install under way, or its result, outlasts the panel being reopened.
   await update($, panel, now => ({ ...EMPTY, ...loaded, tab: now.tab, running: now.running, outcome: now.outcome }))
 }
 
-async function open($: EngineInterface, listPath: string): Promise<void> {
+async function open($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: TITLE, focus: true })
-  await refresh($, listPath)
+  await refresh($)
 }
 
 async function ask($: EngineInterface, item: PanelItem): Promise<void> {
@@ -36,7 +36,7 @@ async function ask($: EngineInterface, item: PanelItem): Promise<void> {
   await update($, panel, now => ('ok' in planned ? { ...now, outcome: planned } : { ...now, asking: planned }))
 }
 
-async function confirm($: EngineInterface, listPath: string): Promise<void> {
+async function confirm($: EngineInterface): Promise<void> {
   const { asking, running } = await read($, panel)
   if (!asking || running) return
   await update($, panel, now => ({ ...now, asking: null, running: asking.item.name }))
@@ -47,7 +47,7 @@ async function confirm($: EngineInterface, listPath: string): Promise<void> {
     outcome = { ok: false, title: 'Nothing more was done.', output: String(error) }
   }
   await update($, panel, now => ({ ...now, running: '', outcome }))
-  await refresh($, listPath)
+  await refresh($)
 }
 
 /** The phrase is put back in the prompt after it is dropped, and a panel gets the keys only while the prompt is empty. */
@@ -58,25 +58,23 @@ async function takeKeys($: EngineInterface): Promise<void> {
 }
 
 // /skill-sync is registered by ../register.tsx: a module may hook session.start only once.
-export const registerSkillSync: Register = (on, options) => {
-  const listPath = typeof options.listPath === 'string' ? options.listPath : ''
-
+export const registerSkillSync = (on: On) => {
   on('command.run', { command: 'skill-sync' }, async ($, e) => {
     const [, verb, rest = ''] = /^\s*(\S*)\s*(.*?)\s*$/.exec(e.args) ?? []
     if (verb === 'save') {
       const said = await saveList($, rest)
-      await refresh($, listPath)
+      await refresh($)
 
       return { text: said }
     }
-    await open($, listPath)
+    await open($)
 
     return { text: 'Opened Skill sync.' }
   })
 
   on('prompt.submit', async ($, e, next) => {
     if (!PHRASE.test(e.text)) return next(e)
-    await open($, listPath)
+    await open($)
     $.clock.after(150, () => void takeKeys($))
 
     return { drop: 'Opened Skill sync.' }
@@ -124,7 +122,7 @@ export const registerSkillSync: Register = (on, options) => {
           </Box>
           <Text dimColor>A plugin can run code as you, and a skill gives Claude instructions.</Text>
           <Box gap={2}>
-            <Button key="confirm" hotkey="y" label="[y] Confirm" onPress={() => confirm($, listPath)} />
+            <Button key="confirm" hotkey="y" label="[y] Confirm" onPress={() => confirm($)} />
             <Button key="cancel" hotkey="n" label="[n] Cancel" onPress={set({ asking: null })} />
           </Box>
           <Text dimColor>{HINT}</Text>

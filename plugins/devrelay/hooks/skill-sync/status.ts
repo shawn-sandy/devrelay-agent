@@ -125,9 +125,16 @@ export function status(item: Item, here: Computer): Row {
   return { item, status: 'installable', note: '' }
 }
 
-export async function load($: EngineInterface, listPath: string): Promise<Loaded> {
+/** The list to read: `listPath` in skill-sync.json, else the one a save writes. */
+async function listFile($: EngineInterface, home: string, config: string): Promise<string> {
+  const set = await json($, `${config}/skill-sync.json`).catch(() => undefined)
+  const named = text(record(set).listPath)
+  return named ? named.replace(/^~(?=\/|$)/, home) : `${config}/reference/my-skills.md`
+}
+
+export async function load($: EngineInterface): Promise<Loaded> {
   const { home, config } = await folders($)
-  const path = listPath ? listPath.replace(/^~(?=\/|$)/, home) : `${config}/reference/my-skills.md`
+  const path = await listFile($, home, config)
   if (!(await $.fs.exists(path))) return { phase: 'missing', path }
   let list: SkillList | null = null
   try {

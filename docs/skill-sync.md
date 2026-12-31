@@ -57,7 +57,7 @@ Say `show me skills`, or run `/skill-sync`. In a terminal, press the key shown i
 
 **Install** shows the source and the exact commands, and runs nothing until you confirm. An install is for that computer only. A marketplace name that already points somewhere else on the computer is flagged and not installed from. There is no update or remove.
 
-To read the list from another place, set `listPath` in DevRelay's plugin settings.
+To read the list from another place, add `"listPath": "~/path/to/my-skills.md"` to `skill-sync.json` in your Claude folder.
 
 ## Where the panel cannot run
 

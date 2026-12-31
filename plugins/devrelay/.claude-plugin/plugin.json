@@ -14,13 +14,5 @@
     "security",
     "accessibility"
   ],
-  "types": "./types/index.d.ts",
-  "userConfig": {
-    "listPath": {
-      "type": "string",
-      "title": "Skill sync list file",
-      "description": "The saved list the Skill sync panel reads. Left empty, reference/my-skills.md in your Claude folder.",
-      "default": ""
-    }
-  }
+  "types": "./types/index.d.ts"
 }
