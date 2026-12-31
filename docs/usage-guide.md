@@ -179,6 +179,8 @@ After the first draft of a brief or blueprint, the agent checks it for gaps with
 
 Say no to the walk, or "that's enough" at any point, and the recommended answers fill in the rest; the approval question names them. With no gaps for you to settle, you go from the report straight to approval. The check runs once per document; ask for another whenever you want one.
 
+The check also attacks the plan. A fresh reviewer that did not write the draft argues how it would fail or be misused, and what it finds is part of the same report. This runs on every blueprint and on any brief whose difficulty is not `Small`; raise a brief's difficulty before approval to get it. It adds one model run. The report names the model that reviewed. A reviewer weaker than the minimum still counts, and the report says so, so you can ask for another. If your host offers no model that good, the strongest one it has reviews instead. With no subagents, the agent argues against its own draft and tells you it was not a fresh review.
+
 ## Shorter briefs
 
 A brief says what must be true, what you have decided and how it will be proven, and leaves the method to the builder. After the gap check, the agent trims the draft once and tells you in one line what it cut. Your decisions, limits, checks, verification and own tasks always stay; how-to steps, file lists and repeated background go, unless you chose them or they matter.
