@@ -1,6 +1,6 @@
 # DevRelay agent skills
 
-Version 0.29.0 — the gap review of briefs and blueprints now has a fresh reviewer argue how the plan would fail or be misused. It includes Agent Sync and Agent Restore (back up, share and restore your coding-agent setup), due dates on briefs and blueprints, a plan hub that can live in the Enterprise 1970 app, Dependency Alerts, Control Room, WCAG Guide, an optional spec review after a pull request opens (in Claude, ChatGPT, Codex and other agents), Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do and say how the finished result will be proven. The agent runs its own acceptance checks, and a brief or blueprint is built, and can merge, when they pass; it is done when the checks after the release and your own tasks are ticked too. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
+Version 0.30.0 — Agent Skill Manager is part of DevRelay: in Claude Code, say "show me skills" or run `/agent-skill-manager` to see your saved skills and plugins and install them on another computer. A shared setup copy leaves out your skills list. The gap review of briefs and blueprints now has a fresh reviewer argue how the plan would fail or be misused. It includes Agent Sync and Agent Restore (back up, share and restore your coding-agent setup), due dates on briefs and blueprints, a plan hub that can live in the Enterprise 1970 app, Dependency Alerts, Control Room, WCAG Guide, an optional spec review after a pull request opens (in Claude, ChatGPT, Codex and other agents), Create Setup and Manage Setup, Plan Hub, Implementation Blueprint, Build Task and Build Team, an HTML status view for briefs, and blueprint views that stay in step with progress while a blueprint is built and after its pull request merges. Briefs and blueprints are checked for gaps before you approve them, a long blueprint is offered as linked parts, and both set apart the work only the developer can do and say how the finished result will be proven. The agent runs its own acceptance checks, and a brief or blueprint is built, and can merge, when they pass; it is done when the checks after the release and your own tasks are ticked too. In Claude Code, a hook checks the brief or blueprint you are building on every commit, and asks before you merge unfinished work.
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
@@ -34,8 +34,6 @@ The project is called **DevRelay agent skills**.
 
 ## Plugin and slash commands
 
-This marketplace also lists [Your skills](plugins/your-skills/README.md) (`your-skills@devrelay`), a separate Claude Code panel that lists your skills and plugins and installs them on another computer.
-
 DevRelay (`devrelay@devrelay`) is one plugin containing fourteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
 | Skill | Claude Code slash command | What it does |
@@ -54,6 +52,8 @@ DevRelay (`devrelay@devrelay`) is one plugin containing fourteen invocable skill
 | [Control Room](plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting and tracking sessions needs the Claude desktop app. |
 | [Agent Sync](plugins/devrelay/skills/agent-sync/SKILL.md) | `/devrelay:agent-sync` | Back up your coding-agent setup to a private git repository, or write a cleaned copy to share. |
 | [Agent Restore](plugins/devrelay/skills/agent-restore/SKILL.md) | `/devrelay:agent-restore` | Preview and restore that backup, a shared copy or a `settings-sync` backup. |
+
+In Claude Code the plugin also has [Agent Skill Manager](docs/agent-skill-manager.md), a panel rather than a skill: say "show me skills" or run `/agent-skill-manager` to list your saved skills and plugins and install them on another computer.
 
 **Example commands** (enter each in an interactive Claude Code session):
 

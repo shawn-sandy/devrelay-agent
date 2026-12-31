@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.29.0 provides fourteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.30.0 provides fourteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -12,8 +12,6 @@ DevRelay agent skills are portable instructions for coding agents; see [About th
 Installation steps are in the README for [Claude Code](../README.md#install-in-claude-code) and for [ChatGPT and Codex](../README.md#install-in-chatgpt-and-codex): uploading one skill, or adding the marketplace. The ChatGPT and Codex steps follow OpenAI's documentation and have not been tested with this DevRelay release. In ChatGPT, use the installed skill where available and connect GitHub when an authorized repository operation requires it. ChatGPT marketplace import and Claude Code live execution remain unverified; the ChatGPT connector smoke test for v0.2.0 was partial. GitHub CLI authentication and repository permissions are separate from skill installation.
 
 ## Plugin and command reference
-
-This marketplace also lists [Your skills](../plugins/your-skills/README.md) (`your-skills@devrelay`), a separate Claude Code panel.
 
 DevRelay (`devrelay@devrelay`) is one plugin containing fourteen invocable skills. In Claude Code, after installing and enabling the plugin, use the following commands:
 
@@ -33,6 +31,8 @@ DevRelay (`devrelay@devrelay`) is one plugin containing fourteen invocable skill
 | [Control Room](../plugins/devrelay/skills/control-room/SKILL.md) | `/devrelay:control-room` | Start, check and track work across repositories from one folder. Starting and tracking sessions needs the Claude desktop app. |
 | [Agent Sync](../plugins/devrelay/skills/agent-sync/SKILL.md) | `/devrelay:agent-sync` | Back up your coding-agent setup to a private git repository, or write a cleaned copy to share. |
 | [Agent Restore](../plugins/devrelay/skills/agent-restore/SKILL.md) | `/devrelay:agent-restore` | Preview and restore that backup, a shared copy or a `settings-sync` backup. |
+
+In Claude Code the plugin also has [Agent Skill Manager](agent-skill-manager.md): say "show me skills" or run `/agent-skill-manager` to open a panel of your saved skills and plugins.
 
 **Example commands** (enter each in an interactive Claude Code session):
 

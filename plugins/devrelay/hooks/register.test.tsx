@@ -200,7 +200,7 @@ test('session start registers the command and passes the event on', async ($, on
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   expect(await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })).toMatchObject({ cwd: '/work' })
-  expect(names).toEqual(['devrelay-hub'])
+  expect(names).toEqual(['devrelay-hub', 'agent-skill-manager'])
 })
 
 test('a hub with items: search first in a border, tabs, review mark, links and board', async ($, on) => {

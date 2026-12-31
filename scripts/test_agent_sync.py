@@ -543,7 +543,9 @@ class Skills(Case):
         if other_case.exists():
             (self.home / ".claude/rules/shout.md").symlink_to(other_case)
         # What a restore makes of a link to the list: an ordinary file, here an older one.
-        write(self.home, {".claude/rules/restored.md": "# My skills and plugins\n\n```json your-skills\n{}\n```\n"})
+        # Under the fence Agent Skill Manager writes, and the one the first release wrote.
+        write(self.home, {".claude/rules/restored.md": "# My skills and plugins\n\n```json agent-skill-manager\n{}\n```\n",
+                          ".claude/rules/earlier.md": "# My skills and plugins\n\n```json your-skills\n{}\n```\n"})
         repo, _ = self.backed_up()
         self.assertIn(listed, git(repo, "ls-tree", "-r", "--name-only", "machines/laptop").split())
         out_dir = self.tmp / "public-copy"
@@ -555,6 +557,7 @@ class Skills(Case):
         self.assertNotIn("claude/rules/link.md", copy)
         self.assertNotIn("claude/rules/shout.md", copy)
         self.assertNotIn("claude/rules/restored.md", copy)
+        self.assertNotIn("claude/rules/earlier.md", copy)
         self.assertNotIn("claude/rules/same.md", copy)
         write(out_dir, {"claude/reference/notes.md": "secret-client-skill\n"})  # as an earlier version could have
         code, out = self.run_tool("share", "--out", out_dir, "--push", self.tmp / "nowhere", "--yes")
@@ -562,16 +565,17 @@ class Skills(Case):
         self.assertIn("holds your skills list", out)
 
     def test_a_shared_copy_neither_restores_nor_pushes_a_skills_list(self):
-        held = "# My skills and plugins\n\n```json your-skills\n{}\n```\n"
+        held = "# My skills and plugins\n\n```json agent-skill-manager\n{}\n```\n"
         theirs = self.tmp / "theirs"
         write(theirs, {".agent-sync.json": '{"kind": "share"}', "claude/reference/my-skills.md": "plain\n",
-                       "claude/rules/copy.md": held, "claude/rules/kept.md": "kept\n"})
+                       "claude/rules/copy.md": held, "claude/rules/kept.md": "kept\n",
+                       "claude/rules/earlier.md": held.replace("agent-skill-manager", "your-skills")})
         git(theirs, "init", "-q")
         git(theirs, "add", "-A")
         git(theirs, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c")
         code, out = self.run_tool("restore", theirs)
         self.assertEqual(code, 0, out)
-        self.assertEqual(out.count("a skills list is not restored"), 2, out)
+        self.assertEqual(out.count("a skills list is not restored"), 3, out)
         write(self.home, {".claude/rules/kept.md": "kept\n"})
         out_dir = self.tmp / "public-copy"
         self.assertEqual(self.run_tool("share", "--out", out_dir)[0], 0)

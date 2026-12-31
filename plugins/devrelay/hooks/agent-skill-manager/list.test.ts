@@ -1,11 +1,11 @@
 import { expect, test } from 'claude-code/testing'
 
-import { computer } from '../tests/fixtures/computer'
-import { commands, files, HOME, LIST, OLD_SETTINGS } from '../tests/fixtures/machine'
+import { computer } from '../../tests/fixtures/computer'
+import { commands, files, HOME, LIST, OLD_SETTINGS } from '../../tests/fixtures/machine'
 import { readList } from './list'
 import { same } from './status'
 
-const save = (args: string) => ({ command: 'your-skills', args, origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } }) as const
+const save = (args: string) => ({ command: 'agent-skill-manager', args, origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } }) as const
 
 const from = (repo: string, marketplace: string, plugin: string) => ({ source: { repo, marketplace, plugin } })
 
@@ -151,7 +151,7 @@ test('an account list that has gone since the last save saves nothing', async ($
 test('an address that holds a sign-in is not saved, wherever it was recorded', async ($, on) => {
   const signed = 'https://tok3nvalue@git.example/a.git'
   const disk = files()
-  disk[`${HOME}/.claude/your-skills.json`] = JSON.stringify({ matches: { matched: { repo: signed, marketplace: 'm', plugin: 'matched' } } })
+  disk[`${HOME}/.claude/agent-skill-manager.json`] = JSON.stringify({ matches: { matched: { repo: signed, marketplace: 'm', plugin: 'matched' } } })
   const run = commands()
   run['codex plugin list --json'] = JSON.stringify({
     installed: [{ name: 'here', marketplaceName: 'acme', marketplaceSource: { sourceType: 'git', source: signed } }],
@@ -198,4 +198,32 @@ test('a hidden file beside the account folders is not an account', async ($, on)
 test('letter case matters in a repository address only off GitHub', () => {
   expect(same('https://github.com/Pat/Tools.git')).toBe(same('pat/tools'))
   expect(same('https://git.example/Team/Tools.git') === same('https://git.example/team/tools.git')).toBe(false)
+})
+
+test('a list saved under the old fence is still read, and the next save renames it', async ($, on) => {
+  const disk = computer(on)
+  await $.command.run(save(`save ${OLD_SETTINGS}`))
+  disk[LIST] = disk[LIST]!.replace('```json agent-skill-manager', '```json your-skills')
+
+  await $.command.run(save('save'))
+
+  expect(disk[LIST]).toContain('```json agent-skill-manager\n')
+  expect(readList(disk[LIST]!.replace('```json agent-skill-manager', '```json your-skills'))!.items.map(item => item.name)).toContain('older')
+  expect(readList(disk[LIST]!)!.items.map(item => item.name)).toContain('older')
+})
+
+test('matches are still read from the earlier file name, and the new name wins', async ($, on) => {
+  const disk = files()
+  const matches = (plugin: string) => JSON.stringify({ matches: { matched: { repo: 'pat/matched', marketplace: 'm', plugin } } })
+  delete disk[`${HOME}/.claude/agent-skill-manager.json`]
+  disk[`${HOME}/.claude/your-skills.json`] = matches('earlier')
+  computer(on, disk)
+  const found = () => readList(disk[LIST]!)!.items.find(item => item.name === 'matched')!.source?.plugin
+
+  await $.command.run(save('save'))
+  expect(found()).toBe('earlier')
+
+  disk[`${HOME}/.claude/agent-skill-manager.json`] = matches('newer')
+  await $.command.run(save('save'))
+  expect(found()).toBe('newer')
 })

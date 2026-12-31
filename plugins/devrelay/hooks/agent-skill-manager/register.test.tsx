@@ -1,20 +1,20 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
-import { computer } from '../tests/fixtures/computer'
-import { commands, files, HOME, LIST } from '../tests/fixtures/machine'
+import { computer } from '../../tests/fixtures/computer'
+import { commands, files, HOME, LIST } from '../../tests/fixtures/machine'
 import { renderList } from './list'
 import type { Item } from './list'
 
 export const PANE = {
-  plugin: 'your-skills',
+  plugin: 'devrelay',
   component: 'Pane',
-  requestId: 'your-skills',
-  props: { title: 'Your skills', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+  requestId: 'agent-skill-manager',
+  props: { title: 'Agent Skill Manager', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
 } as const
 
 const TYPED = { wait: false, origin: { kind: 'composer' } } as const
-export const OPEN = { command: 'your-skills', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } } as const
+export const OPEN = { command: 'agent-skill-manager', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } } as const
 
 const source = (repo: string, marketplace: string, plugin: string) => ({ source: { repo, marketplace, plugin } })
 const item = (name: string, rest: Partial<Item>): Item => ({ tool: 'claude', kind: 'plugin', name, from: ['this computer'], ...rest })
@@ -54,11 +54,11 @@ test('the phrase opens the panel, empties the prompt and is not sent on', async 
   })
   on('prompt.submit', (_, e) => ({ text: e.text }))
 
-  expect((await $.prompt.submit({ ...TYPED, text: ' Show me my skills. ' })).drop).toBe('Opened Your skills.')
+  expect((await $.prompt.submit({ ...TYPED, text: ' Show me my skills. ' })).drop).toBe('Opened Agent Skill Manager.')
   await clock.advance(200)
 
   expect(filled).toEqual([''])
-  expect(opened).toEqual(['your-skills', 'your-skills'])
+  expect(opened).toEqual(['agent-skill-manager', 'agent-skill-manager'])
 })
 
 test('another prompt passes through', async ($, on) => {
@@ -97,8 +97,8 @@ test('each item shows installed, installable or why not', async ($, on) => {
   expect(await ui.findAll({ type: 'Button', text: /Install / })).toEqual([])
 })
 
-test('a list file elsewhere is read, and a missing one is said', { options: { listPath: '~/elsewhere.md' } }, async ($, on) => {
-  computer(on, disk(), answers())
+test('a list file elsewhere is read, and a missing one is said', async ($, on) => {
+  computer(on, { ...disk(), [`${HOME}/.claude/agent-skill-manager.json`]: JSON.stringify({ listPath: '~/elsewhere.md' }) }, answers())
   on('ui.open', () => ({ value: { isPlaced: true } }))
   await $.command.run(OPEN)
 

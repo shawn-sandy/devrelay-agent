@@ -1,13 +1,13 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, On } from 'claude-code'
 
 import { install, plan } from './install'
 import { saveList } from './list'
 import { load } from './status'
-import type { Panel, PanelItem, Tab } from '../types'
+import type { Panel, PanelItem, Tab } from '../../types'
 
-const PANE = 'your-skills'
-const TITLE = 'Your skills'
+const PANE = 'agent-skill-manager'
+const TITLE = 'Agent Skill Manager'
 // The whole prompt, so that a sentence that only mentions the words still reaches Claude.
 const PHRASE = /^\s*show me (my )?skills[.!?]?\s*$/i
 const HINT = 'To use this panel: ctrl+x then Tab, then press the key shown in [ ]. Esc goes back to the prompt.'
@@ -17,18 +17,18 @@ const TABS: [Tab, string, string][] = [
   ['manual', 'c', 'No install'],
 ]
 const EMPTY: Panel = { phase: 'loading', path: '', saved: '', rows: [], notes: [], tab: 'installable', page: 0, asking: null, running: '', outcome: null }
-const panel = atom({ plugin: 'your-skills', key: 'panel' } as const, EMPTY, { shape: 'panel-1' })
+const panel = atom({ plugin: 'devrelay', key: 'agentSkillManager' } as const, EMPTY, { shape: 'panel-1' })
 
-async function refresh($: EngineInterface, listPath: string): Promise<void> {
+async function refresh($: EngineInterface): Promise<void> {
   // A panel left on "Reading" would say nothing at all.
-  const loaded = await load($, listPath).catch(() => ({ phase: 'unreadable' as const, path: listPath }))
+  const loaded = await load($).catch(() => ({ phase: 'unreadable' as const, path: '' }))
   // An install under way, or its result, outlasts the panel being reopened.
   await update($, panel, now => ({ ...EMPTY, ...loaded, tab: now.tab, running: now.running, outcome: now.outcome }))
 }
 
-async function open($: EngineInterface, listPath: string): Promise<void> {
+async function open($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: TITLE, focus: true })
-  await refresh($, listPath)
+  await refresh($)
 }
 
 async function ask($: EngineInterface, item: PanelItem): Promise<void> {
@@ -36,7 +36,7 @@ async function ask($: EngineInterface, item: PanelItem): Promise<void> {
   await update($, panel, now => ('ok' in planned ? { ...now, outcome: planned } : { ...now, asking: planned }))
 }
 
-async function confirm($: EngineInterface, listPath: string): Promise<void> {
+async function confirm($: EngineInterface): Promise<void> {
   const { asking, running } = await read($, panel)
   if (!asking || running) return
   await update($, panel, now => ({ ...now, asking: null, running: asking.item.name }))
@@ -47,7 +47,7 @@ async function confirm($: EngineInterface, listPath: string): Promise<void> {
     outcome = { ok: false, title: 'Nothing more was done.', output: String(error) }
   }
   await update($, panel, now => ({ ...now, running: '', outcome }))
-  await refresh($, listPath)
+  await refresh($)
 }
 
 /** The phrase is put back in the prompt after it is dropped, and a panel gets the keys only while the prompt is empty. */
@@ -57,34 +57,27 @@ async function takeKeys($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: TITLE, focus: true })
 }
 
-export const register: Register = (on, options) => {
-  const listPath = typeof options.listPath === 'string' ? options.listPath : ''
-
-  on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'your-skills', description: 'Open the Your skills panel, or save your list with: save [old settings.json]' })
-
-    return next(e)
-  })
-
-  on('command.run', { command: 'your-skills' }, async ($, e) => {
+// /agent-skill-manager is registered by ../register.tsx: a module may hook session.start only once.
+export const registerAgentSkillManager = (on: On) => {
+  on('command.run', { command: 'agent-skill-manager' }, async ($, e) => {
     const [, verb, rest = ''] = /^\s*(\S*)\s*(.*?)\s*$/.exec(e.args) ?? []
     if (verb === 'save') {
       const said = await saveList($, rest)
-      await refresh($, listPath)
+      await refresh($)
 
       return { text: said }
     }
-    await open($, listPath)
+    await open($)
 
-    return { text: 'Opened Your skills.' }
+    return { text: 'Opened Agent Skill Manager.' }
   })
 
   on('prompt.submit', async ($, e, next) => {
     if (!PHRASE.test(e.text)) return next(e)
-    await open($, listPath)
+    await open($)
     $.clock.after(150, () => void takeKeys($))
 
-    return { drop: 'Opened Your skills.' }
+    return { drop: 'Opened Agent Skill Manager.' }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -97,7 +90,7 @@ export const register: Register = (on, options) => {
         <Box flexDirection="column" gap={1}>
           <Text>{now.phase === 'missing' ? 'No list saved yet.' : 'The list could not be read.'}</Text>
           <Text dimColor>{now.path}</Text>
-          <Text>Save it here with /your-skills save, or copy the file from your backup to that place.</Text>
+          <Text>Save it here with /agent-skill-manager save, or copy the file from your backup to that place.</Text>
         </Box>
       )
     }
@@ -129,7 +122,7 @@ export const register: Register = (on, options) => {
           </Box>
           <Text dimColor>A plugin can run code as you, and a skill gives Claude instructions.</Text>
           <Box gap={2}>
-            <Button key="confirm" hotkey="y" label="[y] Confirm" onPress={() => confirm($, listPath)} />
+            <Button key="confirm" hotkey="y" label="[y] Confirm" onPress={() => confirm($)} />
             <Button key="cancel" hotkey="n" label="[n] Cancel" onPress={set({ asking: null })} />
           </Box>
           <Text dimColor>{HINT}</Text>
