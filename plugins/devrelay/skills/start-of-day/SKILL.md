@@ -31,7 +31,7 @@ Use the `enterprise:devlog` skill for the previous calendar day, all of it, in t
 
 It reads every record in the hub's repositories from GitHub, also ones the hub has not seen, and sorts them into `overdue`, `dueToday` and `blocked` (an `After release:` check with a `Blocked:` line, whatever the date). Report what it lists. Do not sort records by eye, and do not use the hub's overdue chip, which leaves out built records.
 
-It cannot see a record that is not pushed, one on a branch with no pull request that the hub does not know, or one in a repository it was not given. `checked` names the repositories it asked.
+It reads the files directly in each record folder, not in folders inside them. It cannot see a record that is not pushed, one on a branch with no pull request that the hub does not know, or one in a repository it was not given. `checked` names the repositories it asked.
 
 ## 3. Look at the sessions
 

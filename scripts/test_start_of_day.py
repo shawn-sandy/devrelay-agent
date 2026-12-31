@@ -144,6 +144,31 @@ class DueTest(unittest.TestCase):
         del sent["recordSha"]
         self.assertEqual(self.run_due(records, items={"s1": sent}, github=answer)["dueToday"], [])
 
+    def test_a_status_written_in_the_body_still_counts(self):
+        old = f"---\ndue: {TODAY}\n---\n\n# Implementation brief: Older\n\n**Status:** approved\n"
+        out = self.run_due({"docs/devrelay/older.md": old, "docs/devrelay/notes.md": "# Notes\n"})
+        self.assertEqual(self.titles(out, "dueToday"), ["Older"])
+        self.assertEqual(out["blocked"], [])
+
+    def test_done_in_newer_hub_progress_drops_the_blocked_check(self):
+        text = record("A", "built", checks=BLOCKED)
+        sent = {"title": "A", "kind": "brief", "status": "done", "repo": REPO, "recordPath": "docs/devrelay/a.md",
+                "unpushed": {"sha": "newer", "at": "2026-12-31T00:00:00Z"}}
+        github = FakeGitHub({"docs/devrelay/a.md": text})
+
+        def answer(*args):
+            if "/commits?" in args[0]:
+                return [{"commit": {"committer": {"date": "2026-12-30T00:00:00Z"}}}]
+            return github(*args)
+
+        self.assertEqual(self.run_due({}, items={"s1": sent}, github=answer)["blocked"], [])
+
+    def test_a_page_that_names_no_repository_finds_its_record_in_any_folder(self):
+        item = {"title": "Elsewhere", "kind": "brief", "status": "draft", "recordPath": "specs/a.md"}
+        out = self.run_due({"specs/a.md": record("A", day=TODAY, artifact="s1")}, items={"s1": item})
+        self.assertEqual(self.titles(out, "dueToday"), ["Elsewhere"])
+        self.assertTrue(out["complete"])
+
     def test_a_record_only_in_an_open_pull_request_counts_but_not_one_from_a_fork(self):
         pulls = [{"from": REPO, "files": {"docs/devrelay/new.md": record("New", day=TODAY)}},
                  {"from": "stranger/app", "files": {"docs/devrelay/fake.md": record("Fake", day=TODAY)}}]

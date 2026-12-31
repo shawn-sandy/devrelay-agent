@@ -126,8 +126,9 @@ def due(run, today, extra=()):
 
     def read(entry):
         key, repo = entry
+        # A page may name no repository, so its path is asked for in each one.
         mine = {data["recordPath"] for data in items.values()
-                if str(data.get("repo", "")).lower() == key and hub.safe_path(str(data.get("recordPath", "")))}
+                if str(data.get("repo", "")).lower() in (key, "") and hub.safe_path(str(data.get("recordPath", "")))}
         try:
             return key, repo, read_repo(repo, {*FOLDERS, *(path.rsplit("/", 1)[0] for path in mine if "/" in path)}, mine)
         except (hub.GitHubError, KeyError, TypeError):
@@ -189,11 +190,12 @@ def due(run, today, extra=()):
         check_date(text, data["title"])
         fields = fields or hub.read_document(text, data.get("kind", "brief"))
         add(data["title"], project, fields.get("status", "unknown"), blueprint.due_date(fields.get("due")),
-            blocked_release(text), saved=saved)
+            blocked_release(text) and not (saved and fields.get("status") == "done"), saved=saved)
 
     for key, (repo, _, text) in sorted(records.items()):  # records the hub does not know yet
         meta = meta_of(text)
-        if key in seen or not meta.get("status") or meta.get("artifact") in hidden:
+        # No status is asked for: an older record states it in its body, and only a date or a blocked check lists one.
+        if key in seen or meta.get("artifact") in hidden:
             continue
         fields = hub.read_document(text, "brief")
         check_date(text, heading(text) or key[1])

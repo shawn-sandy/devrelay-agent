@@ -4,7 +4,7 @@ Version 0.31.0 — Start of Day is the morning rundown: say "start my day" and i
 
 See the [changelog](CHANGELOG.md) for version history and verification limitations, or the [GitHub releases](https://github.com/shawn-sandy/devrelay-agent/releases) for downloadable releases.
 
-DevRelay contains fifteen portable agent skills. Each works on its own, except Agent Restore, which runs the script installed with Agent Sync:
+DevRelay contains fifteen portable agent skills. Each works on its own, except two: Agent Restore runs the script installed with Agent Sync, and Start of Day reads the plan hub and writes the devlog with the `enterprise` plugin:
 
 - **Implementation Brief**: the short spec, which gives the builder freedom inside guardrails. Write an approval-gated development brief for a small or medium change, saved as a markdown record once approved, with an optional issue and an HTML view showing its status and progress.
 - **Implementation Blueprint**: the full spec, which gives the builder a plan to follow. Plan a large or multi-part build as a markdown blueprint, with steps that each carry a Why and a Verify, acceptance criteria, lanes that can run in parallel, and a status and progress view. It works in Claude and ChatGPT.
