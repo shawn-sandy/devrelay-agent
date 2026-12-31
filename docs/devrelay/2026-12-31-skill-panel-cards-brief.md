@@ -7,7 +7,7 @@ priority: Low
 difficulty: Small
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/123
 artifact: 3a557598-a921-42e6-8e90-c06e6d117b80
-published: 13a71d24a07a
+published: 4e0c7caa5f21
 ---
 
 # Implementation brief: Bordered cards for the Agent Skill Manager panel
