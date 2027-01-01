@@ -245,11 +245,16 @@ def render(entry):
 
 # ---------- the day's file ----------
 
-MARK = re.compile(r"^- (?P<text>.*) <!-- log (?P<ids>(?:[pustd][0-9a-f]+ )+)(?:@(?P<who>\S+) )?=(?P<hash>[0-9a-f]{8}) -->\s*$")
+MARK = re.compile(r"^- (?P<text>.*) <!-- log (?P<ids>(?:[pustd][0-9a-f]+ )+)(?:@(?P<who>\S+) )?(?:\+(?P<at>\d+) )?=(?P<hash>[0-9a-f]{8}) -->\s*$")
 
 
-def marked(text, marks, who):
-    return f"- {text} <!-- log {' '.join(sorted(marks))} {f'@{who} ' if who else ''}={short(text)[:8]} -->"
+def now():
+    return time.time_ns() // 1_000_000
+
+
+def marked(text, marks, who, at):
+    """A line with its hidden mark: what it is about, whose it is, when it was news, and a check of its wording."""
+    return f"- {text} <!-- log {' '.join(sorted(marks))} {f'@{who} ' if who else ''}+{at} ={short(text)[:8]} -->"
 
 
 class DayFile:
@@ -283,8 +288,8 @@ class DayFile:
                 match = MARK.match(self.lines[i])
                 if match:
                     nested = i + 1 < stop and re.match(r"\s+\S", self.lines[i + 1])  # notes typed under it
-                    found.append({"at": i, "section": section, "ids": set(match["ids"].split()), "who": match["who"],
-                                  "text": match["text"],
+                    found.append({"section": section, "ids": set(match["ids"].split()), "who": match["who"],
+                                  "at": i, "time": int(match["at"] or 0), "text": match["text"],
                                   "own": not nested and short(match["text"])[:8] == match["hash"]})
         return found
 
@@ -321,10 +326,11 @@ class DayFile:
             if not self.lines[e["at"] - 1].strip() and not "".join(self.lines[e["at"]:e["at"] + 1]).strip():
                 del self.lines[e["at"] - 1]  # the blank line that stood above it
 
-    def put(self, entry, older=False, busy=frozenset()):
+    def put(self, entry, at, late=False, busy=frozenset()):
         """Add an entry, update its line, or move it to its new section.
 
-        `older` news never undoes newer news. `busy` marks sessions that still run: their running line stays when one
+        `at` is when it was news: it never undoes a line with newer news. Nor does `late` news, from a day that is over,
+        except to finish something. `busy` marks sessions that still run: their running line stays when one
         of their pull requests is finished.
         """
         entry, marks, section = dict(entry), ids(entry), entry["section"]
@@ -333,12 +339,13 @@ class DayFile:
             shared = e["ids"] & marks
             if section != "Running" and e["section"] == "Running" and shared and shared <= busy:
                 continue
-            if same(e["ids"], e["section"], marks, section) or (older and shared and e["section"] not in FREE):
+            if same(e["ids"], e["section"], marks, section) or \
+                    (shared and e["section"] not in FREE and (late or e["time"] > at)):
                 matches.append(e)
         own = [e for e in matches if e["own"]]
         if matches and section not in FREE:
             finishes = section == "Finished" and all(e["section"] != "Finished" for e in matches)
-            if (older and not finishes) or (section == "Due" and all(e["section"] != "Due" for e in matches)):
+            if any(e["time"] > at for e in matches) or (late and not finishes) or (section == "Due" and all(e["section"] != "Due" for e in matches)):
                 return
         if any(e["section"] == section and not e["own"] for e in matches):  # reworded here: their wording stands
             self.drop(own)
@@ -351,8 +358,11 @@ class DayFile:
             link = re.search(r"\]\((https://[^)\s]+)\)", e["text"])
             if link and not entry.get("url"):
                 entry["url"] = link[1]
-        line = marked(render(entry), marks, entry.get("who"))
+        text, who = render(entry), entry.get("who")
+        line = marked(text, marks, who, at)
         if len(own) == 1 and own[0]["section"] == section:
+            if own[0]["text"] in (text, f"{text} ({who})") and (own[0]["ids"], own[0]["who"]) == (marks, who):
+                return  # nothing new
             self.lines[own[0]["at"]] = line + self.end
             return
         self.drop(own)
@@ -366,19 +376,21 @@ class DayFile:
         for e in entries:
             named = e["who"] and (e["text"].endswith(f"({e['who']})") or f"({esc(e['who'])}'s computer)" in e["text"])
             if e["own"] and e["who"] and not named:
-                self.lines[e["at"]] = marked(f"{e['text']} ({e['who']})", e["ids"], e["who"]) + self.end
+                self.lines[e["at"]] = marked(f"{e['text']} ({e['who']})", e["ids"], e["who"], e["time"]) + self.end
 
     def put_all(self, batches):
-        for entries, older in batches:
+        for entries, at, late in batches:
             busy = {m for e in entries if e["section"] == "Running" for m in ids(e) if m[0] == "s"}
             for entry in sorted(entries, key=lambda e: ORDER.index(e["section"])):
-                self.put(entry, older, busy)
+                self.put(entry, at, late, busy)
 
-    def holds(self, batches):
-        """Whether every entry, or later news of it, is in the file: putting them in again adds no line."""
+    def holds(self, batches, writer):
+        """Whether every entry, or newer news of it, is in the file: putting them in again changes nothing."""
         again = DayFile(self.text(), None)
         again.put_all(batches)
-        return len(again.entries()) == len(self.entries())
+        again.name_people(writer)
+        return [(e["section"], e["text"]) for e in sorted(again.entries(), key=lambda e: (e["section"], e["text"]))] == \
+            [(e["section"], e["text"]) for e in sorted(self.entries(), key=lambda e: (e["section"], e["text"]))]
 
 
 # ---------- git and GitHub ----------
@@ -433,6 +445,7 @@ class Room:
         fetch = slug_of(self.git("remote", "get-url", "origin").stdout.decode().strip())
         self.slug = fetch if self.slugs and all(s and fetch and s.lower() == fetch.lower() for s in self.slugs) else None
         self.default, self.main, self.days, self.refused, self.writer = None, None, {}, "", None
+        self.on = None
 
     def git(self, *args, check=True, stdin=None, env=None):
         done = run(["git", "-C", str(self.folder), *args], stdin=stdin, env=env)
@@ -500,9 +513,10 @@ class Room:
             raise Stop({"public": "the repository is public",
                         "internal": "the repository is open to everyone in its organization",
                         "unknown": "it could not be checked that the repository is private"}[seen])
-        # To the address, not to "origin", which would move the checkout's own record of that branch.
-        done = self.git("-c", "push.followTags=false", "push", "--porcelain", self.address,
-                        f"{commit}:refs/heads/{branch}", check=False)
+        # Through a remote that exists for this command only. A push to "origin", or in newer git to its address,
+        # would move the checkout's own record of that branch.
+        done = self.git("-c", "push.followTags=false", "-c", f"remote.devrelay-log.url={self.address}",
+                        "push", "--porcelain", "devrelay-log", f"{commit}:refs/heads/{branch}", check=False)
         if not done.returncode:
             return True
         refused = re.search(r"^!\t[^\t]*\t(.*)$", done.stdout.decode("utf-8", "replace"), re.M)
@@ -617,19 +631,19 @@ class Room:
         self.kept.mkdir(parents=True, exist_ok=True)
         path = self.kept / f"{time.time_ns()}-{uuid.uuid4().hex[:8]}.json"
         half = path.with_suffix(".part")
-        half.write_text(json.dumps({"day": day, "entries": entries}), encoding="utf-8")
+        half.write_text(json.dumps({"day": day, "at": now(), "entries": entries}), encoding="utf-8")
         os.replace(half, path)
         return path
 
     def waiting(self, notes):
-        """Entries not yet on GitHub, oldest first: [(file, day, entries)]. They were cleaned before they were kept."""
+        """Entries not yet on GitHub, oldest first: [(file, day, entries, when)]. They were cleaned before they were kept."""
         found = []
         for path in sorted(self.kept.glob("*.json")) if self.kept.is_dir() else []:
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
                 datetime.date.fromisoformat(data["day"])
                 [(ids(e), render(e)) for e in data["entries"]]
-                found.append((path, data["day"], data["entries"]))
+                found.append((path, data["day"], data["entries"], int(data["at"])))
             except FileNotFoundError:
                 continue  # another run on this computer has just added it
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -660,11 +674,11 @@ def settle_merged(room, page, unmerged):
             digits = min(days)[1:]
             day = f"{digits[:4]}-{digits[4:6]}-{digits[6:]}"
             page.put({"section": "Finished", "title": f"Daily log of {date_words(day, year=False)}", "logDay": day,
-                      "detail": "closed without merging" if room.read(room.main, f"log/{day}.md") is None else "merged"})
+                      "detail": "closed without merging" if room.read(room.main, f"log/{day}.md") is None else "merged"}, now())
 
 
 def record(room, day, batches, today, allow, notes, morning=False):
-    """Put the batches, [(entries, older)], in the day's file on GitHub.
+    """Put the batches, [(entries, when, late)], in the day's file on GitHub.
 
     Returns (pull request or None, None), or (None, state) when the day is over and the entries belong in today's file.
     """
@@ -686,7 +700,7 @@ def record(room, day, batches, today, allow, notes, morning=False):
         if day == today:
             unmerged = room.unmerged(today)
             settle_merged(room, page, unmerged)
-            page.put_all([(list(log_entries(unmerged, today)), False)] if morning else [])
+            page.put_all([(list(log_entries(unmerged, today)), now(), False)] if morning else [])
         page.put_all(batches)
         page.name_people(room.writer)
         if page.text() != before:
@@ -700,7 +714,7 @@ def record(room, day, batches, today, allow, notes, morning=False):
             if not room.refresh():
                 raise Stop("the day was pushed, but GitHub could not be reached to check it")
             state = room.state(day)
-            if state["where"] == "closed" or not DayFile(state["text"], day).holds(batches):
+            if state["where"] == "closed" or not DayFile(state["text"], day).holds(batches, room.writer):
                 continue
         if state["where"] == "open" and not state["pull"]:
             if not state["asked"]:
@@ -720,7 +734,8 @@ def late(entries, day, state):
 
 
 def write(room, args, notes):
-    out = {"on": room.is_on(), "written": [], "link": None, "unmerged": [], "kept": 0, "why": None, "notes": notes}
+    room.on = room.is_on()
+    out = {"on": room.on, "written": [], "link": None, "unmerged": [], "kept": 0, "why": None, "notes": notes}
     if not out["on"]:
         out["why"] = room.why or ("the main branch on GitHub could not be read" if out["on"] is None else "the daily log is off")
         return out
@@ -739,17 +754,18 @@ def write(room, args, notes):
             fresh.append(clean_entry(item, args.who, notes))
         except ValueError as error:
             notes.append(f"Left out: {error}.")
-    mine = room.keep(args.day, fresh) if fresh else None  # before anything can fail
+    if fresh:
+        room.keep(args.day, fresh)  # before anything can fail
 
     groups = {}
-    for path, day, entries in room.waiting(notes):
-        groups.setdefault(day, []).append((path, entries, path != mine))
+    for path, day, entries, at in room.waiting(notes):
+        groups.setdefault(day, []).append((path, entries, at, False))
     todays = groups.pop(args.today, [])
 
     def save(day, files, morning=False):
         """Write one day. Returns its state when the day is over, and its entries still need a place."""
         try:
-            pull, ended = record(room, day, [(entries, older) for _, entries, older in files], args.today, args.allow,
+            pull, ended = record(room, day, [batch[1:] for batch in files], args.today, args.allow,
                                  notes, morning)
         except Stop as error:
             out["why"] = out["why"] or str(error)
@@ -758,36 +774,41 @@ def write(room, args, notes):
             return ended
         out["written"].append({"day": day, "link": room.link(day, merged=bool(pull.get("merged_at"))),
                                "pull": pull.get("html_url")})
-        for path, _, _ in files:
+        for path, *_ in files:
             path.unlink(missing_ok=True)
         return None
 
     over = []
     for day in sorted(groups):
         ended = save(day, groups[day])
-        for path, entries, _ in groups[day] if ended else []:
+        for path, entries, at, _ in groups[day] if ended else []:
             entries = late(entries, day, ended)
             if entries:
-                over.append((path, entries, True))
+                over.append((path, entries, at, True))
             else:
                 path.unlink(missing_ok=True)
     if over or todays or args.morning:
         save(args.today, over + todays, args.morning)
     out["link"] = next((w["link"] for w in out["written"] if w["day"] == args.today), None)
-    out["kept"] = sum(len(entries) for _, _, entries in room.waiting([]))
+    out["kept"] = sum(len(entries) for _, _, entries, _ in room.waiting([]))
+    out["unmerged"] = list_unmerged(room, args.today, notes)
+    return out
+
+
+def list_unmerged(room, today, notes):
     try:
-        out["unmerged"] = room.unmerged(args.today) if room.main else []
+        return room.unmerged(today) if room.main else []
     except Stop as error:
         notes.append(f"The days that wait for a merge could not be listed: {error}.")
-    return out
+        return []
 
 
 def status(room, args, notes):
     on = room.is_on()
     out = {"on": on, "why": room.why or ("the main branch on GitHub could not be read" if on is None else None)}
     if on:
-        out.update(visibility=room.visibility(), unmerged=room.unmerged(args.today) if room.main else [],
-                   kept=sum(len(entries) for _, _, entries in room.waiting(notes)), notes=notes)
+        out.update(visibility=room.visibility(), unmerged=list_unmerged(room, args.today, notes),
+                   kept=sum(len(entries) for _, _, entries, _ in room.waiting(notes)), notes=notes)
     return out
 
 
@@ -850,11 +871,12 @@ def main(argv=None):
         args.day = args.day or args.today
         if args.day > args.today:
             parser.error("--day is after --today")
-    notes = []
+    notes, room = [], None
     try:
-        out = {"status": status, "on": turn_on, "write": write}[args.command](Room(args.repo), args, notes)
+        room = Room(args.repo)
+        out = {"status": status, "on": turn_on, "write": write}[args.command](room, args, notes)
     except Stop as error:
-        out = {"on": None, "why": str(error), "notes": notes}
+        out = {"on": getattr(room, "on", None), "why": str(error), "notes": notes}
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return 1
     print(json.dumps(out, indent=2, ensure_ascii=False))

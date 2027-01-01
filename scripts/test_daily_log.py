@@ -97,7 +97,7 @@ class SwitchTest(RoomCase):
         names = self.hub.git("-C", str(self.hub.bare), "diff", "--name-only", "main~1", "main").split()
         self.assertEqual(names, ["log/README.md"])
         after = self.checkout()
-        self.assertEqual((after[0], after[1], after[3], after[4]), (before[0], before[1], before[3], before[4]))
+        self.assertEqual(after, before)
         self.assertIn("already on", self.call("on")["why"])
 
     def test_the_switch_is_read_from_the_fetched_main_branch(self):
@@ -216,6 +216,30 @@ class WritersTest(RoomCase):
         self.assertEqual(self.checkout()[1], "")
         self.assertEqual(self.write([finished(2)])["kept"], 0)
         self.assertEqual(self.page().count("/pull/1)"), 1)
+
+    def test_a_kept_update_still_moves_the_line_it_is_newer_than(self):
+        session = {"name": "Tax", "link": "claude://x/local_1"}
+        self.write([{"section": "Running", "title": "Tax", "session": session}])
+        self.hub.visibility("public")
+        self.assertEqual(self.write([{"section": "Needs you", "title": "Tax", "session": session}])["kept"], 1)
+        self.assertEqual(self.call("write", "--today", DAY, "--allow", "public")["kept"], 0)
+        self.assertEqual((len(self.part("Running")), len(self.part("Needs you"))), (0, 1))
+
+    def test_yesterday_merged_during_its_last_update_sends_the_update_to_today(self):
+        session = {"name": "Tax", "link": "claude://x/local_1"}
+        self.write([{"section": "Running", "title": "Tax", "session": session}])
+        with self.racing(lambda _: self.hub.close(f"daily/{DAY}")):
+            out = self.write([{"section": "Finished", "title": "Tax", "session": session}], "--day", DAY, today=NEXT)
+        self.assertEqual((out["why"], out["kept"]), (None, 0))
+        self.assertIn("(from 1 January)", self.part("Finished", NEXT)[0])
+
+    def test_status_stays_on_when_a_day_cannot_be_fetched(self):
+        self.write([finished(1)])
+        real = log.Room.fetch
+        with mock.patch.object(log.Room, "fetch", lambda room, *b: b == ("main",) and real(room, *b)):
+            out = self.call("status", "--today", NEXT)
+        self.assertTrue(out["on"])
+        self.assertIn("could not be listed", out["notes"][0])
 
     def test_a_push_github_refuses_says_githubs_own_reason(self):
         hook = self.hub.bare / "hooks/pre-receive"
@@ -461,7 +485,9 @@ class DaysTest(RoomCase):
         self.assertEqual(self.page(NEXT), again)
 
     def test_a_devlog_of_another_day_is_refused(self):
-        self.assertIn("not 2027-01-01", self.finish({**self.DEVLOG, "day": NEXT})["why"])
+        out = self.finish({**self.DEVLOG, "day": NEXT})
+        self.assertIn("not 2027-01-01", out["why"])
+        self.assertTrue(out["on"])  # a mistake in the list must not read as a log that is off
 
     def test_every_unmerged_day_is_listed_oldest_first_and_a_merged_one_finishes(self):
         for day in ("2026-12-30", "2026-12-28", DAY):
