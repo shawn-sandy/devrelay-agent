@@ -2,8 +2,8 @@
 status: built
 branch: feat/brief-due-dates
 created: 2026-12-28
-updated: 2026-12-31
-due: 2026-12-31
+updated: 2027-01-01
+due: 2027-01-15
 repo: shawn-sandy/devrelay-agent
 priority: Medium
 difficulty: Medium
@@ -47,6 +47,6 @@ published: 753f176d3bda
 
 Ran: on 2026-12-28, with made-up records: rendered an overdue brief and blueprint and the hub page in a browser, and each showed "Overdue"; the pane, a refresh and the built status were checked by the tests. A refresh of the real hub was not run, because it needs the new version installed.
 
-**Delivery:** One pull request in devrelay-agent with test results. Merging needs your approval. This work is due Thursday 31 December 2026.
+**Delivery:** One pull request in devrelay-agent with test results. Merging needs your approval. This work is due Friday 15 January 2027.
 
 **Approval:** Approved on 2026-12-28, as relayed by the session that asked for this work. The four open choices keep their first answer. No issue yet.
