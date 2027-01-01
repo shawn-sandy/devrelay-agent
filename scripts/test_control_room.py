@@ -54,6 +54,22 @@ class ControlRoomRules(unittest.TestCase):
         self.assertIn("at most twice", template)
         self.assertIn("Ask me before merging", template)
 
+    def test_the_daily_log_is_off_unless_turned_on_and_never_merges_by_itself(self):
+        rules = section("Daily log")
+        self.assertIn("Off unless the developer turned it on", rules)
+        self.assertIn('Unless the script says `"on": true`, carry on and do not mention the log', rules)
+        for moment in ("start a session", "check a result", "told a decision"):
+            self.assertIn(moment, rules)
+        self.assertIn("Each day is merged only on its own yes", rules)
+        self.assertIn("Give its link only when asked", rules)
+        self.assertIn('"What\'s going on?" never writes to it', rules)
+        self.assertIn("This reads and changes nothing", section('"What\'s going on?"'))
+
+    def test_only_the_logs_own_pushes_are_excepted_from_asking(self):
+        rules = section("Ask me first")
+        self.assertIn("publishing or posting anything, except the daily log's own branches and pull requests once it is on", rules)
+        self.assertIn("- merging a pull request\n", rules)
+
 
 if __name__ == "__main__":
     unittest.main()

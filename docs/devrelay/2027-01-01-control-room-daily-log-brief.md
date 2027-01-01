@@ -1,5 +1,6 @@
 ---
-status: approved
+status: in-progress
+branch: feat/control-room-daily-log
 created: 2027-01-01
 updated: 2027-01-01
 repo: shawn-sandy/devrelay-agent
@@ -82,12 +83,13 @@ After merge:
 
 **Acceptance criteria:**
 
-- [ ] In a scratch repository with a remote, writing a day leaves the main checkout on its branch and clean, and after the day is merged `git pull --ff-only` succeeds. (script tests)
-- [ ] Two writers from the same commit both end up in the file, once each; a failed push keeps the entries for next time; typed and reworded lines survive. (script tests)
-- [ ] A repository that is public, unreadable or turned public after the first push gets nothing with nobody to ask, and planted keys in titles and notes never reach the file. (script tests)
-- [ ] The skills say when they write, no old sentence contradicts it, unattended runs never merge, only the day's link is given unasked, and with logging off nothing changes. (wording tests)
+- [x] In a scratch repository with a remote, writing a day leaves the main checkout on its branch and clean, and after the day is merged `git pull --ff-only` succeeds. (script tests)
+- [x] Two writers from the same commit both end up in the file, once each; a failed push keeps the entries for next time; typed and reworded lines survive. (script tests)
+- [x] A repository that is public, unreadable or turned public after the first push gets nothing with nobody to ask, and planted keys in titles and notes never reach the file. (script tests)
+- [x] The skills say when they write, no old sentence contradicts it, unattended runs never merge, only the day's link is given unasked, and with logging off nothing changes. (wording tests)
 - [ ] With stand-in session tools, two morning runs and one started session give one file per day; yesterday's holds every pull request merged or opened that day, and every GitHub link opens. (live run)
-- [ ] The full test suite, `validate_marketplace.py` and `check_version_bump.py` pass.
+  Blocked: a fresh agent ran both skills with stand-in session tools on 2027-01-01. There was one file per day, yesterday's held every pull request, and all project links opened ([sample](2027-01-01-control-room-daily-log-sample.md)). The links to the log's own files and pull requests were not opened: the room was a local stand-in, and a private GitHub repository for the test needs the developer's yes.
+- [x] The full test suite, `validate_marketplace.py` and `check_version_bump.py` pass.
 
 **Verification:** In a scratch control room with a private test repository, turn logging on and run the rundown. Open the day's link on GitHub and follow a line to its pull request. Start one session, run the rundown again, merge the day with a yes, then pull the main checkout.
 

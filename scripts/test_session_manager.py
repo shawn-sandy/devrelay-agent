@@ -158,6 +158,56 @@ class DevlogLinkTest(unittest.TestCase):
         self.assertNotIn("claude.ai/", self.step)
 
 
+class DailyLogWordingTest(unittest.TestCase):
+    def setUp(self):
+        folder = ROOT / "plugins/devrelay/skills/session-manager"
+        self.skill = (folder / "SKILL.md").read_text()
+        self.rules = (folder / "references/daily-log.md").read_text()
+        self.say = self.skill.split("## 5. Say it\n")[1].split("\n## ")[0]
+
+    def test_with_the_log_off_nothing_changes_and_nothing_is_said(self):
+        self.assertIn('Unless it says `"on": true`, leave the log out of everything below and do not mention it.', self.skill)
+        self.assertIn('Unless it prints `"on": true`, the log is off: write nothing, say nothing about it', self.rules)
+        for step in ("write today's file now", "the rundown gets no longer"):
+            self.assertIn(f"**With the daily log on,** {step}", self.skill)
+
+    def test_no_old_sentence_says_only_the_devlog_changes(self):
+        for name in ("plugins/devrelay/skills/session-manager/SKILL.md", "docs/usage-guide.md", "README.md"):
+            for found in re.findall(r"[^.\n]*(?:devlog is the only thing|nothing but the devlog)[^.\n]*", (ROOT / name).read_text()):
+                self.assertIn("daily log", found, name)
+        self.assertIn("Apart from the daily log's own branches and pull requests, nothing is posted or published.", self.skill)
+        self.assertNotIn("Apart from the devlog link", self.skill)
+
+    def test_the_rundown_stays_short_and_gives_one_link(self):
+        self.assertIn("in place of the devlog's link, and it is the only link given unasked", self.say)
+        self.assertIn("one line under Needs you, however many there are", self.say)
+        self.assertIn("Running and Finished stop at three", self.say)
+
+    def test_it_says_when_it_writes_and_uses_the_devlogs_own_list(self):
+        self.assertIn("finish yesterday's file from the list this step collected", self.skill)
+        self.assertIn("the same file, so the two cannot disagree", self.rules)
+        self.assertIn("Without the devlog skill, collect yesterday's pull requests", self.rules)
+
+    def test_every_merge_has_its_own_yes_and_unattended_runs_have_none(self):
+        self.assertIn("Never merge a day without its own yes", self.rules)
+        self.assertIn("An unattended run merges nothing and asks nothing.", self.rules)
+        self.assertIn("With nobody to ask, push nothing and say why.", self.rules)
+        self.assertIn("Nothing is merged", self.skill)
+
+    def test_turning_on_takes_one_yes_and_never_edits_the_instruction_file(self):
+        self.assertIn("Only when the developer asks.", self.rules)
+        self.assertIn("Never edit that file unasked", self.rules)
+
+    def test_the_example_entries_are_ones_the_script_takes(self):
+        spec = importlib.util.spec_from_file_location("daily_log", ROOT / "plugins/devrelay/skills/session-manager/scripts/daily_log.py")
+        log = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(log)
+        notes = []
+        for entry in json.loads(re.search(r"```json\n(.*?)```", self.rules, re.S)[1]):
+            log.render(log.clean_entry(entry, None, notes))
+        self.assertEqual(notes, [])
+
+
 class DueTest(unittest.TestCase):
     def run_due(self, records, items=None, github=None, corrections=None, settings=True):
         with tempfile.TemporaryDirectory() as folder:
