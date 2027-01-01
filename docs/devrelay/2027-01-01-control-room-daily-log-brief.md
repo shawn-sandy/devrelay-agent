@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 created: 2027-01-01
 updated: 2027-01-01
 repo: shawn-sandy/devrelay-agent
@@ -90,4 +90,4 @@ After merge:
 
 **Delivery:** One pull request with the skill changes, script, tests, usage guide, changelog and version bump. Merging it publishes a release and needs its own yes.
 
-**Approval:** Awaiting approval. "Approve and create an issue", "Approve only" or "Request changes"?
+**Approval:** Approved on 2027-01-01, with an issue, after a gap review by a fresh reviewer (Claude Opus 5.6): 13 gaps, all fixed, and four choices made by the developer.
