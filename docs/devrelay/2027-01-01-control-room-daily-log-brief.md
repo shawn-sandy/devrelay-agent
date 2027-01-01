@@ -5,7 +5,8 @@ updated: 2027-01-01
 repo: shawn-sandy/devrelay-agent
 due: 2027-01-01
 artifact: 7255c06d-5896-4d00-b6a0-46aa911ff67c
-published: 866437d21d1e
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/142
+published: d9cce8b6ffea
 priority: Medium
 difficulty: Medium
 ---
@@ -13,6 +14,8 @@ difficulty: Medium
 # Implementation brief: A daily log in the control room's repository
 
 **View:** [published page](https://claude.ai/artifact/F7ssH5NNNw6o7pzPX4Fc7M)
+
+**Issue:** [#142](https://github.com/shawn-sandy/devrelay-agent/issues/142)
 
 **Goal:** The morning rundown is spoken, so nothing in it can be opened. Keep each day as a markdown file in the control room's own git repository, with a link on every line, so anyone with git can see what is planned and what was done.
 
