@@ -2,8 +2,8 @@
 status: built
 branch: feat/brief-due-dates
 created: 2026-12-28
-updated: 2026-12-31
-due: 2026-12-31
+updated: 2027-01-01
+due: 2027-01-15
 repo: shawn-sandy/devrelay-agent
 priority: Medium
 difficulty: Medium

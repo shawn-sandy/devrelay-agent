@@ -3,9 +3,9 @@ status: approved
 artifact: f3efcf14-0555-4a91-bc95-13ce8a328ee3
 published: e286f590cc86
 created: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-01
 repo: shawn-sandy/devrelay-agent
-due: 2027-01-07
+due: 2027-01-18
 issue: https://github.com/shawn-sandy/devrelay-agent/issues/121
 priority: High
 difficulty: Medium
