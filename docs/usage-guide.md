@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.35.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.36.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -331,8 +331,36 @@ Expected: two results, then each failure with its criterion, level, place, evide
 - **With a browser** it measures and operates the real page. **With only a shell** it runs its checker. **With neither** it reads the code and marks every rendered value `UNVERIFIED`, with how to check it.
 - **The checker** reads HTML, JSX, TSX, Astro and CSS with Python 3.9 or newer and nothing else to install: `python3 plugins/devrelay/skills/wcag-guide/scripts/wcag.py src`. It names every interface file it skips, such as Vue, Svelte or Sass. It finds a small part of what WCAG asks, so a clean run is not a pass.
 - **The WCAG references are bundled**, each stamped with its version, source and the date it was checked, so a normal run does not fetch W3C pages.
+- **Axe** runs on a rendered page, on request or as part of the check below: `node plugins/devrelay/skills/wcag-guide/scripts/axe.mjs page.html`. It needs Node 22 or newer and a Chrome or Chromium already installed. [Getting Axe](#getting-axe) says what happens the first time.
 - **Build Task and Build Team** use it for UI work when it is installed. Without it they build as before and say in one line that the WCAG checks were not run. The DevRelay plugin includes it.
 - It never declares a page compliant, and gives no legal advice.
+
+### Getting Axe
+
+[Axe](https://github.com/dequelabs/axe-core) is a free accessibility testing engine that checks the page as the browser draws it. You do not need to look for it or install it.
+
+- **The first time:** the skill looks for your project's own axe-core, then for a copy it kept earlier. With neither, it says what Axe is and what is missed without it, and asks whether to download it: once, about 0.7 MB, to `~/.cache/devrelay/axe`, outside your project. Nothing is downloaded before you say yes.
+- **Yes:** it downloads a pinned version and carries on. Axe checks the page in both the light and dark colour schemes, not a theme you switch with a button.
+- **No:** it remembers, runs the other checks, and the result says "Axe not run".
+- **Yes later, after a no:** say "turn on Axe".
+- **If the download fails** (no network, for example), it says why and how to try again, and carries on without Axe. A missing Axe never blocks a pull request.
+- **Remove the copy:** delete `~/.cache/devrelay/axe`. This also forgets a no, so you are asked again.
+
+### Before a pull request opens
+
+In Claude Code, the plugin checks interface changes before `gh pr create`, a `gh api` pull request or the GitHub connector opens one. Interface files are HTML, JSX, TSX, Astro, Vue, Svelte, CSS, SCSS, Sass, Less and MDX. Deleting one counts: the check looks at what still relies on it. Other changes are not slowed.
+
+1. The first try is held, and the session runs WCAG Guide on the changed files: one round, aiming under five minutes.
+2. **A failure keeps the pull request from opening.** Fix and commit it, and the check runs again. Doubts and anything not checked are shown and do not stop it.
+3. The same files are not checked twice. Changing one needs a new check.
+
+- **Each failure comes with a fix:** the code there now and the smallest change, or words where no small code change fixes it. Wording such as alt text is marked as a suggestion to check. When there are many, the first three show code; ask to see the rest. A review you ask for shows fixes the same way.
+- **On a failure you choose:** have it fixed, or say to open it anyway this once and why. To override, you confirm in the permission prompt, and the reason goes in the pull request's description. Bypass permissions mode shows no prompt, so switch modes first.
+- **Turn it off:** add `"env": {"DEVRELAY_WCAG_CHECK": "off"}` to the project's `.claude/settings.json`, or to your own `~/.claude/settings.json`.
+- **Push first.** If GitHub has another version of the interface files, or cannot be asked about a branch this clone never fetched, you are asked.
+- **Commit first.** A command that also commits, merges, pulls or switches branch before opening the pull request is held, whatever files it changes, and uncommitted edits to interface files never count as checked.
+- **Not covered:** the GitHub website, your own terminal, editor buttons, scripts, Copilot's create tool, other Git hosts, and changes only to `.js` or `.ts` files. The desktop app's own **Create PR** button is covered, since it runs `gh pr create`; **Create draft PR** has not been tried. ChatGPT, Codex and the Claude app run the check only when you ask.
+- The hook trusts the recorded result; it cannot tell whether the review really ran. Results are kept in `~/.cache/devrelay/wcag`, outside your project.
 
 ## Control Room
 

@@ -19,6 +19,10 @@
             "type": "command",
             "if": "Bash(gh *)",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/completion.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/wcag_check.py\""
           }
         ]
       },
@@ -28,6 +32,15 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/completion.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*__create_pull_request$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/wcag_check.py\""
           }
         ]
       }

@@ -59,7 +59,7 @@ Do not round up: 4.499 fails 4.5.
 
 **Names and roles.** Read the browser's accessibility tree, not only the source. It shows the name a screen reader gets.
 
-**Automated engine.** If the project already has axe-core or a similar tool, run it and use what it finds. It covers part of the criteria and it can be wrong, so confirm each result. Do not install one without asking.
+**Automated engine.** Run Axe as SKILL.md describes (`scripts/axe.mjs`), or the project's own similar tool. It covers part of the criteria and it can be wrong, so confirm each result. Do not install one without asking.
 
 ## No browser
 
@@ -70,7 +70,7 @@ Mark every contrast ratio and rendered size `UNVERIFIED`, with the reason and ho
 
 ## What needs a person
 
-List these in the report when they apply. An agent can prepare them, not decide them.
+List these in the report when they apply. An agent can prepare them, not decide them. A case that is plainly wrong, such as `alt="image"` on an informative picture, is still a failure: report it, and leave the rest to a person.
 
 - Whether `alt` text, link text, headings and error messages make sense to the people who use the page.
 - Whether captions, transcripts and audio descriptions are right.

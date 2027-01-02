@@ -1,8 +1,12 @@
 """WCAG Guide: the checker, the bundled references, and how the build skills use the skill."""
 
+import base64
+import hashlib
 import contextlib
 import io
 import json
+import subprocess
+import os
 import re
 import sys
 import tempfile
@@ -411,6 +415,137 @@ class SkillTests(unittest.TestCase):
                          "Work with no UI never loads it"):
                 with self.subTest(skill=skill, rule=rule):
                     self.assertIn(rule, paragraph)
+
+
+def modern_node():
+    try:
+        return subprocess.run(["node", "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], timeout=30).returncode == 0
+    except OSError:
+        return False
+
+
+@unittest.skipUnless(modern_node(), "the Axe step needs Node 22 or newer")
+class AxeStepTests(unittest.TestCase):
+    """The parts of the Axe step that need no browser: what it refuses, and that it downloads nothing unasked."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.dir = Path(temporary.name).resolve()
+        (self.dir / "page.html").write_text("<p>x</p>", encoding="utf-8")
+
+    def axe(self, *args, script=SKILL / "scripts/axe.mjs", path=None):
+        env = {**os.environ, "HOME": str(self.dir / "home"), "USERPROFILE": str(self.dir / "home")}
+        if path:
+            env["PATH"] = path + os.pathsep + env["PATH"]
+        return subprocess.run(["node", str(script), *args], cwd=self.dir, env=env, capture_output=True, text=True, timeout=60)
+
+    def fake_download(self, fails=False):
+        """A copy of the script pinned to a small archive, and an `npm` that hands it over without the network."""
+        package = self.dir / "fixture/package"
+        package.mkdir(parents=True)
+        (package / "axe.min.js").write_text("// stand-in", encoding="utf-8")
+        (package / "LICENSE").write_text("MPL", encoding="utf-8")
+        archive = self.dir / "fixture/axe.tgz"
+        subprocess.run(["tar", "-czf", str(archive), "-C", str(package.parent), "package"], check=True, timeout=30)
+        source = (SKILL / "scripts/axe.mjs").read_text(encoding="utf-8")
+        version = re.search(r'const VERSION = "([^"]+)"', source)[1]
+        digest = base64.b64encode(hashlib.sha512(archive.read_bytes()).digest()).decode()
+        script = self.dir / "fixture/axe.mjs"
+        script.write_text(re.sub(r'const INTEGRITY = "[^"]+"', f'const INTEGRITY = "sha512-{digest}"', source), encoding="utf-8")
+        npm = self.dir / "fixture/npm"
+        npm.write_text("#!/bin/sh\necho 'getaddrinfo ENOTFOUND registry' >&2\nexit 1\n" if fails else
+                       f"#!/bin/sh\ncp '{archive}' axe-core-{version}.tgz\n", encoding="utf-8")
+        npm.chmod(0o755)
+        return {"script": script, "path": str(npm.parent)}
+
+    def test_the_projects_own_copy_is_used(self):
+        own = self.dir / "node_modules/axe-core"
+        own.mkdir(parents=True)
+        (own / "axe.min.js").write_text("// own", encoding="utf-8")
+        ran = self.axe("--where")
+        self.assertEqual(ran.returncode, 0, ran.stdout)
+        self.assertIn("the project's own copy", ran.stdout)
+
+    def test_with_no_axe_it_asks_in_plain_words_and_downloads_nothing(self):
+        for args in (("page.html",), ("--where",)):
+            with self.subTest(args):
+                ran = self.axe(*args)
+                self.assertEqual(ran.returncode, 2)
+                for said in ("Axe not run", "free accessibility testing engine", "Without it", "0.7 MB", ".cache",
+                             "does not touch your project", "Yes or no", "--download", "--decline"):
+                    self.assertIn(said, ran.stdout)
+        self.assertFalse((self.dir / "home").exists())
+        self.assertEqual(sorted(path.name for path in self.dir.iterdir()), ["page.html"])
+
+    def test_a_no_is_remembered_and_says_how_to_turn_it_on(self):
+        self.assertIn("--download", self.axe("--decline").stdout)
+        ran = self.axe("page.html")
+        self.assertEqual(ran.returncode, 2)
+        for said in ("Axe not run", "you said no", "turn on Axe", "--download"):
+            self.assertIn(said, ran.stdout)
+        self.assertNotIn("Yes or no", ran.stdout)
+
+    @unittest.skipIf(os.name == "nt", "the stand-in npm is a shell script")
+    def test_a_yes_downloads_once_and_the_kept_copy_is_used(self):
+        fake = self.fake_download()
+        self.axe("--decline", **fake)  # a yes later clears the no
+        ran = self.axe("--download", **fake)
+        self.assertEqual(ran.returncode, 0, ran.stdout)
+        ran = self.axe("--where", **fake)
+        self.assertEqual(ran.returncode, 0, ran.stdout)
+        self.assertIn("the copy downloaded outside the project", ran.stdout)
+        self.assertFalse((self.dir / "node_modules").exists())
+
+    @unittest.skipIf(os.name == "nt", "the stand-in npm is a shell script")
+    def test_a_failed_download_says_why_and_how_to_try_again(self):
+        ran = self.axe("--download", **self.fake_download(fails=True))
+        self.assertEqual(ran.returncode, 2)
+        for said in ("Axe not run", "not downloaded", "ENOTFOUND", "--download", "carry on without it"):
+            self.assertIn(said, ran.stdout)
+        self.assertFalse((self.dir / "home/.cache/devrelay/axe/4.14.1").exists())
+
+    def test_the_dark_scheme_is_tested_too(self):
+        own = self.dir / "node_modules/axe-core"
+        own.mkdir(parents=True)
+        (own / "axe.min.js").write_text(
+            "window.axe = {run: async () => ({incomplete: [], violations: matchMedia('(prefers-color-scheme: dark)').matches"
+            " ? [{id: 'only-dark', help: '', impact: '', tags: [], nodes: []}] : []})}", encoding="utf-8")
+        ran = self.axe("page.html")
+        if ran.returncode == 2:
+            self.skipTest("no browser to run a page in")
+        found = json.loads(ran.stdout)
+        self.assertEqual([(rule["id"], rule["colorScheme"]) for rule in found["violations"]], [("only-dark", "dark")])
+
+    def test_the_skill_says_what_a_developer_can_do_about_a_failure(self):
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        for words in ("Offer to do that", "Open it anyway, this once", "never recommend it or assume it",
+                      "A deleted file cannot be reviewed on its own"):
+            self.assertIn(words, text)
+        self.assertNotIn("Never suggest", text)
+
+    def test_the_report_says_how_to_show_a_fix(self):
+        report = (SKILL / "references/report.md").read_text(encoding="utf-8")
+        for words in ("## Showing a fix", "A suggestion: check the wording.", "give no code block", "only when the developer asks"):
+            self.assertIn(words, report)
+        self.assertIn("Showing a fix", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_the_browser_never_asks_for_the_keychain(self):
+        source = (SKILL / "scripts/axe.mjs").read_text(encoding="utf-8")
+        self.assertEqual(source.count("spawn(\n"), 1)  # the one place a browser starts
+        self.assertIn('"--use-mock-keychain"', source)
+
+    def test_no_wait_is_left_without_an_end(self):
+        source = (SKILL / "scripts/axe.mjs").read_text(encoding="utf-8")
+        self.assertIn("Page.javascriptDialogOpening", source)
+        self.assertNotIn("pause(15000)", source)
+
+    def test_only_a_page_on_this_machine(self):
+        for target in ("https://example.com/", "http://10.0.0.1/", "missing.html"):
+            with self.subTest(target):
+                ran = self.axe(target)
+                self.assertEqual(ran.returncode, 2)
+                self.assertIn("Axe not run", ran.stdout)
 
 
 if __name__ == "__main__":
