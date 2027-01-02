@@ -2,7 +2,7 @@
 status: built
 branch: feat/wcag-pr-check-build
 artifact: db18a1a1-e677-433e-a728-3eaf1eaab7d3
-published: 422e5a05b0bc
+published: b21d2e22fbd4
 created: 2027-01-01
 updated: 2027-01-01
 repo: shawn-sandy/devrelay-agent
@@ -36,7 +36,7 @@ issue: https://github.com/shawn-sandy/devrelay-agent/issues/144
 - Use a running page only if it is shown to serve this code. Otherwise say "Axe not run" and why; that does not block.
 - One round over changed files, aiming under five minutes, no fixing unasked. What is not reached is reported. One line at the start, then a short result.
 - The existing hooks behave as before. Changes to other files only are silent.
-- Not covered: the GitHub website, your terminal, editor buttons, scripts, Copilot's create tool, other Git hosts, and `.js` or `.ts` changes. The app's own button is unproven. The hook trusts the recorded result.
+- Not covered: the GitHub website, your terminal, editor buttons, scripts, Copilot's create tool, other Git hosts, and `.js` or `.ts` changes. The app's Create PR button is covered, as it runs `gh pr create`; Create draft PR was not tried. The hook trusts the recorded result.
 - ChatGPT, Codex and the Claude app: the skill runs when asked. The hook acts only on a positive sign of Claude Code, since Codex can load plugin hooks.
 - Non-goals: a GitHub check on pull requests (a later option), Codex support (later), blocking merges, auto-fixing.
 - On by default; `DEVRELAY_WCAG_CHECK=off` turns it off for a project or a user. Draft pull requests are checked too.

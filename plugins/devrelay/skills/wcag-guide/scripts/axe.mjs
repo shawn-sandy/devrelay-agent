@@ -187,6 +187,16 @@ async function evaluate(page, expression) {
   return result.value;
 }
 
+/** Each result marked with the colour scheme it was found in: "light", "dark" or "both". */
+function merged(light, dark) {
+  const found = new Map(light.map((rule) => [JSON.stringify(rule), { ...rule, colorScheme: "light" }]));
+  for (const rule of dark) {
+    const key = JSON.stringify(rule);
+    found.set(key, { ...rule, colorScheme: found.has(key) ? "both" : "dark" });
+  }
+  return [...found.values()];
+}
+
 async function run(url, source, width) {
   const profile = mkdtempSync(join(tmpdir(), "axe-browser-"));
   const browser = spawn(
@@ -211,14 +221,15 @@ async function run(url, source, width) {
     await page.send("Page.enable");
     await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
     const loaded = page.once("Page.loadEventFired");
-    const { errorText } = await page.send("Page.navigate", { url });
-    if (errorText) throw new NotRun(`the page did not load: ${errorText}`);
-    await within(15000, loaded, "loading").catch(() => {}); // test what has been drawn by then
-    await pause(500); // let a script finish drawing
-    await evaluate(page, source);
-    const found = await evaluate(
-      page,
-      `axe.run(document, {resultTypes: ["violations", "incomplete"]}).then((result) => {
+    const scheme = (value) =>
+      page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
+    const test = async (load) => {
+      await within(15000, load, "loading").catch(() => {}); // test what has been drawn by then
+      await pause(500); // let a script finish drawing
+      await evaluate(page, source);
+      return evaluate(
+        page,
+        `axe.run(document, {resultTypes: ["violations", "incomplete"]}).then((result) => {
         const short = (rules) => rules.map((rule) => ({
           id: rule.id, help: rule.help, impact: rule.impact,
           criteria: rule.tags.filter((tag) => /^wcag\\d{3,}$/.test(tag)),
@@ -227,7 +238,22 @@ async function run(url, source, width) {
         }));
         return {violations: short(result.violations), incomplete: short(result.incomplete)};
       })`,
-    );
+      );
+    };
+    await scheme("light");
+    const { errorText } = await page.send("Page.navigate", { url });
+    if (errorText) throw new NotRun(`the page did not load: ${errorText}`);
+    const light = await test(loaded);
+    // A page can have colours of its own for dark mode, so it is drawn and tested again.
+    await scheme("dark");
+    const reloaded = page.once("Page.loadEventFired");
+    await page.send("Page.reload");
+    const dark = await test(reloaded);
+    const found = {
+      colorSchemes: ["light", "dark"],
+      violations: merged(light.violations, dark.violations),
+      incomplete: merged(light.incomplete, dark.incomplete),
+    };
     page.close();
     return found;
   } finally {

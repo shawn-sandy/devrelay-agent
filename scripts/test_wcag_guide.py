@@ -505,6 +505,25 @@ class AxeStepTests(unittest.TestCase):
             self.assertIn(said, ran.stdout)
         self.assertFalse((self.dir / "home/.cache/devrelay/axe/4.14.1").exists())
 
+    def test_the_dark_scheme_is_tested_too(self):
+        own = self.dir / "node_modules/axe-core"
+        own.mkdir(parents=True)
+        (own / "axe.min.js").write_text(
+            "window.axe = {run: async () => ({incomplete: [], violations: matchMedia('(prefers-color-scheme: dark)').matches"
+            " ? [{id: 'only-dark', help: '', impact: '', tags: [], nodes: []}] : []})}", encoding="utf-8")
+        ran = self.axe("page.html")
+        if ran.returncode == 2:
+            self.skipTest("no browser to run a page in")
+        found = json.loads(ran.stdout)
+        self.assertEqual([(rule["id"], rule["colorScheme"]) for rule in found["violations"]], [("only-dark", "dark")])
+
+    def test_the_skill_says_what_a_developer_can_do_about_a_failure(self):
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        for words in ("Offer to do that", "Open it anyway, this once", "never recommend it or assume it",
+                      "A deleted file cannot be reviewed on its own"):
+            self.assertIn(words, text)
+        self.assertNotIn("Never suggest", text)
+
     def test_no_wait_is_left_without_an_end(self):
         source = (SKILL / "scripts/axe.mjs").read_text(encoding="utf-8")
         self.assertIn("Page.javascriptDialogOpening", source)

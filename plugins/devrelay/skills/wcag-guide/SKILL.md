@@ -49,6 +49,7 @@ node scripts/axe.mjs <page.html or http://localhost:3000/path> --project <the pr
 
 It uses the project's own axe-core, or a pinned copy outside the project, and a Chrome or Chromium already on the machine. It changes nothing in the project. Exit code 0 means no violations, 1 means violations, 2 means it did not run, with the reason.
 
+- **Both colour schemes.** The script tests light and dark and marks each result with `colorScheme`. A theme switched by a control on the page is not covered; say so under Not checked when there is one.
 - **You look for Axe, not the developer.** The script uses the project's own copy first, then the copy kept outside the project.
 - **With neither, ask.** The script prints the words: what Axe is, what is missed without it, where it goes, its size, that the project is not touched, and yes or no. Say them as written and wait. After a yes, run `--download` and run the check again; the developer has nothing else to do. After a no, run `--decline` and carry on with the other checks. With nobody to ask, download nothing and do not decline.
 - **Never fetch it unasked**: no `--download`, package install or `npx` before a yes. Never install it into the project.
@@ -97,17 +98,23 @@ DevRelay's pull request hook stops a pull request that changes interface files a
 
 1. Say in one line that the accessibility check is running.
 2. One round, over the named files only, in about five minutes at most. Stop there and list what you did not reach.
-3. Use all three sources, and mark each finding with the one it came from:
+3. A deleted file cannot be reviewed on its own. Look at what its removal leaves behind: links, imports, skip-link targets, labels and styles that the remaining files still rely on. Put what you could not check under unchecked.
+4. Use all three sources, and mark each finding with the one it came from:
    - `checker`: `scripts/wcag.py` on the files.
    - `axe`: `scripts/axe.mjs` on each rendered page that shows the change.
    - `reading`: your own judgement of what neither can decide. Always look at whether alt text says what the picture is for, whether each label and link text names its purpose, and whether focus order follows the order of the task, also where CSS reorders what is on screen.
-4. Sort what you found:
+5. Sort what you found:
    - **failure**: an A or AA criterion is not met and you can say why. Judgement counts when you are sure: `alt="image"` on a picture that carries information fails 1.1.1.
    - **doubt**: it may be a problem and you are not sure. It is shown and does not stop the pull request.
    - **unchecked**: what you could not check, one sentence each, including files skipped and Axe not run.
-5. Save the result with the command the hook gave, then tell the developer in a few lines: failures first, then doubts and what was not checked. Open the pull request again.
+6. Save the result with the command the hook gave, then tell the developer in a few lines: failures first, then doubts and what was not checked. Open the pull request again.
 
-A failure keeps the pull request from opening. Only the developer can override it. Never suggest, assume or record an override on your own, and never work around the check by another route.
+A failure keeps the pull request from opening. Then tell the developer, in plain words, what they can do next:
+
+- **Fix it.** Offer to do that.
+- **Open it anyway, this once,** by saying so with a reason. The reason is written in the pull request.
+
+Only the developer can override. State that the choice exists, but never recommend it or assume it, never record an override they did not ask for, and never work around the check by another route.
 
 ## Rules
 

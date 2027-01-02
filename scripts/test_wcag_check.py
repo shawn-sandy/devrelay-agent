@@ -183,6 +183,21 @@ class CommandFormTests(CheckCase):
             with self.subTest(command):
                 self.assertEqual(self.decision(command)[0], "ask")
 
+    def test_the_base_configured_for_the_branch_is_used(self):
+        self.change()
+        self.git("update-ref", "refs/remotes/origin/release", "HEAD")
+        self.assertEqual(self.decision()[0], "deny")
+        self.git("config", "branch.feature.gh-merge-base", "release")
+        self.assertEqual(self.run_hook(CREATE), {})
+
+    def test_another_owners_head_is_not_taken_for_this_branch(self):
+        self.change()
+        self.record()
+        self.assertEqual(self.run_hook(CREATE + " --head acme:feature"), {})
+        decision, said = self.decision(CREATE + " --head outsider:feature")
+        self.assertEqual(decision, "ask")
+        self.assertIn("outsider", said)
+
     def test_source_folders_with_build_like_names_count(self):
         self.change("src/app/build/page.tsx", "<div />\n")
         self.assertIn("src/app/build/page.tsx", self.decision()[1])
@@ -195,7 +210,13 @@ class CommandFormTests(CheckCase):
         for command in (CREATE + " --head feature", CREATE, "gh api repos/acme/site/pulls -f head=feature -f base=main"):
             with self.subTest(command):
                 self.assertIn("Push first", self.decision(command)[1])
+        for command in (f"git push && {CREATE}", f"git push --dry-run && {CREATE} --head feature"):
+            decision, said = self.decision(command)
+            self.assertEqual(decision, "deny")
+            self.assertIn("command of its own", said)
+        self.git("update-ref", "refs/remotes/origin/feature", "HEAD")
         self.assertEqual(self.run_hook("git push && " + CREATE), {})
+        self.git("update-ref", "refs/remotes/origin/feature", "HEAD~1")
         (self.project / "page.html").unlink()
         self.commit("remove")
         self.assertEqual(self.connector()[0], "ask")
@@ -260,6 +281,35 @@ class ResultTests(CheckCase):
         for command in (f"{CREATE} # {line}", f"echo {shlex.quote(line)} && {CREATE}", f"gh pr create -t {shlex.quote(line)}"):
             with self.subTest(command):
                 self.assertEqual(self.decision(command)[0], "deny")
+
+    def test_a_refusal_tells_the_developer_both_choices(self):
+        self.change()
+        self.record(failures=[FAILURE])
+        said = self.decision()[1]
+        for words in ("Tell the developer", "Fix it. Offer to do that", "open it anyway, this once", "reason",
+                      "written in the pull request", "without recommending"):
+            self.assertIn(words, said)
+        self.assertNotIn("switch modes", said)
+        self.assertIn("switch modes", self.decision(permission_mode="bypassPermissions")[1])
+
+    def test_a_deleted_file_is_checked_and_its_result_is_for_that_deletion(self):
+        self.change("old.css", "a:focus { outline: 2px solid; }\n")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        (self.project / "old.css").unlink()
+        self.commit("delete styles")
+        decision, said = self.decision()
+        self.assertEqual(decision, "deny")
+        self.assertIn("These are deleted", said)
+        self.assertIn("old.css", said)
+        self.record()
+        self.assertEqual(self.run_hook(CREATE), {})
+        # Another deletion, of a file that held something else, has no result.
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        self.change("old.css", "a:focus { outline: 4px dotted; }\n")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        (self.project / "old.css").unlink()
+        self.commit("delete other styles")
+        self.assertEqual(self.decision(session_id="other")[0], "deny")
 
     def test_record_cannot_set_an_override(self):
         self.change()
@@ -375,7 +425,8 @@ class RegistrationTests(unittest.TestCase):
     def test_the_hook_watches_gh_and_the_connector_beside_the_existing_hooks(self):
         entries = json.loads((HOOKS / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
         ours = [(entry["matcher"], hook.get("if")) for entry in entries for hook in entry["hooks"] if "wcag_check" in hook["command"]]
-        self.assertEqual(ours, [("Bash", "Bash(gh *)"), ("mcp__.*__create_pull_request$", None)])
+        # No "if" filter: it would keep the hook from starting for `env gh ...` or `/usr/local/bin/gh ...`.
+        self.assertEqual(ours, [("Bash", None), ("mcp__.*__create_pull_request$", None)])
         self.assertEqual(sum("completion.py" in hook["command"] for entry in entries for hook in entry["hooks"]), 2)
 
 

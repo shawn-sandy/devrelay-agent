@@ -22,7 +22,6 @@
           },
           {
             "type": "command",
-            "if": "Bash(gh *)",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/wcag_check.py\""
           }
         ]

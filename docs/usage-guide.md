@@ -340,7 +340,7 @@ Expected: two results, then each failure with its criterion, level, place, evide
 [Axe](https://github.com/dequelabs/axe-core) is a free accessibility testing engine that checks the page as the browser draws it. You do not need to look for it or install it.
 
 - **The first time:** the skill looks for your project's own axe-core, then for a copy it kept earlier. With neither, it says what Axe is and what is missed without it, and asks whether to download it: once, about 0.7 MB, to `~/.cache/devrelay/axe`, outside your project. Nothing is downloaded before you say yes.
-- **Yes:** it downloads a pinned version and carries on.
+- **Yes:** it downloads a pinned version and carries on. Axe checks the page in both the light and dark colour schemes, not a theme you switch with a button.
 - **No:** it remembers, runs the other checks, and the result says "Axe not run".
 - **Yes later, after a no:** say "turn on Axe".
 - **If the download fails** (no network, for example), it says why and how to try again, and carries on without Axe. A missing Axe never blocks a pull request.
@@ -348,16 +348,16 @@ Expected: two results, then each failure with its criterion, level, place, evide
 
 ### Before a pull request opens
 
-In Claude Code, the plugin checks interface changes before `gh pr create`, a `gh api` pull request or the GitHub connector opens one. Interface files are HTML, JSX, TSX, Astro, Vue, Svelte, CSS, SCSS, Sass, Less and MDX. Other changes are not slowed.
+In Claude Code, the plugin checks interface changes before `gh pr create`, a `gh api` pull request or the GitHub connector opens one. Interface files are HTML, JSX, TSX, Astro, Vue, Svelte, CSS, SCSS, Sass, Less and MDX. Deleting one counts: the check looks at what still relies on it. Other changes are not slowed.
 
 1. The first try is held, and the session runs WCAG Guide on the changed files: one round, aiming under five minutes.
 2. **A failure keeps the pull request from opening.** Fix and commit it, and the check runs again. Doubts and anything not checked are shown and do not stop it.
 3. The same files are not checked twice. Changing one needs a new check.
 
-- **Disagree with a failure?** Say to open it anyway and why. You then confirm in the permission prompt, and the reason goes in the pull request's description.
+- **On a failure you choose:** have it fixed, or say to open it anyway this once and why. To override, you confirm in the permission prompt, and the reason goes in the pull request's description. Bypass permissions mode shows no prompt, so switch modes first.
 - **Turn it off:** add `"env": {"DEVRELAY_WCAG_CHECK": "off"}` to the project's `.claude/settings.json`, or to your own `~/.claude/settings.json`.
 - **Commit first.** A command that also commits, merges, pulls or switches branch before opening the pull request is held, whatever files it changes, and uncommitted edits to interface files never count as checked.
-- **Not covered:** the GitHub website, your own terminal, editor buttons, scripts, Copilot's create tool, other Git hosts, and changes only to `.js` or `.ts` files. The desktop app's own button has not been tried. ChatGPT, Codex and the Claude app run the check only when you ask.
+- **Not covered:** the GitHub website, your own terminal, editor buttons, scripts, Copilot's create tool, other Git hosts, and changes only to `.js` or `.ts` files. The desktop app's own **Create PR** button is covered, since it runs `gh pr create`; **Create draft PR** has not been tried. ChatGPT, Codex and the Claude app run the check only when you ask.
 - The hook trusts the recorded result; it cannot tell whether the review really ran. Results are kept in `~/.cache/devrelay/wcag`, outside your project.
 
 ## Control Room
