@@ -1,18 +1,21 @@
 ---
 status: approved
 artifact: db18a1a1-e677-433e-a728-3eaf1eaab7d3
-published: 69da50addb3a
+published: 82fa72dc7176
 created: 2027-01-01
 updated: 2027-01-01
 repo: shawn-sandy/devrelay-agent
 due: 2027-01-15
 priority: Medium
 difficulty: Medium
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/144
 ---
 
 # Implementation brief: Check accessibility before a pull request opens
 
 **View:** [published page](https://claude.ai/artifact/U4BoSzDJkDofc7HdiHsXPp)
+
+**Issue:** [#144](https://github.com/shawn-sandy/devrelay-agent/issues/144)
 
 **Goal:** When Claude Code is about to open a pull request that changes the interface, the WCAG Guide skill reviews those changes and blocks it while there are accessibility failures, including ones axe-core cannot judge.
 
