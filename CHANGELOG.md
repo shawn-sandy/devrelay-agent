@@ -9,6 +9,7 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 ### Added
 
 - **An accessibility check before a pull request opens (Claude Code).** When a pull request changes or deletes interface files, WCAG Guide reviews them first, including what Axe cannot judge: whether alt text and labels make sense, and focus order. A failure keeps the pull request from opening; doubts and anything not checked are shown and do not. It is on by default, drafts included. `DEVRELAY_WCAG_CHECK=off` turns it off. ([#144](https://github.com/shawn-sandy/devrelay-agent/issues/144))
+- Each failure, in a blocked pull request or a full review, shows how to fix it: the code there now and the smallest change. Nothing is changed unless you ask.
 - Only you can override a failure: tell the session to open it anyway and why, then confirm in the permission prompt. The reason goes in the pull request's description.
 - **An Axe step in WCAG Guide,** also usable on request. It needs Node 22 or newer and a Chrome or Chromium on the machine. It looks for your project's axe-core and a kept copy itself; with neither it says what Axe is and asks before downloading it once, outside your project.
 

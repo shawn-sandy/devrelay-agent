@@ -524,6 +524,12 @@ class AxeStepTests(unittest.TestCase):
             self.assertIn(words, text)
         self.assertNotIn("Never suggest", text)
 
+    def test_the_report_says_how_to_show_a_fix(self):
+        report = (SKILL / "references/report.md").read_text(encoding="utf-8")
+        for words in ("## Showing a fix", "A suggestion: check the wording.", "give no code block", "only when the developer asks"):
+            self.assertIn(words, report)
+        self.assertIn("Showing a fix", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
+
     def test_no_wait_is_left_without_an_end(self):
         source = (SKILL / "scripts/axe.mjs").read_text(encoding="utf-8")
         self.assertIn("Page.javascriptDialogOpening", source)

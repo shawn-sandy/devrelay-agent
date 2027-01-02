@@ -2,7 +2,7 @@
 status: built
 branch: feat/wcag-pr-check-build
 artifact: db18a1a1-e677-433e-a728-3eaf1eaab7d3
-published: b21d2e22fbd4
+published: 5cf586759f2f
 created: 2027-01-01
 updated: 2027-01-01
 repo: shawn-sandy/devrelay-agent
@@ -23,7 +23,7 @@ issue: https://github.com/shawn-sandy/devrelay-agent/issues/144
 **Scope:**
 - **A local hook** on `gh pr create`, `gh api` pull requests and the GitHub connector's create tool. With no result yet for the committed interface changes (HTML, JSX, TSX, Astro, Vue, Svelte, CSS, SCSS, Sass, Less, MDX), it stops the call once and asks Claude to run the skill on them.
 - **One result per version of those files:** failures, doubts and what was not checked. The retry reads it: a failure blocks; otherwise the pull request opens, with doubts and anything unchecked shown. With no result, the developer is asked.
-- **Judgement, not only rules:** alt text, labels and focus order. A judged problem the skill is sure of, with its reason, is a failure; otherwise a doubt. Each finding is marked as from Axe, the checker or reading.
+- **Judgement, not only rules:** alt text, labels and focus order. A judged problem the skill is sure of, with its reason, is a failure; otherwise a doubt. Each finding is marked as from Axe, the checker or reading. Each failure shows its fix, in a review and when a pull request is stopped: the code now and the smallest change, a suggestion to check where wording is a judgement, and words where no small code fix exists.
 - **An Axe step in the skill,** usable on request without the hook.
 - **Docs, tests, changelog and version,** including how to turn it off and what is not covered.
 
@@ -57,8 +57,8 @@ Before merging:
 
 **Verification:** In a sample repository with a stand-in remote, add a picture with alt text "image", ask Claude Code to open a pull request and read the alert. Fix it, ask again, and see it open with no alert.
 
-Ran: 2027-01-01, headless Claude Code (Sonnet) on a sample repository with a stand-in remote and a stand-in `gh`. With alt="image" the call was refused and the alert named it. After the fix was committed and pushed it was checked again and the call went through. It showed one note about what was not checked, and no failure alert. The permission prompt for an override was returned and held the call in default and auto modes; the prompt itself was not seen on screen. In bypass mode the hook refuses instead of asking. Asked without the hook to review a sample checkout page, the skill ran Axe: Axe alone reported low text contrast, marked `[axe]`; reading found a wrong focus order and `alt="image"` that Axe and the checker missed, marked `[reading]`; no file changed. With no Axe it asked before downloading, downloaded nothing until a yes, and changed no file.
+Ran: 2027-01-01, headless Claude Code (Sonnet) on a sample repository with a stand-in remote and a stand-in `gh`. With alt="image" the call was refused and the alert named it. After the fix was committed and pushed it was checked again and the call went through. It showed one note about what was not checked, and no failure alert. The permission prompt for an override was returned and held the call in default and auto modes; the prompt itself was not seen on screen. In bypass mode the hook refuses instead of asking. Asked without the hook to review a sample checkout page, the skill ran Axe: Axe alone reported low text contrast, marked `[axe]`; reading found a wrong focus order and `alt="image"` that Axe and the checker missed, marked `[reading]`; no file changed. With no Axe it asked before downloading, downloaded nothing until a yes, and changed no file. With fixes added, the `alt="image"` refusal was run again: the developer was shown 1.1.1, "A suggestion: check the wording.", the line as it was and with `alt="Acme"`, then both choices; no pull request call went through and no file changed. A full review showed both versions for low contrast, words alone for the focus order, and no invented alt text for a missing picture.
 
 **Delivery:** One pull request with the hook, skill changes, tests and docs. No merge, release or plugin update.
 
-**Approval:** Approved 2027-01-01 after a gap check and an adversarial review. The developer chose blocking, a one-time override only they can give, on by default, drafts checked, about five minutes, and Claude Code only. Approval does not start the build.
+**Approval:** Approved 2027-01-01 after a gap check and an adversarial review. The developer chose blocking, a one-time override only they can give, on by default, drafts checked, about five minutes, and Claude Code only. Approval does not start the build. Added 2027-01-01: showing fixes with before-and-after code, approved by the developer by voice and relayed through the control center session.

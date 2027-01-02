@@ -90,7 +90,7 @@ When Build Task or Build Team called this skill, follow their spec and approval 
 2. **Read `references/criteria.md`** and drop only what cannot apply (no video, no media criteria). Read the topic files for the rest.
 3. **Gather evidence**: checker, browser, then reading. Look at every `check` before you call it anything.
 4. **Judge each criterion that applies**: failure with evidence, no failure found, `UNVERIFIED`, or needs a person.
-5. **Report** in the shape of `references/report.md`, one report per page: each finding has its criterion with its level, where it is, the evidence, who it affects and the fix. Then ask which findings to fix, if any.
+5. **Report** in the shape of `references/report.md`, one report per page: each finding has its criterion with its level, where it is, the evidence, who it affects and the fix, shown as **Showing a fix** there says: the code now and the change, or words alone. Then ask which findings to fix, if any.
 
 ## Before a pull request
 
@@ -107,9 +107,10 @@ DevRelay's pull request hook stops a pull request that changes interface files a
    - **failure**: an A or AA criterion is not met and you can say why. Judgement counts when you are sure: `alt="image"` on a picture that carries information fails 1.1.1.
    - **doubt**: it may be a problem and you are not sure. It is shown and does not stop the pull request.
    - **unchecked**: what you could not check, one sentence each, including files skipped and Axe not run.
-6. Save the result with the command the hook gave, then tell the developer in a few lines: failures first, then doubts and what was not checked. Open the pull request again.
+6. Give each failure a fix, most harmful first, as **Showing a fix** in `references/report.md` says.
+7. Save the result with the command the hook gave, then tell the developer in a few lines: failures first, then doubts and what was not checked. Open the pull request again.
 
-A failure keeps the pull request from opening. Then tell the developer, in plain words, what they can do next:
+A failure keeps the pull request from opening. Then show each failure with its fix, code blocks included, and below them tell the developer, in plain words, what they can do next:
 
 - **Fix it.** Offer to do that.
 - **Open it anyway, this once,** by saying so with a reason. The reason is written in the pull request.

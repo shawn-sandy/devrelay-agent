@@ -354,8 +354,10 @@ In Claude Code, the plugin checks interface changes before `gh pr create`, a `gh
 2. **A failure keeps the pull request from opening.** Fix and commit it, and the check runs again. Doubts and anything not checked are shown and do not stop it.
 3. The same files are not checked twice. Changing one needs a new check.
 
+- **Each failure comes with a fix:** the code there now and the smallest change, or words where no small code change fixes it. Wording such as alt text is marked as a suggestion to check. When there are many, the first three show code; ask to see the rest. A review you ask for shows fixes the same way.
 - **On a failure you choose:** have it fixed, or say to open it anyway this once and why. To override, you confirm in the permission prompt, and the reason goes in the pull request's description. Bypass permissions mode shows no prompt, so switch modes first.
 - **Turn it off:** add `"env": {"DEVRELAY_WCAG_CHECK": "off"}` to the project's `.claude/settings.json`, or to your own `~/.claude/settings.json`.
+- **Push first.** If GitHub has another version of the interface files, or cannot be asked about a branch this clone never fetched, you are asked.
 - **Commit first.** A command that also commits, merges, pulls or switches branch before opening the pull request is held, whatever files it changes, and uncommitted edits to interface files never count as checked.
 - **Not covered:** the GitHub website, your own terminal, editor buttons, scripts, Copilot's create tool, other Git hosts, and changes only to `.js` or `.ts` files. The desktop app's own **Create PR** button is covered, since it runs `gh pr create`; **Create draft PR** has not been tried. ChatGPT, Codex and the Claude app run the check only when you ask.
 - The hook trusts the recorded result; it cannot tell whether the review really ran. Results are kept in `~/.cache/devrelay/wcag`, outside your project.
