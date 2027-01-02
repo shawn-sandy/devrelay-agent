@@ -530,6 +530,11 @@ class AxeStepTests(unittest.TestCase):
             self.assertIn(words, report)
         self.assertIn("Showing a fix", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
 
+    def test_the_browser_never_asks_for_the_keychain(self):
+        source = (SKILL / "scripts/axe.mjs").read_text(encoding="utf-8")
+        self.assertEqual(source.count("spawn(\n"), 1)  # the one place a browser starts
+        self.assertIn('"--use-mock-keychain"', source)
+
     def test_no_wait_is_left_without_an_end(self):
         source = (SKILL / "scripts/axe.mjs").read_text(encoding="utf-8")
         self.assertIn("Page.javascriptDialogOpening", source)

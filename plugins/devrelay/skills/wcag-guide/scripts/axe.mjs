@@ -199,9 +199,11 @@ function merged(light, dark) {
 
 async function run(url, source, width) {
   const profile = mkdtempSync(join(tmpdir(), "axe-browser-"));
+  // The mock keychain stops macOS asking for the login keychain; a page is only read, so nothing is ever saved.
   const browser = spawn(
     browserPath(),
-    ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--disable-gpu", "about:blank"],
+    ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--disable-gpu",
+     "--use-mock-keychain", "about:blank"],
     { stdio: "ignore" },
   );
   let failed = null;
