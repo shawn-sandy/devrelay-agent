@@ -4,6 +4,24 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.35.0] — 2027-01-01
+
+### Added
+
+- **A daily log in your control room's repository.** Say "turn on the daily log" in a control room that has its own private GitHub repository. Session Manager and Control Room then keep each day as `log/YYYY-MM-DD.md`: what needs you, what is due, running and finished, and decisions and notes, with a link on every line. Each day has its own branch and pull request. ([#142](https://github.com/shawn-sandy/devrelay-agent/issues/142))
+- It is off until you turn it on, and with it off nothing changes. Turning it on lets the log push its own branches and open their pull requests without asking; merging a day always needs its own yes, and scheduled runs never merge.
+- The control room's checkout is never touched. Several sessions, computers and people can write to one day, and lines you type or reword are left alone.
+- Nothing is pushed to a repository that is public or cannot be checked unless you say yes for that run. Known kinds of keys and tokens are removed from every entry.
+
+### Changed
+
+- With the daily log on, the rundown's one link is today's file instead of the devlog. It is no longer than before.
+
+### Limits
+
+- GitHub only. Session links show as text to copy and open only on the computer that holds the session.
+- Tried with a local stand-in for GitHub and stand-in session tools, not yet in a real control room.
+
 ## [0.34.0] — 2026-12-31
 
 ### Changed

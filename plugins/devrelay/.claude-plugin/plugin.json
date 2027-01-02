@@ -1,6 +1,6 @@
 {
   "name": "devrelay",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "Approval-gated implementation briefs and blueprints, build skills, evidence-based live verification, repository security audits, tested fixes for Dependabot alerts, WCAG guidance and reviews, setup forms for the skills you share, a control room for work across repositories, a session manager that says what needs you, and backup and restore of your coding-agent setup.",
   "author": {
     "name": "Shawn Sandy"

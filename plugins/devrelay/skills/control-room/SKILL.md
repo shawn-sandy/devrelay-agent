@@ -1,6 +1,6 @@
 ---
 name: control-room
-description: Run work across many repositories from one folder with no code, the control room. Use for "set up a control room", and inside a control room folder for starting work in a project, checking a session's results and "what's going on?". Needs the Claude desktop app to start sessions. Not for ordinary work inside one project.
+description: Run work across many repositories from one folder with no code, the control room. Use for "set up a control room", and inside a control room folder for starting work in a project, checking a session's results, "what's going on?" and "turn on the daily log". Needs the Claude desktop app to start sessions. Not for ordinary work inside one project.
 ---
 
 # Control Room
@@ -97,12 +97,18 @@ This reads and changes nothing. List every session (`list_sessions` returns only
 
 Say "nothing" for an empty group. If something could not be read, or the list may leave out cloud or terminal sessions, say so.
 
+## Daily log
+
+Off unless the developer turned it on; bring it up only when they do. It keeps each day as a file in the control room's own repository. The rules, the command and how to turn it on are in `../session-manager/references/daily-log.md`.
+
+Write to it, without being asked, right after you start a session (Running), check a result (Finished, Needs you or Running) or are told a decision (Decisions). Unless the script says `"on": true`, carry on and do not mention the log. "What's going on?" never writes to it. Give its link only when asked. Each day is merged only on its own yes.
+
 ## Ask me first
 
 Each of these needs the developer's yes, in this conversation, for that item:
 
 - merging a pull request
-- publishing or posting anything
+- publishing or posting anything, except the daily log's own branches and pull requests once it is on
 - updating an installed app
 - deleting a branch or a file
 

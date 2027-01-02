@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.34.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.35.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -50,6 +50,7 @@ In Claude Code the plugin also has [Agent Skill Manager](agent-skill-manager.md)
 /devrelay:wcag-guide Review the checkout page against WCAG 2.1 and 2.2 AA; do not change anything.
 /devrelay:control-room What is going on?
 /devrelay:session-manager Start my day.
+/devrelay:control-room Turn on the daily log.
 ```
 
 The command names follow [Claude Code's documented plugin skill namespace](https://code.claude.com/docs/en/skills). Actual DevRelay invocation in Claude Code remains unverified. In ChatGPT, select the installed skill or ask for it by name in plain language; do not assume Claude Code slash commands work there.
@@ -371,9 +372,42 @@ To pick the title yourself, add `--name` or say what to call it: `/devrelay:sess
 
 It asks which model to use, Sonnet, Opus or Fable, naming the current one where it can tell; say "keep" to stay on it. A switch in the desktop app needs your approval and lasts for that session, and no default is changed. A scheduled run does not ask.
 
-Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from the session's name and a model you pick, it changes nothing but the devlog, and names anything it could not read. The devlog line ends with a link to the devlog, in the Enterprise app or on your Devlog page; other links come when you ask. It needs the whole plugin: copied on its own, its folder cannot check what is due.
+Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from the session's name and a model you pick, it changes nothing but the devlog, and the [daily log](#daily-log) if you turned that on, and names anything it could not read. The devlog line ends with a link to the devlog, in the Enterprise app or on your Devlog page; other links come when you ask. With the daily log on, the one link is to today's file instead. It needs the whole plugin: copied on its own, its folder cannot check what is due.
 
 To get it every morning, ask in the control room for a scheduled task at 8:00 whose instruction is `Use the devrelay:session-manager skill. This run is unattended, so ask nothing.` The schedule stays on that computer and runs while the Claude desktop app is open and the computer is awake.
+
+## Daily log
+
+The rundown is spoken, so nothing in it can be opened. The daily log keeps each day as a file in your control room's own GitHub repository, with a link on every line. It is off until you turn it on, and needs Python 3.9, git and a signed-in `gh`.
+
+> Turn on the daily log.
+
+One yes commits `log/README.md` to the repository's main branch. From then on Session Manager and Control Room write `log/YYYY-MM-DD.md` on a `daily/YYYY-MM-DD` branch and open one pull request for it, without asking each time. If your control room's `CLAUDE.md` asks before publishing, you are shown a line to add; the file is not edited for you.
+
+```markdown
+# Daily log · Saturday 2 January 2027
+
+## Needs you
+- Merge [Add the export button](https://github.com/acme/shop/pull/41): checks green, normal risk (sam)
+- Merge yesterday's log: [pull request 7](https://github.com/acme/room/pull/7)
+
+## Running
+- [Fix tax rounding](https://github.com/acme/shop/issues/44): session "Tax rounding", `claude://…` (sam's computer)
+
+## Decisions
+- Export ships as CSV first ([issue 40](https://github.com/acme/shop/issues/40))
+```
+
+- **The morning run** finishes yesterday's file from the same list as the devlog, starts today's and ends with one link to it. Starting a session, checking a result or telling Control Room a decision adds to today's file.
+- **Merging is yours.** Each day is merged only on its own yes, and days that wait are listed under Needs you. A scheduled run never merges. Work that arrives after a day is merged goes in today's file, with its date.
+- **Your checkout is not touched.** Nothing is switched, added or committed in the control room's folder; merged days arrive with your next pull.
+- **Type in the file whenever you like.** Lines you typed or reworded are left alone. A line you delete comes back if it is still true at the next run. Keep the hidden comment at the end of a line when you reword it, or the item can be listed again.
+- **Private repositories only.** This is checked before every push. If the repository is public or cannot be checked, you are asked; a scheduled run pushes nothing and says why.
+- **Nothing is lost when a push fails.** The entries wait inside the repository's `.git` folder, and the next run on that computer adds them.
+- **Keys and tokens** of known kinds are removed, also from notes. No pattern knows every secret, so leave them out of notes and decisions.
+- **Session links** show as text to copy, because GitHub removes app links. They open only on the computer that holds the session.
+
+In a scheduled task, use Run now once and allow the push, so later runs are not stopped by it. To turn the log off, delete `log/README.md` from the main branch.
 
 ## End-to-end workflow
 
