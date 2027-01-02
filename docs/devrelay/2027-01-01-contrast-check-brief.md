@@ -6,7 +6,7 @@ repo: shawn-sandy/devrelay-agent
 priority: Medium
 difficulty: Medium
 artifact: d6f23ce8-b0e9-43c1-a273-e5a4626587c8
-published: 93fdb2e8e916
+published: fd86489d5a4c
 ---
 
 # Implementation brief: Contrast check that suggests the fix
@@ -38,12 +38,12 @@ published: 93fdb2e8e916
 
 1. **Home: a mode of `wcag-guide`, plus a results page.** A new skill would compete for the same requests and repeat the same rules. A page alone cannot reach the states.
 2. **States: real input first.** Move the mouse for hover. For pressed, hold the button and slide off before letting go, so it is not clicked. Press Tab for focus. Force a state in the browser only when real input cannot reach it, and label it `forced`. In a trial, forcing hover missed a color set by script; the real mouse caught it.
-3. **Focus rings: compare pictures from before and after focus.** What changed is the ring, whether outline, shadow or border. With no visible change, focus is not visible, which is a failure. Measure each side against what it touches, as W3C's guidance says:
+3. **Focus rings: compare pictures from before and after focus.** What changed is the ring, whether outline, shadow or border. With no visible change, focus is not visible, which is a failure. Judge each stretch of the ring on its own against what it touches there, as W3C's guidance says, then the whole ring by its length:
    - Outside the control: it must stand out from the page behind it. Contrast with the control is shown, not judged.
    - Inside the control: it must stand out from the control.
    - On the control's edge: it must stand out from both.
-   - Partly inside and partly outside, or in two colors: one passing part is enough.
-   - Uneven backgrounds: below 3:1 along half its length or more is a failure, less is a doubt. This threshold is ours, not WCAG's, and the report says so.
+   - Partly inside and partly outside, or in two colors: that stretch passes if either part or color passes there.
+   - The whole ring, in one color or two: stretches that fail along half its length or more make it a failure; less is a doubt. This threshold is ours, not WCAG's, and the report says so.
    - The browser's own untouched ring is exempt.
 4. **No dark theme: also try a dark surface.** The Auk ring passes on its own white demo page, so testing only that page would miss it. Draw the component on `#121212`, or a color the developer names, and do the reverse for a dark-only page. Judge only colors the component sets itself. Report these apart, as "On a surface your page does not use", outside the page's result. Suggest a value for that surface, not a weaker one for the real page.
 5. **Themes.** Test light and dark by media query. For a theme switched by an attribute or class, find the switch in the code and set it. If nothing changes, say that the theme was not tested.
@@ -64,7 +64,7 @@ Must be caught:
 - The same ring on a page that is only white, reported apart
 - No visible change on focus, and a ring that is clipped away
 - A pale shadow ring on white
-- A ring failing along three of its four sides
+- A ring failing along three of its four sides, in one color and in two
 - Text failing only on hover, by CSS and by script
 - Text failing only when pressed
 - A pale field border
@@ -79,7 +79,7 @@ Must not be flagged:
 - Inherited text when a dark surface is tried
 - The browser's own ring
 - A blue ring outside a blue button on white
-- A two-color ring with one passing color
+- A two-color ring where one color or the other passes all the way around
 - A hover color close to the normal one, with readable text
 - Disabled and `aria-disabled` buttons
 - A pale border on a button with readable text
