@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.36.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.36.1 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -394,13 +394,11 @@ The rundown of your day, usually from a control room. Run it first thing, and ag
 
 > Start my day.
 
-It titles the session with today's date, such as `Session · December 31, 2026`, adding the time if another session already has that name or the older `Start of day · <date>` one, where the host can rename it.
-
-To pick the title yourself, add `--name` or say what to call it: `/devrelay:session-manager --name Release day`. It is used exactly as given, with no date added.
+It leaves the session's name as it is, so you can find the session again. To have it renamed, add `--name` or say what to call it: `/devrelay:session-manager --name Release day`. The name is used exactly as given, where the host can rename the session.
 
 It asks which model to use, Sonnet, Opus or Fable, naming the current one where it can tell; say "keep" to stay on it. A switch in the desktop app needs your approval and lasts for that session, and no default is changed. A scheduled run does not ask.
 
-Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from the session's name and a model you pick, it changes nothing but the devlog, and the [daily log](#daily-log) if you turned that on, and names anything it could not read. The devlog line ends with a link to the devlog, in the Enterprise app or on your Devlog page; other links come when you ask. With the daily log on, the one link is to today's file instead. It needs the whole plugin: copied on its own, its folder cannot check what is due.
+Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from a session name you give and a model you pick, it changes nothing but the devlog, and the [daily log](#daily-log) if you turned that on, and names anything it could not read. The devlog line ends with a link to the devlog, in the Enterprise app or on your Devlog page; other links come when you ask. With the daily log on, the one link is to today's file instead. It needs the whole plugin: copied on its own, its folder cannot check what is due.
 
 To get it every morning, ask in the control room for a scheduled task at 8:00 whose instruction is `Use the devrelay:session-manager skill. This run is unattended, so ask nothing.` The schedule stays on that computer and runs while the Claude desktop app is open and the computer is awake.
 

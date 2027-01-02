@@ -4,6 +4,12 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.36.1] — 2027-01-02
+
+### Fixed
+
+- **Session Manager no longer renames your session.** It used to title the session it ran in with the date, so you lost the name you find it by. Now the title changes only when your request gives a name, with `--name` or in words, and that text is used as it is. Scheduled and unattended runs follow the same rule.
+
 ## [0.36.0] — 2027-01-01
 
 ### Added
