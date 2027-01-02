@@ -4,15 +4,18 @@ created: 2027-01-01
 updated: 2027-01-02
 repo: shawn-sandy/devrelay-agent
 due: 2027-01-29
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/150
 priority: Medium
 difficulty: Medium
 artifact: 74d31a3d-c405-4304-b050-0c7bc486c072
-published: 802bd8c11abc
+published: f9f13f0fcad2
 ---
 
 # Implementation brief: Guided accessibility testing for the UI you just built
 
 **View:** [private page](https://claude.ai/artifact/FRi57CcYWyK9NgEt9YShD3)
+
+**Issue:** [#150](https://github.com/shawn-sandy/devrelay-agent/issues/150)
 
 **Goal:** After building a component or page, a developer gets a short test plan for that UI, hears how it reads without opening Safari, and is walked through the checks only a person can make. Today `wcag-guide` lists what needs a person (35 of its 55 criteria) and stops there.
 
