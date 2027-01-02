@@ -397,6 +397,14 @@ class DueTest(unittest.TestCase):
         self.assertEqual(sorted(self.titles(out, "upcoming")), ["Saved", "a", "b"])
         self.assertNotIn("page:s1", [i for e in out["upcoming"] if not e.get("fromHubCopy") for i in e["ids"]])
 
+    def test_a_saved_copy_never_shares_a_page_mark_that_another_record_claims(self):
+        records = {"docs/devrelay/a.md": record("A", day="2027-01-05", artifact="s1")}
+        item = self.item("docs/devrelay/gone.md", "Gone", due="2027-01-06", url="https://claude.ai/artifact/abc")
+        out = self.run_due(records, items={"s1": item})
+        marks = [set(e["ids"]) for e in out["upcoming"]]
+        self.assertEqual(len(marks), 2)
+        self.assertFalse(marks[0] & marks[1])
+
     def test_an_unread_repository_is_named_so_its_lines_are_not_dropped(self):
         broken = self.run_due({}, github=FakeGitHub({}, broken=True))
         self.assertEqual(broken["unread"], [{"what": f"the records in {REPO}", "repo": REPO}])

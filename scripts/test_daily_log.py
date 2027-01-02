@@ -606,10 +606,10 @@ class ComingUpTest(RoomCase):
         super().setUp()
         self.turn_on()
 
-    def morning(self, upcoming, entries=(), unread=(), today=DAY, **groups):
+    def morning(self, upcoming, entries=(), unread=(), today=DAY, checked=("acme/shop", "acme/other"), **groups):
         path = self.root / "due.json"
         path.write_text(json.dumps({"today": today, "overdue": [], "dueToday": [], "blocked": [], "upcoming": upcoming,
-                                    "unread": list(unread), "complete": not unread, **groups}))
+                                    "unread": list(unread), "checked": list(checked), "complete": not unread, **groups}))
         return self.write(entries, "--morning", "--due", str(path), today=today)
 
     def test_the_lines_follow_the_other_due_lines_in_the_approved_format(self):
@@ -656,10 +656,42 @@ class ComingUpTest(RoomCase):
         self.morning([coming("Export", "2027-01-05"), elsewhere])
         self.morning([], unread=[{"what": "the records in acme/other", "repo": "acme/other"}])
         self.assertEqual(self.part("Due"), [f"- Coming up: [Elsewhere]({elsewhere['url']}), due 6 January; in progress"])
-        self.morning([], unread=[{"what": "the plan hub"}])
+        self.morning([], unread=[{"what": "the plan hub"}], checked=[])
         self.assertEqual(len(self.part("Due")), 1)
         self.morning([])
         self.assertEqual(self.part("Due"), [])
+
+    def test_without_a_hub_a_line_for_a_repository_that_was_read_still_goes(self):
+        self.morning([coming("Export", "2027-01-05")])
+        self.morning([], unread=[{"what": "the plan hub"}], checked=["acme/shop"])
+        self.assertEqual(self.part("Due"), [])
+
+    def test_a_saved_copy_neither_takes_away_nor_rewrites_a_line_from_github(self):
+        item = coming("Export", "2027-01-05")
+        self.morning([item])
+        before = self.part("Due")
+        unread = [{"what": "the records in acme/shop", "repo": "acme/shop"}]
+        saved = {**item, "fromHubCopy": True}
+        self.morning([], unread=unread, overdue=[{**saved, "due": "2026-12-30"}])
+        self.assertEqual(self.part("Due"), before)
+        self.morning([{**saved, "due": "2027-01-09", "title": "Old name"}], unread=unread)
+        self.assertEqual(self.part("Due"), before)
+
+    def test_a_merge_during_the_push_does_not_lose_the_lines(self):
+        self.morning([coming("Export", "2027-01-05")])
+        real, left = log.Room.push, [1]
+
+        def push(room, *args):
+            if left[0]:
+                left[0] = 0
+                self.hub.close(f"daily/{DAY}", "merge")
+            return real(room, *args)
+
+        with mock.patch.object(log.Room, "push", push):
+            out = self.morning([coming("Export", "2027-01-05"), coming("Search", "2027-01-08")])
+        self.assertIsNone(out["why"])
+        self.assertEqual(len(self.part("Due")), 2)
+        self.assertEqual([p["state"] for p in self.hub.state()["pulls"]], ["closed", "open"])
 
     def test_typed_and_reworded_lines_are_left_alone(self):
         self.morning([coming("Export", "2027-01-05")])

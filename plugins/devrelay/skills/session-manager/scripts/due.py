@@ -206,7 +206,7 @@ def due(run, today, extra=()):
             link = (hub.safe_link(data.get("recordUrl"), "github.com") and data["recordUrl"]) or \
                 (hub.safe_link(data.get("url"), "claude.ai") and data["url"])
             add(data["title"], project, data.get("status", "unknown"), saved_day, False, link,
-                known_as(key if repo and path else None, slug), saved=True)
+                known_as(key if repo and path else None, slug if named.get(slug) in (None, [key]) else None), saved=True)
             continue
         if key in seen:
             continue

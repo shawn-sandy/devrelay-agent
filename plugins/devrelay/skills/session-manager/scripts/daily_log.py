@@ -172,15 +172,14 @@ def from_devlog(log, day):
 
 
 def from_due(check, today, who, notes):
-    """What `due.py` printed, as (the "Coming up" entries, the marks of what is due by now, the repositories not read).
-
-    The repositories are None when the hub or the list of repositories could not be read, so nothing is known to be gone."""
+    """What `due.py` printed, for `DayFile.coming_up`: the "Coming up" entries read from GitHub (`fresh`) and from the
+    hub's saved copy (`saved`), the marks of what is due by now, the repositories read, and whether all was."""
     groups = ("overdue", "dueToday", "blocked", "upcoming")
-    if not isinstance(check, dict) or not all(isinstance(check.get(name), list) for name in (*groups, "unread")):
+    if not isinstance(check, dict) or not all(isinstance(check.get(name), list) for name in (*groups, "unread", "checked")):
         raise Stop("The due check is not what due.py prints. Nothing was written.")
     if check.get("today") != today:
         raise Stop(f"The due check is for {check.get('today')}, not {today}. Nothing was written.")
-    coming, by_now, unread = [], set(), set()
+    due = {"fresh": [], "saved": [], "by_now": set()}
     for group in groups:
         for item in check[group]:
             raw = {"section": "Due", "lead": COMING, "title": item.get("title"), "url": item.get("url"),
@@ -195,15 +194,13 @@ def from_due(check, today, who, notes):
                 notes.append(f"Left out: {error}.")
                 continue
             if group == "upcoming":
-                coming.append(entry)
-            else:
-                by_now |= ids(entry)
-    for missed in check["unread"]:
-        if missed.get("repo"):
-            unread.add(missed["repo"].lower())
-        elif missed.get("what") in ("the plan hub", "records: no repository to read"):
-            return coming, by_now, None
-    return coming, by_now, unread
+                due["saved" if item.get("fromHubCopy") else "fresh"].append(entry)
+            elif not item.get("fromHubCopy"):  # a saved copy may be out of date, so it takes no line away
+                due["by_now"] |= ids(entry)
+    unread = {str(missed.get("repo", "")).lower() for missed in check["unread"]}
+    due["read"] = {str(repo).lower() for repo in check["checked"]} - unread
+    due["whole"] = not (unread - {""}) and all(missed.get("what") != "the plan hub" for missed in check["unread"])
+    return due
 
 
 PULL = re.compile(r"https://github\.com/([^/]+/[^/]+)/pull/(\d+)", re.I)
@@ -410,23 +407,26 @@ class DayFile:
         self.drop(own)
         self.add(section, line)
 
-    def coming_up(self, current, by_now, unread, today):
-        """Drop the "Coming up" lines that are no longer so, and keep the rest last in Due, soonest first.
+    def coming_up(self, due, today, at):
+        """Keep the "Coming up" lines as the due check (`from_due`) has them, last in Due and soonest first.
 
-        `current` and `by_now` mark what is coming up and what is due already. A line about a record that could not be
-        read (`unread`, from `from_due`) stays. Only lines still as the script wrote them are touched."""
+        A line stays when its record's repository was not read. A saved copy is older news than any read from GitHub, so
+        it never rewrites such a line. Only lines still as the script wrote them are touched."""
+        self.put_all([(due["fresh"], at, False), (due["saved"], 0, False)])
+        current = {mark for entry in (*due["fresh"], *due["saved"]) for mark in ids(entry)}
+
         def mine():
             return [e for e in self.entries()
                     if e["section"] == "Due" and e["own"] and e["text"].startswith(COMING + " ")]
 
         def missed(text):
-            if unread is None:
-                return True
             link = re.search(r"\]\(https://github\.com/([^/)]+/[^/)]+)/", text)
-            return bool(unread) and (not link or link[1].lower() in unread)
+            if link:
+                return link[1].lower() not in due["read"]
+            return not (due["whole"] and due["read"])
 
         self.drop([e for e in mine()
-                   if e["ids"] & by_now or not (e["ids"] & current or missed(e["text"]))])
+                   if e["ids"] & due["by_now"] or not (e["ids"] & current or missed(e["text"]))])
         month = datetime.date.fromisoformat(today).month
 
         def due_day(e):
@@ -462,10 +462,12 @@ class DayFile:
             for entry in sorted(entries, key=lambda e: ORDER.index(e["section"])):
                 self.put(entry, at, late, busy)
 
-    def holds(self, batches, writer):
+    def holds(self, batches, writer, due=None, today=None, at=0):
         """Whether every entry, or newer news of it, is in the file: putting them in again changes nothing."""
         again = DayFile(self.text(), None)
         again.put_all(batches)
+        if due:
+            again.coming_up(due, today, at)
         again.name_people(writer)
         return [(e["section"], e["text"]) for e in sorted(again.entries(), key=lambda e: (e["section"], e["text"]))] == \
             [(e["section"], e["text"]) for e in sorted(self.entries(), key=lambda e: (e["section"], e["text"]))]
@@ -782,10 +784,9 @@ def record(room, day, batches, today, allow, notes, morning=False, due=None):
             settle_merged(room, page, unmerged)
             page.put_all([(list(log_entries(unmerged, today)), now(), False)] if morning else [])
         page.put_all(batches)
-        if due and day == today:
-            coming, by_now, unread = due
-            page.put_all([(coming, now(), False)])
-            page.coming_up({mark for entry in coming for mark in ids(entry)}, by_now, unread, today)
+        coming, at = due if day == today else None, now()
+        if coming:
+            page.coming_up(coming, today, at)
         page.name_people(room.writer)
         if page.text() != before:
             again = state["where"] == "merged"
@@ -798,7 +799,8 @@ def record(room, day, batches, today, allow, notes, morning=False, due=None):
             if not room.refresh():
                 raise Stop("the day was pushed, but GitHub could not be reached to check it")
             state = room.state(day)
-            if state["where"] == "closed" or not DayFile(state["text"], day).holds(batches, room.writer):
+            if state["where"] == "closed" or \
+                    not DayFile(state["text"], day).holds(batches, room.writer, coming, today, at):
                 continue
         if state["where"] == "open" and not state["pull"]:
             if not state["asked"]:
