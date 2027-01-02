@@ -14,15 +14,28 @@ The hook trusts what was recorded: it cannot tell whether the skill really ran.
 `DEVRELAY_WCAG_CHECK=off` turns it off. Silent in any host that does not show it is Claude Code.
 Offline: local files and local git only.
 """
+import json
+import sys
+
+# This starts for every Bash command, so a command without `gh` in it leaves before the rest is loaded. Every form that
+# opens a pull request holds those two letters, also `env gh` and `/usr/local/bin/gh`.
+EVENT = None
+if __name__ == "__main__" and not sys.argv[1:]:
+    EVENT = sys.stdin.read()
+    try:
+        call = json.loads(EVENT)
+        if call["tool_name"] == "Bash" and "gh" not in call["tool_input"]["command"]:
+            sys.exit(0)
+    except (ValueError, KeyError, TypeError):
+        pass  # the full check decides
+
 import argparse
 import functools
 import hashlib
-import json
 import os
 import re
 import shlex
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -450,13 +463,14 @@ def instructions(root, base, files, edited, gone):
         *(["These have edits that are not committed. Commit them or set them aside first: "
            + ", ".join(map(clean_line, edited[:20]))] if edited else []),
         "Tell the developer in one line that the check is running. Then use the devrelay:wcag-guide skill, section "
-        "\"Before a pull request\", on these files only. Change no project file. Save the result with:",
-        command_line("record", root, base) + " <<'JSON'",
-        '{"failures": [{"file": "", "problem": "", "source": "axe|checker|reading", "fix": {"note": "", "before": "", '
-        '"after": ""}}], "doubts": [], "unchecked": [""]}',
+        "\"Before a pull request\", on these files only. Change no project file.",
         "List failures most harmful first. In \"fix\", \"before\" is the code there now and \"after\" the smallest change, "
         "with only the lines that matter. Where the words depend on what the developer means, start \"note\" with "
         "\"A suggestion: check the wording.\" Where no small code change fixes it, give \"note\" alone.",
+        "Save the result with:",
+        command_line("record", root, base) + " <<'JSON'",
+        '{"failures": [{"file": "", "problem": "", "source": "axe|checker|reading", "fix": {"note": "", "before": "", '
+        '"after": ""}}], "doubts": [], "unchecked": [""]}',
         "JSON",
         "Run that on its own, without anything chained after it. Then open the pull request again in a separate command.",
     ])
@@ -516,7 +530,7 @@ def main(argv=None):
         return 0
     event = None
     try:
-        event = json.load(sys.stdin)
+        event = json.loads(sys.stdin.read() if EVENT is None else EVENT)
         # Codex loads plugin hooks too, and ignores "ask". Its events carry `turn_id`; Claude Code sets CLAUDECODE.
         if os.environ.get("CLAUDECODE") != "1" or "turn_id" in event:
             return 0

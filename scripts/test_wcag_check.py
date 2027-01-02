@@ -333,6 +333,20 @@ class ResultTests(CheckCase):
         self.assertNotIn("switch modes", said)
         self.assertIn("switch modes", self.decision(permission_mode="bypassPermissions")[1])
 
+    def test_the_save_command_runs_as_written_once_its_blanks_are_filled(self):
+        self.change()
+        said = self.decision()[1]
+        start = said.index("<<'JSON'\n")
+        command = said[said.rindex("\n", 0, start) + 1:said.index("\nJSON\n", start) + len("\nJSON")]
+        head, template, end = command.split("\n")  # the command, one line of JSON, the closing word
+        filled = json.loads(template)
+        filled["failures"][0].update(file="page.html", problem="alt text says nothing", source="reading")
+        filled["unchecked"] = ["No screen reader was run."]
+        ran = subprocess.run(["bash", "-c", "\n".join([head, json.dumps(filled), end])], cwd=self.project, env=self.env,
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+        self.assertIn("alt text says nothing", self.decision()[1])
+
     def test_a_failure_shows_the_code_now_and_the_change(self):
         self.change()
         fix = {"note": "A suggestion: check the wording.", "before": '<img src="a.png" alt="image">',
