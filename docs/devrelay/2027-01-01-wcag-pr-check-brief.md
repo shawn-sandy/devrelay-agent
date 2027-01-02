@@ -2,7 +2,7 @@
 status: built
 branch: feat/wcag-pr-check-build
 artifact: db18a1a1-e677-433e-a728-3eaf1eaab7d3
-published: 3ccc3ff5fc84
+published: 422e5a05b0bc
 created: 2027-01-01
 updated: 2027-01-01
 repo: shawn-sandy/devrelay-agent
@@ -57,7 +57,7 @@ Before merging:
 
 **Verification:** In a sample repository with a stand-in remote, add a picture with alt text "image", ask Claude Code to open a pull request and read the alert. Fix it, ask again, and see it open with no alert.
 
-Ran: 2027-01-01, headless Claude Code (Sonnet) on a sample repository with a stand-in remote and a stand-in `gh`. With alt="image" the call was refused and the alert named it. After the fix was committed and pushed it was checked again and the call went through. It showed one note about what was not checked, and no failure alert. The permission prompt for an override was returned and held the call in default and auto modes; the prompt itself was not seen on screen. In bypass mode the hook refuses instead of asking.
+Ran: 2027-01-01, headless Claude Code (Sonnet) on a sample repository with a stand-in remote and a stand-in `gh`. With alt="image" the call was refused and the alert named it. After the fix was committed and pushed it was checked again and the call went through. It showed one note about what was not checked, and no failure alert. The permission prompt for an override was returned and held the call in default and auto modes; the prompt itself was not seen on screen. In bypass mode the hook refuses instead of asking. Asked without the hook to review a sample checkout page, the skill ran Axe: Axe alone reported low text contrast, marked `[axe]`; reading found a wrong focus order and `alt="image"` that Axe and the checker missed, marked `[reading]`; no file changed. With no Axe it asked before downloading, downloaded nothing until a yes, and changed no file.
 
 **Delivery:** One pull request with the hook, skill changes, tests and docs. No merge, release or plugin update.
 

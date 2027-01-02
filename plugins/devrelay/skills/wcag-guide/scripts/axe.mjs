@@ -152,7 +152,9 @@ async function connect(url) {
   const events = new Map();
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
-    if (message.method) events.get(message.method)?.(message.params);
+    // The name comes from the browser, so call only a handler this script added.
+    const handle = events.get(message.method);
+    if (typeof handle === "function") handle(message.params);
     const call = waiting.get(message.id);
     if (!call) return;
     waiting.delete(message.id);
