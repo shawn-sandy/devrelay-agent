@@ -127,23 +127,25 @@ class SessionNameTest(unittest.TestCase):
         self.text = (ROOT / "plugins/devrelay/skills/session-manager/SKILL.md").read_text()
         self.step = self.text.split("## First, name the session\n")[1].split("\n## 1.")[0]
 
-    def test_no_name_given_means_no_rename(self):
-        self.assertIn("Otherwise leave the title alone, say nothing about it and call no rename tool, "
-                      "in scheduled and unattended runs too.", self.step)
-        for gone in ("Session ·", "Start of day ·", "list_sessions", "include_archived"):
+    def test_a_first_run_of_the_day_gets_the_date_and_the_time(self):
+        self.assertIn("title it with the date and the time the session started, in the developer's time zone: "
+                      "`Session · December 31, 2026 · 8:01 AM`. The time is always there", self.step)
+        for gone in ("list_sessions", "include_archived", "More than one today", "Start of day ·"):
             self.assertNotIn(gone, self.text)
 
-    def test_a_name_the_developer_gives_is_used_as_it_is(self):
-        self.assertIn("Only when the request has `--name <text>` or says what to call this session: "
-                      "title it with exactly that text", self.step)
+    def test_an_unattended_run_is_named_too(self):
+        self.assertIn("scheduled and unattended runs are named too", self.step)
 
-    def test_the_rules_agree(self):
-        rules = self.text.split("## Rules that always hold\n")[1].split("\n## ")[0]
-        self.assertIn("this session's own name, which changes only when the developer gives one", rules)
+    def test_a_name_the_developer_gives_is_used_as_it_is(self):
+        self.assertIn("`--name <text>`", self.step)
+        self.assertIn("title it with exactly that text, with no date or time added", self.step)
+
+    def test_a_second_run_in_the_same_session_keeps_its_name(self):
+        self.assertIn("**Already named** with today's date and a time, and no name asked for: keep the name.", self.step)
 
     def test_a_host_that_cannot_rename_or_refuses_still_runs(self):
         self.assertIn("Never rename another session.", self.step)
-        self.assertIn("If there is no such tool, or a requested rename is refused or fails, carry on and say nothing.", self.step)
+        self.assertIn("Without such a tool, or if the rename is refused or fails, carry on and say nothing.", self.step)
 
 
 class DevlogLinkTest(unittest.TestCase):
