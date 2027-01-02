@@ -6,13 +6,16 @@ repo: shawn-sandy/devrelay-agent
 due: 2027-01-22
 priority: Medium
 difficulty: Medium
+issue: https://github.com/shawn-sandy/devrelay-agent/issues/149
 artifact: d6f23ce8-b0e9-43c1-a273-e5a4626587c8
-published: e645f12ea40d
+published: e2f0b952ed1a
 ---
 
 # Implementation brief: Contrast check that suggests the fix
 
 **View:** [brief page](https://claude.ai/artifact/TYTu2gB5A6KASMZKRcP7X5), private unless Shawn shares it
+
+**Issue:** [#149](https://github.com/shawn-sandy/devrelay-agent/issues/149)
 
 **Goal:** A developer asks DevRelay to check a component's contrast in every state and theme. They see each failure beside a picture of the component, with the closest color that passes and the place to change it. Today DevRelay can say that a text color fails, but not which color would pass, and it does not measure focus rings.
 
