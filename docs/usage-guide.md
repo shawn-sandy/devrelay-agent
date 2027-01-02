@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.36.1 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.37.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -400,7 +400,7 @@ To pick the title yourself, add `--name` or say what to call it: `/devrelay:sess
 
 It asks which model to use, Sonnet, Opus or Fable, naming the current one where it can tell; say "keep" to stay on it. A switch in the desktop app needs your approval and lasts for that session, and no default is changed. A scheduled run does not ask.
 
-Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. Apart from the session's name and a model you pick, it changes nothing but the devlog, and the [daily log](#daily-log) if you turned that on, and names anything it could not read. The devlog line ends with a link to the devlog, in the Enterprise app or on your Devlog page; other links come when you ask. With the daily log on, the one link is to today's file instead. It needs the whole plugin: copied on its own, its folder cannot check what is due.
+Then it records the previous day in your devlog with `enterprise:devlog`, then answers in this order: **Needs you**, **Due**, **Running**, **Finished**. Due comes from your plan hub and the records on GitHub: overdue, due today, and release checks marked `Blocked:`. It also says in one line how much is coming up in the next two weeks and which is nearest; with nothing coming up it says nothing about it. Apart from the session's name and a model you pick, it changes nothing but the devlog, and the [daily log](#daily-log) if you turned that on, and names anything it could not read. The devlog line ends with a link to the devlog, in the Enterprise app or on your Devlog page; other links come when you ask. With the daily log on, the one link is to today's file instead. It needs the whole plugin: copied on its own, its folder cannot check what is due.
 
 To get it every morning, ask in the control room for a scheduled task at 8:00 whose instruction is `Use the devrelay:session-manager skill. This run is unattended, so ask nothing.` The schedule stays on that computer and runs while the Claude desktop app is open and the computer is awake.
 
@@ -419,6 +419,10 @@ One yes commits `log/README.md` to the repository's main branch. From then on Se
 - Merge [Add the export button](https://github.com/acme/shop/pull/41): checks green, normal risk (sam)
 - Merge yesterday's log: [pull request 7](https://github.com/acme/room/pull/7)
 
+## Due
+- Overdue: [Password reset brief](https://github.com/acme/shop/blob/main/docs/password-reset.md), due 1 January
+- Coming up: [Export brief](https://github.com/acme/shop/blob/main/docs/export.md), due 5 January; in progress
+
 ## Running
 - [Fix tax rounding](https://github.com/acme/shop/issues/44): session "Tax rounding", `claude://…` (sam's computer)
 
@@ -427,6 +431,7 @@ One yes commits `log/README.md` to the repository's main branch. From then on Se
 ```
 
 - **The morning run** finishes yesterday's file from the same list as the devlog, starts today's and ends with one link to it. Starting a session, checking a result or telling Control Room a decision adds to today's file.
+- **Coming up** sits under Due: work that is not done and is due in the next 14 days, soonest first. A later run the same day updates these lines, and one that is now due today, overdue or finished stops being Coming up.
 - **Merging is yours.** Each day is merged only on its own yes, and days that wait are listed under Needs you. A scheduled run never merges. Work that arrives after a day is merged goes in today's file, with its date.
 - **Your checkout is not touched.** Nothing is switched, added or committed in the control room's folder; merged days arrive with your next pull.
 - **Type in the file whenever you like.** Lines you typed or reworded are left alone. A line you delete comes back if it is still true at the next run. Keep the hidden comment at the end of a line when you reword it, or the item can be listed again.

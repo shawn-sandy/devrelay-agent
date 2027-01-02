@@ -4,6 +4,16 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.37.0] — 2027-01-02
+
+### Added
+
+- **Session Manager lists what is coming up.** Work that is not done and is due in the next 14 days is listed in the daily log under Due, after the overdue, due-today and blocked items, each with a link: `Coming up: [title](link), due 5 January; in progress`. The spoken rundown gets one line: how many, and the nearest with its date. Running it again the same day updates those lines.
+
+### Fixed
+
+- A brief or blueprint whose progress reached the plan hub before a refresh could be listed twice in what is due: once from GitHub and once from the hub's saved copy. It is now matched by the artifact its record names. Titles are never compared.
+
 ## [0.36.1] — 2027-01-02
 
 ### Changed

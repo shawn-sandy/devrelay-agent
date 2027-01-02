@@ -6,11 +6,12 @@ Standard library only (Python 3.9+), plus git and the signed-in `gh` command.
   python3 daily_log.py status --repo DIR --today YYYY-MM-DD
   python3 daily_log.py on     --repo DIR [--allow STATE]
   python3 daily_log.py write  --repo DIR --today YYYY-MM-DD [--day YYYY-MM-DD] [--entries FILE] [--devlog FILE]
-                              [--who LOGIN] [--morning] [--allow STATE]
+                              [--due FILE] [--who LOGIN] [--morning] [--allow STATE]
 
 It never touches the checkout: commits are made from git objects and pushed straight to the day's branch, so no branch,
 index, working file or ref of DIR changes. It never merges. Entries wait in DIR's git folder until they are on GitHub.
 `--allow` takes public, internal or unknown, and is for a developer who was told that and said yes to this run.
+`--due` takes what `due.py` printed, and keeps today's "Coming up" lines as that check has them.
 
 `references/daily-log.md` describes the entries and the JSON it prints.
 """
@@ -56,6 +57,7 @@ While this file is on the main branch, those skills push to `daily/` branches he
 without asking. A day is merged only when you say so. To turn the log off, delete this file.
 """
 RETRIES = 3
+COMING = "Coming up:"  # the lead of a line about work that is due soon
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
           "December")
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -140,6 +142,8 @@ def clean_entry(raw, who, notes):
         kept = {"name": plain(session.get("name"), 120), "link": safe_link(session.get("link")),
                 "computer": plain(session.get("computer"), 60)}
         entry["session"] = {k: v for k, v in kept.items() if v}
+    if isinstance(raw.get("ids"), list):  # what else says which record this is, when its link changes
+        entry["ids"] = [str(mark)[:600] for mark in raw["ids"][:4]]
     person = re.sub(r"[^A-Za-z0-9_.-]+|-{2,}", "-", plain(raw.get("who") or who, 60)).strip("-")
     if person:
         entry["who"] = person
@@ -167,6 +171,38 @@ def from_devlog(log, day):
     return found
 
 
+def from_due(check, today, who, notes):
+    """What `due.py` printed, for `DayFile.coming_up`: the "Coming up" entries read from GitHub (`fresh`) and from the
+    hub's saved copy (`saved`), the marks of what is due by now, the repositories read, and whether all was."""
+    groups = ("overdue", "dueToday", "blocked", "upcoming")
+    if not isinstance(check, dict) or not all(isinstance(check.get(name), list) for name in (*groups, "unread", "checked")):
+        raise Stop("The due check is not what due.py prints. Nothing was written.")
+    if check.get("today") != today:
+        raise Stop(f"The due check is for {check.get('today')}, not {today}. Nothing was written.")
+    due = {"fresh": [], "saved": [], "by_now": set()}
+    for group in groups:
+        for item in check[group]:
+            raw = {"section": "Due", "lead": COMING, "title": item.get("title"), "url": item.get("url"),
+                   "ids": item.get("ids")}
+            if group == "upcoming":
+                status = str(item.get("status", "unknown"))
+                raw["detail"] = f"due {date_words(item['due'], year=False)}" + \
+                    ("" if status == "unknown" else f"; {status.replace('-', ' ')}")
+            try:
+                entry = clean_entry(raw, who, notes if group == "upcoming" else [])
+            except ValueError as error:
+                notes.append(f"Left out: {error}.")
+                continue
+            if group == "upcoming":
+                due["saved" if item.get("fromHubCopy") else "fresh"].append(entry)
+            elif not item.get("fromHubCopy"):  # a saved copy may be out of date, so it takes no line away
+                due["by_now"] |= ids(entry)
+    unread = {str(missed.get("repo", "")).lower() for missed in check["unread"]}
+    due["read"] = {str(repo).lower() for repo in check["checked"]} - unread
+    due["whole"] = not (unread - {""}) and all(missed.get("what") != "the plan hub" for missed in check["unread"])
+    return due
+
+
 PULL = re.compile(r"https://github\.com/([^/]+/[^/]+)/pull/(\d+)", re.I)
 ISSUE = re.compile(r"https://github\.com/([^/]+/[^/]+)/issues/(\d+)", re.I)
 
@@ -185,6 +221,7 @@ def ids(entry):
             found.add("u" + short(f"{issue[1]}#{issue[2]}".lower() if issue else url.rstrip("/")))
     if entry.get("session", {}).get("link"):
         found.add("s" + short(entry["session"]["link"].rstrip("/")))
+    found |= {"u" + short(mark) for mark in entry.get("ids", ())}  # a path's case tells two records apart
     if entry.get("logDay"):
         found.add("d" + entry["logDay"].replace("-", ""))
     return found or {"t" + short(entry["title"].lower())}
@@ -370,6 +407,45 @@ class DayFile:
         self.drop(own)
         self.add(section, line)
 
+    def coming_up(self, due, today, at):
+        """Keep the "Coming up" lines as the due check (`from_due`) has them, last in Due and soonest first.
+
+        A line stays when its record's repository was not read. A saved copy is older news than any read from GitHub, so
+        it never rewrites such a line. Only lines still as the script wrote them are touched."""
+        self.put_all([(due["fresh"], at, False), (due["saved"], 0, False)])
+        current = {mark for entry in (*due["fresh"], *due["saved"]) for mark in ids(entry)}
+
+        def mine():
+            return [e for e in self.entries()
+                    if e["section"] == "Due" and e["own"] and e["text"].startswith(COMING + " ")]
+
+        def missed(text):
+            link = re.search(r"\]\(https://github\.com/([^/)]+/[^/)]+)/", text)
+            if link:
+                return link[1].lower() not in due["read"]
+            return not (due["whole"] and due["read"])
+
+        self.drop([e for e in mine()
+                   if e["ids"] & due["by_now"] or not (e["ids"] & current or missed(e["text"]))])
+        month = datetime.date.fromisoformat(today).month
+
+        def due_day(e):
+            found = re.findall(rf"due (\d\d?) ({'|'.join(MONTHS)})", e["text"])
+            day, name = found[-1] if found else (99, MONTHS[month - 1])
+            return (MONTHS.index(name) + 1 - month) % 12, int(day)
+
+        listed = mine()
+        if not listed:
+            return
+        start, stop = self.sections()["Due"]
+        last = [i for i in range(start + 1, stop) if self.lines[i].strip()][-len(listed):]
+        ordered = sorted(listed, key=due_day)
+        if ordered != listed or last != [e["at"] for e in listed]:
+            lines = [self.lines[e["at"]].rstrip("\r") for e in ordered]
+            self.drop(listed)
+            for line in lines:
+                self.add("Due", line)
+
     def name_people(self, writer=None):
         """Once two people are in the file, counting the one who writes it, every line that is still ours says who."""
         entries = self.entries()
@@ -386,10 +462,12 @@ class DayFile:
             for entry in sorted(entries, key=lambda e: ORDER.index(e["section"])):
                 self.put(entry, at, late, busy)
 
-    def holds(self, batches, writer):
+    def holds(self, batches, writer, due=None, today=None, at=0):
         """Whether every entry, or newer news of it, is in the file: putting them in again changes nothing."""
         again = DayFile(self.text(), None)
         again.put_all(batches)
+        if due:
+            again.coming_up(due, today, at)
         again.name_people(writer)
         return [(e["section"], e["text"]) for e in sorted(again.entries(), key=lambda e: (e["section"], e["text"]))] == \
             [(e["section"], e["text"]) for e in sorted(self.entries(), key=lambda e: (e["section"], e["text"]))]
@@ -679,8 +757,10 @@ def settle_merged(room, page, unmerged):
                       "detail": "closed without merging" if room.read(room.main, f"log/{day}.md") is None else "merged"}, now())
 
 
-def record(room, day, batches, today, allow, notes, morning=False):
+def record(room, day, batches, today, allow, notes, morning=False, due=None):
     """Put the batches, [(entries, when, late)], in the day's file on GitHub.
+
+    `due` is what `from_due` gave, for today's file. Its lines are not kept for later: the next check says them anew.
 
     Returns (pull request or None, None), or (None, state) when the day is over and the entries belong in today's file.
     """
@@ -704,6 +784,9 @@ def record(room, day, batches, today, allow, notes, morning=False):
             settle_merged(room, page, unmerged)
             page.put_all([(list(log_entries(unmerged, today)), now(), False)] if morning else [])
         page.put_all(batches)
+        coming, at = due if day == today else None, now()
+        if coming:
+            page.coming_up(coming, today, at)
         page.name_people(room.writer)
         if page.text() != before:
             again = state["where"] == "merged"
@@ -716,7 +799,8 @@ def record(room, day, batches, today, allow, notes, morning=False):
             if not room.refresh():
                 raise Stop("the day was pushed, but GitHub could not be reached to check it")
             state = room.state(day)
-            if state["where"] == "closed" or not DayFile(state["text"], day).holds(batches, room.writer):
+            if state["where"] == "closed" or \
+                    not DayFile(state["text"], day).holds(batches, room.writer, coming, today, at):
                 continue
         if state["where"] == "open" and not state["pull"]:
             if not state["asked"]:
@@ -754,6 +838,10 @@ def write(room, args, notes):
         if not isinstance(listed, list):
             raise Stop("The entries must be a JSON list. Nothing was written.")
         raw += listed
+    try:
+        due = from_due(load(args.due), args.today, args.who, notes) if args.due else None
+    except (AttributeError, KeyError, TypeError, ValueError) as error:  # a field is missing or is not what it should be
+        raise Stop("The due check is not what due.py prints. Nothing was written.") from error
     fresh = []
     for item in raw:
         try:
@@ -773,7 +861,7 @@ def write(room, args, notes):
         covered = day == args.day  # a yes was for one day's file, also when that day is over and its entries move on
         try:
             pull, ended = record(room, day, [batch[1:] for batch in files], args.today, args.allow if covered else None,
-                                 notes, morning)
+                                 notes, morning, due)
         except Stop as error:
             other = "" if covered or not args.allow else f" (this is about {day}; --allow covered only {args.day})"
             out["why"] = out["why"] or f"{error}{other}"
@@ -795,7 +883,7 @@ def write(room, args, notes):
                 over.append((path, entries, at, True))
             else:
                 path.unlink(missing_ok=True)
-    if over or todays or args.morning:
+    if over or todays or args.morning or due:
         save(args.today, over + todays, args.morning)
     out["link"] = next((w["link"] for w in out["written"] if w["day"] == args.today), None)
     out["kept"] = sum(len(entries) for _, _, entries, _ in room.waiting([]))
@@ -872,6 +960,7 @@ def main(argv=None):
             sub.add_argument("--day", type=a_day, help="the day the entries belong to; today unless given")
             sub.add_argument("--entries", help="a JSON list of entries, or - for standard input")
             sub.add_argument("--devlog", help="the list the devlog skill collected for that day")
+            sub.add_argument("--due", help="what due.py printed today, for the Coming up lines")
             sub.add_argument("--who", help="whose work it is, where an entry does not say")
             sub.add_argument("--morning", action="store_true", help="start today's file and list the days that wait for a merge")
     args = parser.parse_args(argv)

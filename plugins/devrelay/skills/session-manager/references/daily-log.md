@@ -51,7 +51,9 @@ Read what it prints:
    ```
 
    It files every pull request, brief and chat in that list under Finished, Needs you or Running by its `state`. Add `--entries` for sessions that finished yesterday and are not in the list. If the devlog was skipped or left as it was, still collect its list and pass it. Without the devlog skill, collect yesterday's pull requests that the developer opened, pushed to, merged or closed, and yesterday's briefs, and pass them as `--entries`.
-2. **Start today.** Pass what the rundown found, every item and not only the ones said aloud, with `--morning`. Under Finished, give only what finished today; yesterday's is in yesterday's file. When the due check was not complete, add a Notes entry that names what was missed, so an empty Due is not read as nothing due. `--morning` also lists every day that waits for a merge under Needs you.
+2. **Start today.** Pass what the rundown found, every item and not only the ones said aloud, with `--morning`, and the due check as `--due <due.json>`, the file `due.py` wrote. The script writes each `upcoming` record under Due, after your overdue, due-today and blocked entries, as `Coming up: [title](link), due 5 January; in progress`. Do not pass those as entries. Give your own Due entries the `url` that `due.py` gave. Under Finished, give only what finished today; yesterday's is in yesterday's file. When the due check was not complete, add a Notes entry that names what was missed, so an empty Due is not read as nothing due. `--morning` also lists every day that waits for a merge under Needs you.
+
+Run it again later the same day with a new `--due` and the Coming up lines follow it: they are updated in place, and one that is now due today, overdue, finished or no longer in range stops being Coming up. A line about a repository that could not be read stays. A list for another day is refused. These lines are not kept when a write fails, because the next check says them again.
 
 Once a day is merged or its pull request is closed, the script puts late work for it in today's file, with its date.
 

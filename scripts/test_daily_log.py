@@ -595,5 +595,134 @@ class DaysTest(RoomCase):
         self.assertEqual({p["state"] for p in self.hub.state()["pulls"]}, {"open"})
 
 
+def coming(title, day, name=None, status="in-progress", **more):
+    name = name or title.lower().replace(" ", "-")
+    return {"title": title, "project": "shop", "status": status, "due": day,
+            "url": f"{SHOP}/blob/main/docs/{name}.md", "ids": [f"record:acme/shop/docs/{name}.md"], **more}
+
+
+class ComingUpTest(RoomCase):
+    def setUp(self):
+        super().setUp()
+        self.turn_on()
+
+    def morning(self, upcoming, entries=(), unread=(), today=DAY, checked=("acme/shop", "acme/other"), **groups):
+        path = self.root / "due.json"
+        path.write_text(json.dumps({"today": today, "overdue": [], "dueToday": [], "blocked": [], "upcoming": upcoming,
+                                    "unread": list(unread), "checked": list(checked), "complete": not unread, **groups}))
+        return self.write(entries, "--morning", "--due", str(path), today=today)
+
+    def test_the_lines_follow_the_other_due_lines_in_the_approved_format(self):
+        overdue = {"section": "Due", "lead": "Overdue:", "title": "Totals", "url": f"{SHOP}/issues/1", "detail": "due 30 December"}
+        self.morning([coming("Export", "2027-01-05"), coming("Search", "2027-01-08", status="unknown")], [overdue])
+        expected = [f"- Overdue: [Totals]({SHOP}/issues/1), due 30 December",
+                    f"- Coming up: [Export]({SHOP}/blob/main/docs/export.md), due 5 January; in progress",
+                    f"- Coming up: [Search]({SHOP}/blob/main/docs/search.md), due 8 January"]
+        self.assertEqual(self.part("Due"), expected)
+        late = {**overdue, "title": "Tax", "url": f"{SHOP}/issues/2"}
+        self.morning([coming("Export", "2027-01-05"), coming("Search", "2027-01-08", status="unknown")], [overdue, late])
+        self.assertEqual(self.part("Due"), [expected[0], f"- Overdue: [Tax]({SHOP}/issues/2), due 30 December", *expected[1:]])
+
+    def test_a_second_run_updates_and_adds_no_duplicate(self):
+        first = [coming("Export", "2027-01-05"), coming("Search", "2027-01-08")]
+        self.morning(first)
+        page = visible(self.page())
+        self.morning(first)
+        self.assertEqual(visible(self.page()), page)
+        self.morning([coming("Earlier", "2027-01-03"), coming("Export", "2027-01-06", status="built"), first[1]])
+        self.assertEqual([re.search(r"\[(.*?)\].*, (.*)$", line).groups() for line in self.part("Due")],
+                         [("Earlier", "due 3 January; in progress"), ("Export", "due 6 January; built"),
+                          ("Search", "due 8 January; in progress")])
+
+    def test_what_is_no_longer_coming_up_does_not_stay(self):
+        items = [coming("Today", "2027-01-02"), coming("Late", "2027-01-03"), coming("Done", "2027-01-04"),
+                 coming("Stays", "2027-01-05")]
+        self.morning(items)
+        due_today = {"section": "Due", "lead": "Today:", "title": "Today", "url": items[0]["url"], "detail": "due 2 January"}
+        self.morning([items[3]], [due_today], dueToday=[items[0]], overdue=[items[1]])
+        self.assertEqual(self.part("Due"), [f"- Today: [Today]({items[0]['url']}), due 2 January",
+                                            f"- Coming up: [Stays]({items[3]['url']}), due 5 January; in progress"])
+
+    def test_a_link_that_moved_updates_its_line(self):
+        old = {**coming("Export", "2027-01-05"), "url": f"{SHOP}/blob/claude/x/docs/export.md"}
+        for unread in ((), [{"what": "the record of Something"}]):
+            with self.subTest(unread=bool(unread)):
+                self.morning([old])
+                self.morning([coming("Export", "2027-01-05")], unread=unread)
+                self.assertEqual(self.part("Due"), [f"- Coming up: [Export]({SHOP}/blob/main/docs/export.md), due 5 January; in progress"])
+
+    def test_an_unread_repository_keeps_its_lines_and_no_other(self):
+        elsewhere = {**coming("Elsewhere", "2027-01-06"), "url": "https://github.com/acme/other/blob/main/a.md", "ids": ["record:acme/other/a.md"]}
+        self.morning([coming("Export", "2027-01-05"), elsewhere])
+        self.morning([], unread=[{"what": "the records in acme/other", "repo": "acme/other"}])
+        self.assertEqual(self.part("Due"), [f"- Coming up: [Elsewhere]({elsewhere['url']}), due 6 January; in progress"])
+        self.morning([], unread=[{"what": "the plan hub"}], checked=[])
+        self.assertEqual(len(self.part("Due")), 1)
+        self.morning([])
+        self.assertEqual(self.part("Due"), [])
+
+    def test_without_a_hub_a_line_for_a_repository_that_was_read_still_goes(self):
+        self.morning([coming("Export", "2027-01-05")])
+        self.morning([], unread=[{"what": "the plan hub"}], checked=["acme/shop"])
+        self.assertEqual(self.part("Due"), [])
+
+    def test_a_saved_copy_neither_takes_away_nor_rewrites_a_line_from_github(self):
+        item = coming("Export", "2027-01-05")
+        self.morning([item])
+        before = self.part("Due")
+        unread = [{"what": "the records in acme/shop", "repo": "acme/shop"}]
+        saved = {**item, "fromHubCopy": True}
+        self.morning([], unread=unread, overdue=[{**saved, "due": "2026-12-30"}])
+        self.assertEqual(self.part("Due"), before)
+        self.morning([{**saved, "due": "2027-01-09", "title": "Old name"}], unread=unread)
+        self.assertEqual(self.part("Due"), before)
+
+    def test_a_merge_during_the_push_does_not_lose_the_lines(self):
+        self.morning([coming("Export", "2027-01-05")])
+        real, left = log.Room.push, [1]
+
+        def push(room, *args):
+            if left[0]:
+                left[0] = 0
+                self.hub.close(f"daily/{DAY}", "merge")
+            return real(room, *args)
+
+        with mock.patch.object(log.Room, "push", push):
+            out = self.morning([coming("Export", "2027-01-05"), coming("Search", "2027-01-08")])
+        self.assertIsNone(out["why"])
+        self.assertEqual(len(self.part("Due")), 2)
+        self.assertEqual([p["state"] for p in self.hub.state()["pulls"]], ["closed", "open"])
+
+    def test_paths_that_differ_only_in_case_are_two_records(self):
+        upper = coming("Upper", "2027-01-05", name="A")
+        lower = coming("Lower", "2027-01-06", name="a")
+        for _ in range(2):
+            self.morning([upper, lower])
+        self.assertEqual(len(self.part("Due")), 2)
+
+    def test_a_due_check_with_a_missing_or_bad_field_is_refused(self):
+        item = coming("Export", "2027-01-05")
+        for bad in ({k: v for k, v in item.items() if k != "due"}, {**item, "due": "soon"}, "not a record"):
+            with self.subTest(bad=bad):
+                out = self.morning([bad])
+                self.assertIn("not what due.py prints", out["why"])
+
+    def test_typed_and_reworded_lines_are_left_alone(self):
+        self.morning([coming("Export", "2027-01-05")])
+        self.hub.edit(f"log/{DAY}.md", lambda text: text.replace("[Export]", "[Export, mine]"), f"daily/{DAY}")
+        self.morning([coming("Export", "2027-01-05")])
+        self.assertEqual(len(self.part("Due")), 1)
+        self.assertIn("Export, mine", self.part("Due")[0])
+        self.morning([])
+        self.assertEqual(len(self.part("Due")), 1)
+
+    def test_a_list_for_another_day_is_refused_and_old_lines_are_not_carried_over(self):
+        out = self.morning([coming("Export", "2027-01-05")], today=DAY)
+        self.assertIsNone(out["why"])
+        path = self.root / "due.json"
+        out = self.write([], "--morning", "--due", str(path), today=NEXT)
+        self.assertIn("not 2027-01-02", out["why"])
+
+
 if __name__ == "__main__":
     unittest.main()
