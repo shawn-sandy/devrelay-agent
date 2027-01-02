@@ -1,6 +1,6 @@
 # DevRelay agent skills: usage guide
 
-DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.36.0 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
+DevRelay agent skills are portable instructions for coding agents; see [About the name](../README.md#about-the-name) for why. DevRelay v0.36.1 provides fifteen agent skills: Implementation Brief, Implementation Blueprint, Build Task, Build Team, Live Verification, Repository Security, Dependency Alerts, Plan Hub, Create Setup, Manage Setup, WCAG Guide, Control Room, Session Manager, Agent Sync and Agent Restore. Use them separately or together; Agent Restore needs Agent Sync installed, and the devlog step of Session Manager needs the `enterprise` plugin. [Read the README](../README.md) for installation and [changelog](../CHANGELOG.md) for verified compatibility.
 
 ## Getting started
 
@@ -394,7 +394,7 @@ The rundown of your day, usually from a control room. Run it first thing, and ag
 
 > Start my day.
 
-It titles the session with today's date, such as `Session · December 31, 2026`, adding the time if another session already has that name or the older `Start of day · <date>` one, where the host can rename it.
+It titles the session with the date and the time the session started, such as `Session · December 31, 2026 · 8:01 AM`, on scheduled runs too, where the host can rename it. Running it again in the same session that day keeps the name.
 
 To pick the title yourself, add `--name` or say what to call it: `/devrelay:session-manager --name Release day`. It is used exactly as given, with no date added.
 

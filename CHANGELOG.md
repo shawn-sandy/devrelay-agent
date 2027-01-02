@@ -4,6 +4,12 @@ Notable DevRelay marketplace changes are recorded here. Published source archive
 
 ## [Unreleased]
 
+## [0.36.1] — 2027-01-02
+
+### Changed
+
+- **Session Manager always puts the time in a session's name.** It is titled with the date and the time the session started, such as `Session · January 3, 2027 · 8:01 AM`, scheduled and unattended runs too. Before, the time was added only when another session already had that day's name. A name you give, with `--name` or in words, is still used exactly as given, and running it again in the same session that day keeps the name.
+
 ## [0.36.0] — 2027-01-01
 
 ### Added

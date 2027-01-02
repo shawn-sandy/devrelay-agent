@@ -16,11 +16,11 @@ One request that records yesterday and says what needs the developer today. Run 
 
 ## First, name the session
 
-Where the host has a tool that renames the current session (`set_session_title` with "self" in the desktop app), title it. **A name of their own comes first:** when the request has `--name <text>` or says what to call the session, title it with exactly that text, with no date or time added, even if it already has a dated name. Without one, use the date as below: the title is today's date in the developer's time zone: `Session · December 31, 2026`. Without such a tool, skip this without a word.
+Where the host has a tool that renames the current session (`set_session_title` with "self" in the desktop app), title it with the date and the time the session started, in the developer's time zone: `Session · December 31, 2026 · 8:01 AM`. The time is always there, and scheduled and unattended runs are named too. `get_session` with "self" gives the start time and the current title; where nothing gives the start time, use the time now.
 
-- **More than one today:** list the other sessions, archived ones too (`list_sessions` with `include_archived`). If one's title already starts with today's name, or with the older `Start of day · December 31, 2026`, add the time: `Session · December 31, 2026 · 2:05 PM`. Never rename another session.
-- **Already named** with today's date, and no name asked for: keep the name.
-- **Never hold the run up.** If the rename is refused or fails, carry on and say nothing. The app asks before it replaces a title the developer typed, and declines in an unattended run.
+- **A name of their own comes first:** when the request has `--name <text>` or says what to call the session, title it with exactly that text, with no date or time added, even if it already has a dated name.
+- **Already named** with today's date and a time, and no name asked for: keep the name.
+- **Never hold the run up.** Never rename another session. Without such a tool, or if the rename is refused or fails, carry on and say nothing. The app asks before it replaces a title the developer typed, and declines in an unattended run.
 
 ## 1. Ask which model
 
