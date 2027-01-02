@@ -1,8 +1,8 @@
 ---
-status: built
+status: done
 branch: feat/wcag-pr-check-build
 artifact: db18a1a1-e677-433e-a728-3eaf1eaab7d3
-published: 5cf586759f2f
+published: 40ed14e37f09
 created: 2027-01-01
 updated: 2027-01-01
 repo: shawn-sandy/devrelay-agent
@@ -45,7 +45,8 @@ issue: https://github.com/shawn-sandy/devrelay-agent/issues/144
 
 Before merging:
 
-- [ ] In the Claude desktop app with this version loaded, try the app's own pull request button on a planted problem, and say whether the check ran and blocked it.
+- [x] In the Claude desktop app with this version loaded, try the app's own pull request button on a planted problem, and say whether the check ran and blocked it.
+  Confirmed 2027-01-01: the developer pressed Create PR on a planted problem and it was blocked, on commit 0dbaabf, before the later review fixes. Create draft PR was not tried.
 
 **Acceptance criteria:**
 - [x] Hook tests: interface changes with no result stop `gh pr create`, `x && gh pr create` and a connector call once, naming the files; a retry with no result, or another head, asks.
