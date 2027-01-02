@@ -225,6 +225,26 @@ class WritersTest(RoomCase):
         self.assertEqual(self.call("write", "--today", DAY, "--allow", "public")["kept"], 0)
         self.assertEqual((len(self.part("Running")), len(self.part("Needs you"))), (0, 1))
 
+    def offline(self, entries):
+        with mock.patch.dict(os.environ, {"GIT_SSH_COMMAND": "false"}):
+            self.assertEqual(self.write(entries)["kept"], len(entries))
+
+    def test_a_kept_pull_request_is_not_lost_to_another_from_its_session(self):
+        session = {"name": "Tax", "link": "claude://x/local_1"}
+        self.write([finished(1)])
+        self.offline([finished(45, session=session)])
+        self.write([finished(46, session=session)], room=self.other)
+        self.write()
+        self.assertEqual(len(self.part("Finished")), 3)
+
+    def test_the_same_news_again_counts_from_the_later_time(self):
+        running = {"section": "Running", "title": "Tax", "session": {"name": "Tax", "link": "claude://x/local_1"}}
+        self.write([running])
+        self.offline([{**running, "section": "Needs you"}])
+        self.write([running], room=self.other)
+        self.write()
+        self.assertEqual((len(self.part("Running")), len(self.part("Needs you"))), (1, 0))
+
     def test_yesterday_merged_during_its_last_update_sends_the_update_to_today(self):
         session = {"name": "Tax", "link": "claude://x/local_1"}
         self.write([{"section": "Running", "title": "Tax", "session": session}])
@@ -424,6 +444,16 @@ class VisibilityTest(RoomCase):
         self.assertEqual(self.write([finished(1)], "--allow", "unknown")["written"], [])
         self.assertEqual(len(self.write([finished(1)], "--allow", "public")["written"]), 1)
 
+    def test_a_yes_for_today_leaves_other_waiting_days_waiting(self):
+        self.hub.visibility("public")
+        self.write([finished(1)], today=DAY)
+        self.write([finished(2)], today=NEXT)
+        out = self.call("write", "--today", NEXT, "--allow", "public")
+        self.assertEqual(([w["day"] for w in out["written"]], out["kept"]), ([NEXT], 1))
+        self.assertIn(f"Entries for {DAY} still wait", out["notes"][0])
+        self.assertNotIn(f"daily/{DAY}", self.hub.branches())
+        self.assertNotIn("/pull/1)", self.page(NEXT))
+
     def test_it_is_checked_again_for_every_retry(self):
         other = self.hub.clone(self.root / "other")
         self.write([finished(1)])
@@ -479,10 +509,10 @@ class DaysTest(RoomCase):
         self.assertEqual(self.part("Due", NEXT), [f"- Today: [Totals]({SHOP}/issues/38), due 2 January"])
         self.assertEqual(self.part("Needs you", NEXT), ["- Merge yesterday's log: [pull request 1](https://github.com/acme/room/pull/1)"])
         self.assertEqual(out["link"], f"https://github.com/acme/room/blob/daily/{NEXT}/log/{NEXT}.md")
-        again = self.page(NEXT)
+        again = visible(self.page(NEXT))
         self.finish()
         self.write([], "--morning", today=NEXT)
-        self.assertEqual(self.page(NEXT), again)
+        self.assertEqual(visible(self.page(NEXT)), again)
 
     def test_a_devlog_of_another_day_is_refused(self):
         out = self.finish({**self.DEVLOG, "day": NEXT})
@@ -515,6 +545,14 @@ class DaysTest(RoomCase):
                 self.assertEqual(self.hub.git("-C", str(self.hub.bare), "rev-parse", f"daily/{DAY}"), tip)
             self.doCleanups()
             self.setUp()
+
+    def test_a_late_pull_request_is_not_lost_to_another_from_its_session(self):
+        session = {"name": "Tax", "link": "claude://x/local_1"}
+        self.write([finished(45, session=session)])
+        self.hub.close(f"daily/{DAY}")
+        self.write([finished(45, session=session), finished(46, session=session)], "--day", DAY, today=NEXT)
+        self.assertEqual(len(self.part("Finished", NEXT)), 1)
+        self.assertIn("/pull/46)", self.part("Finished", NEXT)[0])
 
     def test_a_day_merged_early_goes_on_in_the_same_file(self):
         for how in ("merge", "squash"):

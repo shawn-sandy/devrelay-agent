@@ -339,8 +339,9 @@ class DayFile:
             shared = e["ids"] & marks
             if section != "Running" and e["section"] == "Running" and shared and shared <= busy:
                 continue
+            # Newer news is matched the other way round too: a line that this entry has since become.
             if same(e["ids"], e["section"], marks, section) or \
-                    (shared and e["section"] not in FREE and (late or e["time"] > at)):
+                    ((late or e["time"] > at) and same(marks, section, e["ids"], e["section"])):
                 matches.append(e)
         own = [e for e in matches if e["own"]]
         if matches and section not in FREE:
@@ -361,8 +362,9 @@ class DayFile:
         text, who = render(entry), entry.get("who")
         line = marked(text, marks, who, at)
         if len(own) == 1 and own[0]["section"] == section:
-            if own[0]["text"] in (text, f"{text} ({who})") and (own[0]["ids"], own[0]["who"]) == (marks, who):
-                return  # nothing new
+            if own[0]["text"] in (text, f"{text} ({who})") and (own[0]["ids"], own[0]["who"]) == (marks, who) \
+                    and at <= own[0]["time"]:
+                return  # nothing new; the same news again at a later time is saved with that time
             self.lines[own[0]["at"]] = line + self.end
             return
         self.drop(own)
@@ -728,9 +730,13 @@ def record(room, day, batches, today, allow, notes, morning=False):
 def late(entries, day, state):
     """Entries for a day that is over, for today's file, without those the day's own file already has."""
     page = DayFile(state["text"], day)
-    there = {(mark, e["section"]) for e in page.entries() for mark in e["ids"]}
-    return [{**e, "lateFrom": e.get("lateFrom") or day} for e in entries
-            if not any((mark, e["section"]) in there for mark in ids(e)) and not page.typed(e["section"], e.get("url"))]
+
+    def there(entry):
+        marks, section = ids(entry), entry["section"]
+        return page.typed(section, entry.get("url")) or any(
+            e["section"] == section and (marks <= e["ids"] or same(e["ids"], section, marks, section)) for e in page.entries())
+
+    return [{**e, "lateFrom": e.get("lateFrom") or day} for e in entries if not there(e)]
 
 
 def write(room, args, notes):
@@ -760,6 +766,11 @@ def write(room, args, notes):
     groups = {}
     for path, day, entries, at in room.waiting(notes):
         groups.setdefault(day, []).append((path, entries, at, False))
+    if args.allow:  # that yes was for one day's log, so no other waiting day goes along with it
+        others = sorted(set(groups) - {args.day})
+        groups = {day: files for day, files in groups.items() if day == args.day}
+        if others:
+            notes.append(f"Entries for {', '.join(others)} still wait: --allow covers only {args.day}.")
     todays = groups.pop(args.today, [])
 
     def save(day, files, morning=False):

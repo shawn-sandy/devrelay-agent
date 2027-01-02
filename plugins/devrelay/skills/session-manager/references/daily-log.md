@@ -40,7 +40,7 @@ Read what it prints:
 - `why`: what stopped it. `kept` is how many entries wait in the repository's git folder; the next run on this computer adds them. Say both in one line, and do not retry by hand.
 - `notes`: links or entries that were left out. Mention them only when something is missing because of it.
 
-**The repository is not private.** When `why` says it is public, open to its organization or could not be checked, nothing was pushed. Ask: "The log's repository is public, so anyone could read it. Push today's log there anyway?" On a yes, run it again with no entries and `--allow public` (or `internal`, `unknown`), for this run only. With nobody to ask, push nothing and say why.
+**The repository is not private.** When `why` says it is public, open to its organization or could not be checked, nothing was pushed. Ask: "The log's repository is public, so anyone could read it. Push today's log there anyway?" On a yes, run it again with no entries and `--allow public` (or `internal`, `unknown`), for this run only. It covers one day, today or the `--day` you give, so name that day in the question; other waiting days need their own yes. With nobody to ask, push nothing and say why.
 
 ## The morning run
 
