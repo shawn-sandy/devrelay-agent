@@ -6,7 +6,7 @@ repo: shawn-sandy/devrelay-agent
 priority: Medium
 difficulty: Medium
 artifact: 74d31a3d-c405-4304-b050-0c7bc486c072
-published: ae1be5c10871
+published: 457facad5002
 ---
 
 # Implementation brief: Guided accessibility testing for the UI you just built
@@ -29,7 +29,7 @@ Decisions, each a recommendation until Shawn approves:
 
 - **A new skill, not a mode or a plugin.** `wcag-guide` is the agent's own review in one sitting; this is a session with a person that stops and resumes. A separate plugin could not share its criteria, Axe and report files. The criteria and "What needs a person" lists in `wcag-guide` stay the only ones.
 - **Starts on request,** plus a one-line offer at the end of a `wcag-guide` build. No hook. The plan starts from its own run of the checker and Axe, not the pull request check's saved result, which is for committed files and is usually made later. That check is not changed or slowed.
-- **The words come from Chrome's own accessibility tree,** over the kind of browser connection `axe.mjs` has; share that code, do not copy it. Nothing new is installed; Axe keeps its own question. In a trial, `@guidepup/virtual-screen-reader` 0.38.0 read text hidden by CSS and the page behind an open dialog, even in real Chrome. Chrome's tree got both right ([notes](2027-01-01-guided-accessibility-testing-notes.md)).
+- **The words come from Chrome's own accessibility tree,** over the kind of browser connection `axe.mjs` has; share that code, do not copy it. Nothing new is installed; Axe keeps its own question. In a trial, `@guidepup/virtual-screen-reader` 0.38.0 read text hidden by CSS and the page behind an open dialog, even in real Chrome. Chrome's tree got both right (details in `docs/devrelay/2027-01-01-guided-accessibility-testing-notes.md`).
 - **The words are an approximation,** labelled so, and never replace the Safari step: Safari builds its own tree.
 - **The tool presses little.** By itself: Tab, Escape, and opening and closing things. It asks before pressing anything that could save, send, buy or delete, and says to use test data.
 - **The AI listener is a fresh model** with no tools, code, picture or page name. Its task is in a user's words and never copies a control's label. Getting lost is a doubt to look at; success is never a pass. In the trial it worked out repeated "Delete" buttons that could confuse a person, so the tool reports repeated names itself. Where the host cannot start one, the report says "not run"; the main agent never plays the part.
