@@ -43,7 +43,7 @@ Use this shape for a review, and the short form at the end after a build. Leave 
 
 ## Rules
 
-- **Every finding has all five parts**: criterion with its level, where, evidence, who it affects, fix. A table is fine if it has a column for each. Write a separate report for each page.
+- **Every finding has all five parts**: criterion with its level, where, evidence, who it affects, fix. Its evidence starts with where it came from: `[axe]`, `[checker]` or `[reading]`, and more than one when they agree. A table is fine if it has a column for each. Write a separate report for each page.
 - **Without a browser**, the evidence for a contrast ratio or a size starts with `UNVERIFIED (calculated from source)`, and the result line says how many findings rest on such values.
 - **Count each problem once**, under the criterion that fits best. Name a second criterion only if it needs a separate fix. The same problem in twenty places is one finding with a list.
 - **Order** by harm: what stops someone from finishing a task comes first. 2.1 failures come before those new in 2.2.

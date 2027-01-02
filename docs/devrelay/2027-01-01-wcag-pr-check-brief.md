@@ -1,7 +1,8 @@
 ---
-status: approved
+status: built
+branch: feat/wcag-pr-check-build
 artifact: db18a1a1-e677-433e-a728-3eaf1eaab7d3
-published: 82fa72dc7176
+published: 3ccc3ff5fc84
 created: 2027-01-01
 updated: 2027-01-01
 repo: shawn-sandy/devrelay-agent
@@ -47,14 +48,16 @@ Before merging:
 - [ ] In the Claude desktop app with this version loaded, try the app's own pull request button on a planted problem, and say whether the check ran and blocked it.
 
 **Acceptance criteria:**
-- [ ] Hook tests: interface changes with no result stop `gh pr create`, `x && gh pr create` and a connector call once, naming the files; a retry with no result, or another head, asks.
-- [ ] Hook tests: a failure blocks, a developer override asks for confirmation, a clean result is silent, changed or uncommitted content earns no old result, and other files, the off setting and a non-Claude host give no output, each in under one second.
-- [ ] Headless Claude Code on a sample repository: a planted problem keeps the pull request call refused, naming the problem, and a clean page's call goes through with no alert.
-- [ ] A live review of a rendered page shows a finding only Axe reported and one Axe missed (meaningless alt text or wrong focus order), each labelled.
-- [ ] Asked without the hook, the skill runs Axe; with no Axe or page it says so, downloads nothing unasked and changes no file.
-- [ ] Existing hook and WCAG tests, the full suite and `validate_marketplace.py` pass.
+- [x] Hook tests: interface changes with no result stop `gh pr create`, `x && gh pr create` and a connector call once, naming the files; a retry with no result, or another head, asks.
+- [x] Hook tests: a failure blocks, a developer override asks for confirmation, a clean result is silent, changed or uncommitted content earns no old result, and other files, the off setting and a non-Claude host give no output, each in under one second.
+- [x] Headless Claude Code on a sample repository: a planted problem keeps the pull request call refused, naming the problem, and a clean page's call goes through with no alert.
+- [x] A live review of a rendered page shows a finding only Axe reported and one Axe missed (meaningless alt text or wrong focus order), each labelled.
+- [x] Asked without the hook, the skill runs Axe; with no Axe or page it says so, downloads nothing unasked and changes no file.
+- [x] Existing hook and WCAG tests, the full suite and `validate_marketplace.py` pass.
 
 **Verification:** In a sample repository with a stand-in remote, add a picture with alt text "image", ask Claude Code to open a pull request and read the alert. Fix it, ask again, and see it open with no alert.
+
+Ran: 2027-01-01, headless Claude Code (Sonnet) on a sample repository with a stand-in remote and a stand-in `gh`. With alt="image" the call was refused and the alert named it. After the fix was committed and pushed it was checked again and the call went through. It showed one note about what was not checked, and no failure alert. The permission prompt for an override was returned and held the call in default and auto modes; the prompt itself was not seen on screen. In bypass mode the hook refuses instead of asking.
 
 **Delivery:** One pull request with the hook, skill changes, tests and docs. No merge, release or plugin update.
 
