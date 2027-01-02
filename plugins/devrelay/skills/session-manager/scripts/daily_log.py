@@ -766,20 +766,17 @@ def write(room, args, notes):
     groups = {}
     for path, day, entries, at in room.waiting(notes):
         groups.setdefault(day, []).append((path, entries, at, False))
-    if args.allow:  # that yes was for one day's log, so no other waiting day goes along with it
-        others = sorted(set(groups) - {args.day})
-        groups = {day: files for day, files in groups.items() if day == args.day}
-        if others:
-            notes.append(f"Entries for {', '.join(others)} still wait: --allow covers only {args.day}.")
     todays = groups.pop(args.today, [])
 
     def save(day, files, morning=False):
         """Write one day. Returns its state when the day is over, and its entries still need a place."""
+        covered = day == args.day  # a yes was for one day's file, also when that day is over and its entries move on
         try:
-            pull, ended = record(room, day, [batch[1:] for batch in files], args.today, args.allow,
+            pull, ended = record(room, day, [batch[1:] for batch in files], args.today, args.allow if covered else None,
                                  notes, morning)
         except Stop as error:
-            out["why"] = out["why"] or str(error)
+            other = "" if covered or not args.allow else f" (this is about {day}; --allow covered only {args.day})"
+            out["why"] = out["why"] or f"{error}{other}"
             return None
         if ended:
             return ended

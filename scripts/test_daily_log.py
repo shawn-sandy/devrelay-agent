@@ -450,9 +450,28 @@ class VisibilityTest(RoomCase):
         self.write([finished(2)], today=NEXT)
         out = self.call("write", "--today", NEXT, "--allow", "public")
         self.assertEqual(([w["day"] for w in out["written"]], out["kept"]), ([NEXT], 1))
-        self.assertIn(f"Entries for {DAY} still wait", out["notes"][0])
+        self.assertIn(f"this is about {DAY}", out["why"])
         self.assertNotIn(f"daily/{DAY}", self.hub.branches())
         self.assertNotIn("/pull/1)", self.page(NEXT))
+
+    def yes_for_a_day_that_is_over(self, how):
+        self.write([finished(1)])
+        self.hub.close(f"daily/{DAY}", how)
+        self.hub.visibility("public")
+        self.write([finished(2)], "--day", DAY, today=NEXT)
+        out = self.call("write", "--today", NEXT, "--day", DAY, "--allow", "public")
+        self.assertEqual((out["written"], out["kept"]), ([], 1))
+        self.assertIn(f"this is about {NEXT}", out["why"])
+        self.assertNotIn(f"daily/{NEXT}", self.hub.branches())
+        out = self.call("write", "--today", NEXT, "--allow", "public")  # its own yes
+        self.assertEqual((out["why"], out["kept"]), (None, 0))
+        self.assertIn("/pull/2)", self.page(NEXT))
+
+    def test_a_yes_for_a_merged_day_does_not_push_todays_file(self):
+        self.yes_for_a_day_that_is_over("merge")
+
+    def test_a_yes_for_a_closed_day_does_not_push_todays_file(self):
+        self.yes_for_a_day_that_is_over("close")
 
     def test_it_is_checked_again_for_every_retry(self):
         other = self.hub.clone(self.root / "other")
