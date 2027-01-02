@@ -1,8 +1,9 @@
 ---
-status: draft
+status: approved
 created: 2027-01-01
 updated: 2027-01-02
 repo: shawn-sandy/devrelay-agent
+due: 2027-01-22
 priority: Medium
 difficulty: Medium
 artifact: d6f23ce8-b0e9-43c1-a273-e5a4626587c8
@@ -34,7 +35,7 @@ published: e645f12ea40d
 - "Could not measure" never counts as a pass, and no page is called compliant.
 - Not included: screen reader testing, automatic fixes, a panel inside the developer's app, a browser extension, forced-colors mode, AAA criteria, APCA, and any change to `shawn-sandy/auk`.
 
-**Decisions:** Each is a recommendation. Approving the brief settles them.
+**Decisions:** Each was a recommendation, settled when Shawn approved the brief.
 
 1. **Home: a mode of `wcag-guide`, plus a results page.** A new skill would compete for the same requests and repeat the same rules. A page alone cannot reach the states.
 2. **States: real input first.** Move the mouse for hover. For pressed, hold the button and slide off before letting go, so it is not clicked. Press Tab for focus. Force a state in the browser only when real input cannot reach it, and label it `forced`. In a trial, forcing hover missed a color set by script; the real mouse caught it.
@@ -136,4 +137,4 @@ Still open to argument:
 - **It will not run by itself.** With the pull request check left alone, a bad ring can still merge unless someone asks. A quick ring-only step there is worth considering once real timings exist.
 - **This brief is long** for its kind, because it settles the questions Shawn listed.
 
-**Approval:** Awaiting approval. Proposed due date: January 22, 2027. An issue is created only after approval.
+**Approval:** Approved by Shawn on January 2, 2027, due January 22, 2027, after a gap check and a fresh review. Approval settles the decisions above. It does not start the build.
