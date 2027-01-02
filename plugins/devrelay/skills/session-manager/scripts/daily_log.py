@@ -221,7 +221,7 @@ def ids(entry):
             found.add("u" + short(f"{issue[1]}#{issue[2]}".lower() if issue else url.rstrip("/")))
     if entry.get("session", {}).get("link"):
         found.add("s" + short(entry["session"]["link"].rstrip("/")))
-    found |= {"u" + short(mark.lower()) for mark in entry.get("ids", ())}
+    found |= {"u" + short(mark) for mark in entry.get("ids", ())}  # a path's case tells two records apart
     if entry.get("logDay"):
         found.add("d" + entry["logDay"].replace("-", ""))
     return found or {"t" + short(entry["title"].lower())}
@@ -838,7 +838,10 @@ def write(room, args, notes):
         if not isinstance(listed, list):
             raise Stop("The entries must be a JSON list. Nothing was written.")
         raw += listed
-    due = from_due(load(args.due), args.today, args.who, notes) if args.due else None
+    try:
+        due = from_due(load(args.due), args.today, args.who, notes) if args.due else None
+    except (AttributeError, KeyError, TypeError, ValueError) as error:  # a field is missing or is not what it should be
+        raise Stop("The due check is not what due.py prints. Nothing was written.") from error
     fresh = []
     for item in raw:
         try:

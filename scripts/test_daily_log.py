@@ -693,6 +693,20 @@ class ComingUpTest(RoomCase):
         self.assertEqual(len(self.part("Due")), 2)
         self.assertEqual([p["state"] for p in self.hub.state()["pulls"]], ["closed", "open"])
 
+    def test_paths_that_differ_only_in_case_are_two_records(self):
+        upper = coming("Upper", "2027-01-05", name="A")
+        lower = coming("Lower", "2027-01-06", name="a")
+        for _ in range(2):
+            self.morning([upper, lower])
+        self.assertEqual(len(self.part("Due")), 2)
+
+    def test_a_due_check_with_a_missing_or_bad_field_is_refused(self):
+        item = coming("Export", "2027-01-05")
+        for bad in ({k: v for k, v in item.items() if k != "due"}, {**item, "due": "soon"}, "not a record"):
+            with self.subTest(bad=bad):
+                out = self.morning([bad])
+                self.assertIn("not what due.py prints", out["why"])
+
     def test_typed_and_reworded_lines_are_left_alone(self):
         self.morning([coming("Export", "2027-01-05")])
         self.hub.edit(f"log/{DAY}.md", lambda text: text.replace("[Export]", "[Export, mine]"), f"daily/{DAY}")
