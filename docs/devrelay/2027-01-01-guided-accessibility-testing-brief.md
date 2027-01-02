@@ -1,8 +1,9 @@
 ---
-status: draft
+status: approved
 created: 2027-01-01
 updated: 2027-01-02
 repo: shawn-sandy/devrelay-agent
+due: 2027-01-29
 priority: Medium
 difficulty: Medium
 artifact: 74d31a3d-c405-4304-b050-0c7bc486c072
@@ -25,7 +26,7 @@ published: 802bd8c11abc
 
 **Constraints:**
 
-Decisions, each a recommendation until Shawn approves:
+Decisions, approved with this brief:
 
 - **A new skill, not a mode or a plugin.** `wcag-guide` is the agent's own review in one sitting; this is a session with a person that stops and resumes. A separate plugin could not share its criteria, Axe and report files. The criteria and "What needs a person" lists in `wcag-guide` stay the only ones.
 - **Starts on request,** plus a one-line offer at the end of a `wcag-guide` build. No hook. The plan starts from its own run of the checker and Axe, not the pull request check's saved result, which is for committed files and is usually made later. That check is not changed or slowed.
@@ -69,9 +70,9 @@ Before merging:
 
 **Verification:** In a sample project, build a file list with icon buttons and ask "help me test this". Follow the plan, hear the nameless button read as "button", see the listener get lost, mark it failed, apply the fix, retest, and read the report.
 
-**Delivery:** Two pull requests. First: the plan, the guided run and the result, useful alone. Second: Hear it, the listener and Safari help. Each has tests, docs, changelog and version. Proposed due date: January 29, 2027, not yet confirmed. Merging needs Shawn's yes, and in this repository a merge that raises the version in `plugin.json` is also the release: it goes out by itself and installed copies can update within minutes. 0.36.0 was released about six minutes after its merge. So each build pull request says this when it asks Shawn to merge. This brief's own pull request does not change the version.
+**Delivery:** Two pull requests. First: the plan, the guided run and the result, useful alone. Second: Hear it, the listener and Safari help. Each has tests, docs, changelog and version. Due January 29, 2027. Merging needs Shawn's yes, and in this repository a merge that raises the version in `plugin.json` is also the release: it goes out by itself and installed copies can update within minutes. 0.36.0 was released about six minutes after its merge. So each build pull request says this when it asks Shawn to merge. This brief's own pull request does not change the version.
 
-**Approval:** Awaiting approval.
+**Approval:** Approved by Shawn on 2027-01-02, due January 29, 2027, with an issue. Approval does not start the build or merge anything.
 
 **Review of this brief:** A gap check and a fresh reviewer (Claude Opus 5.6) that saw none of the conversation.
 
