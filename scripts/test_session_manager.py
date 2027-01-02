@@ -211,6 +211,23 @@ class DailyLogWordingTest(unittest.TestCase):
         self.assertEqual(notes, [])
 
 
+class ComingUpWordingTest(unittest.TestCase):
+    def setUp(self):
+        folder = ROOT / "plugins/devrelay/skills/session-manager"
+        self.skill = (folder / "SKILL.md").read_text()
+        self.say = self.skill.split("## 5. Say it\n")[1].split("\n## ")[0]
+        self.rules = (folder / "references/daily-log.md").read_text()
+
+    def test_the_rundown_says_one_line_and_the_rest_is_never_cut(self):
+        self.assertIn("one line saying how many are coming up in the next two weeks, naming the nearest with its date", self.say)
+        self.assertIn("With nothing coming up, say nothing about it.", self.say)
+        self.assertIn("**Needs you and Due are never cut**", self.say)
+
+    def test_the_log_takes_the_lines_from_the_due_check(self):
+        self.assertIn("--due <due.json>", self.rules)
+        self.assertIn("`--due`", self.skill)
+
+
 class DueTest(unittest.TestCase):
     def run_due(self, records, items=None, github=None, corrections=None, settings=True):
         with tempfile.TemporaryDirectory() as folder:
@@ -315,7 +332,7 @@ class DueTest(unittest.TestCase):
         self.assertTrue(missing["overdue"][0]["fromHubCopy"])
         self.assertFalse(missing["complete"])
         broken = self.run_due({}, github=FakeGitHub({}, broken=True))
-        self.assertEqual(broken["unread"], [{"what": f"the records in {REPO}"}])
+        self.assertEqual(broken["unread"], [{"what": f"the records in {REPO}", "repo": REPO}])
         self.assertFalse(broken["complete"])
         nothing = self.run_due({}, settings=False)
         self.assertIn({"what": "the plan hub"}, nothing["unread"])
@@ -332,6 +349,57 @@ class DueTest(unittest.TestCase):
         out = self.run_due({"docs/devrelay/typo.md": record("Typo", day="2026-12-32")})
         self.assertEqual(out["unread"], [{"what": "the due date of Typo"}])
         self.assertFalse(out["complete"])
+
+    def test_upcoming_is_the_next_14_days_in_date_order(self):
+        records = {f"docs/devrelay/{name}.md": record(name, day=day) for name, day in (
+            ("day-15", "2027-01-15"), ("day-14", "2027-01-14"), ("tomorrow", "2027-01-01"), ("today", TODAY))}
+        records["docs/devrelay/undated.md"] = record("undated")
+        records["docs/devrelay/done.md"] = record("done", "done", "2027-01-03", "- [x] It works.\n")
+        out = self.run_due(records)
+        self.assertEqual(self.titles(out, "upcoming"), ["tomorrow", "day-14"])
+        self.assertEqual(out["upcoming"][0]["due"], "2027-01-01")
+        self.assertEqual(out["upcoming"][0]["url"], "https://github.com/octo/app/blob/main/docs/devrelay/tomorrow.md")
+
+    def test_a_record_is_in_one_group_only(self):
+        records = {f"docs/devrelay/{name}.md": text for name, text in {
+            "late": record("Late", day="2026-12-30"), "today": record("Today", day=TODAY),
+            "blocked": record("Blocked", "built", "2027-01-02", BLOCKED), "soon": record("Soon", day="2027-01-02")}.items()}
+        out = self.run_due(records)
+        listed = [t for group in ("overdue", "dueToday", "blocked", "upcoming") for t in self.titles(out, group)]
+        self.assertEqual(sorted(listed), ["Blocked", "Late", "Soon", "Today"])
+        self.assertEqual(self.titles(out, "upcoming"), ["Soon"])
+
+    def test_a_hub_item_with_no_record_path_is_the_record_that_names_it(self):
+        records = {"docs/devrelay/a.md": record("Export", day="2027-01-05", artifact="s1")}
+        item = {"title": "Implementation brief: Export", "kind": "brief", "status": "in-progress", "repo": REPO,
+                "due": "2027-01-05", "url": "https://claude.ai/artifact/abc"}
+        for fields in (item, {k: v for k, v in item.items() if k != "repo"}):
+            with self.subTest(repo="repo" in fields):
+                out = self.run_due(records, items={"s1": fields})
+                self.assertEqual(self.titles(out, "upcoming"), ["Export"])  # one line, under the record's heading
+                self.assertNotIn("fromHubCopy", out["upcoming"][0])
+                self.assertEqual(out["upcoming"][0]["url"], "https://github.com/octo/app/blob/main/docs/devrelay/a.md")
+
+    def test_two_records_with_similar_titles_both_stay(self):
+        records = {"docs/devrelay/a.md": record("Export", day="2027-01-05", artifact="s1")}
+        other = {"title": "Implementation brief: Export", "kind": "brief", "status": "approved", "repo": REPO,
+                 "due": "2027-01-05", "url": "https://claude.ai/artifact/abc"}
+        out = self.run_due(records, items={"s2": other})  # same title, project and date, but another page
+        self.assertEqual(sorted(self.titles(out, "upcoming")), ["Export", "Implementation brief: Export"])
+        saved = next(e for e in out["upcoming"] if e.get("fromHubCopy"))
+        self.assertEqual(saved["url"], "https://claude.ai/artifact/abc")
+
+    def test_when_two_records_name_one_page_nothing_is_merged(self):
+        records = {f"docs/devrelay/{n}.md": record(n, day="2027-01-05", artifact="s1") for n in ("a", "b")}
+        item = {"title": "Saved", "kind": "brief", "status": "approved", "repo": REPO, "due": "2027-01-05",
+                "url": "https://claude.ai/artifact/abc"}
+        out = self.run_due(records, items={"s1": item})
+        self.assertEqual(sorted(self.titles(out, "upcoming")), ["Saved", "a", "b"])
+        self.assertNotIn("page:s1", [i for e in out["upcoming"] if not e.get("fromHubCopy") for i in e["ids"]])
+
+    def test_an_unread_repository_is_named_so_its_lines_are_not_dropped(self):
+        broken = self.run_due({}, github=FakeGitHub({}, broken=True))
+        self.assertEqual(broken["unread"], [{"what": f"the records in {REPO}", "repo": REPO}])
 
     def test_today_must_be_a_date(self):
         with self.assertRaises(SystemExit), mock.patch("sys.stderr"):

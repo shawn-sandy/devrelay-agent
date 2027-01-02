@@ -50,9 +50,9 @@ Use the `enterprise:devlog` skill for the previous calendar day, all of it, in t
 
 1. Find the plan hub as `../plan-hub/SKILL.md` describes, but write nothing: no setup, and no `hub.json`.
 2. In a new temporary folder, save the hub's `items`, `corrections` and `settings` collections as `items.jsonl`, `corrections.jsonl` and `settings.jsonl`, following the cursor, as step 1 of Collect in `../plan-hub/references/refresh.md` describes.
-3. From this skill's folder, run `python3 scripts/due.py <folder> --today <the developer's date, YYYY-MM-DD>`. Without a hub, run it on the empty folder and name the developer's repositories with `--repo owner/name`.
+3. From this skill's folder, run `python3 scripts/due.py <folder> --today <the developer's date, YYYY-MM-DD> > <folder>/due.json` and read that file; the daily log takes it too. Without a hub, run it on the empty folder and name the developer's repositories with `--repo owner/name`.
 
-It reads every record in the hub's repositories from GitHub, also ones the hub has not seen, and sorts them into `overdue`, `dueToday` and `blocked` (an `After release:` check with a `Blocked:` line, whatever the date). Report what it lists. Do not sort records by eye, and do not use the hub's overdue chip, which leaves out built records.
+It reads every record in the hub's repositories from GitHub, also ones the hub has not seen, and sorts them into `overdue`, `dueToday`, `blocked` (an `After release:` check with a `Blocked:` line, whatever the date) and `upcoming` (not done, and due in the next 14 days). A record is in one group only. Report what it lists. Do not sort records by eye, and do not use the hub's overdue chip, which leaves out built records.
 
 It reads the files directly in each record folder, not in folders inside them. It cannot see a record that is not pushed, one on a branch with no pull request that the hub does not know, or one in a repository it was not given. `checked` names the repositories it asked.
 
@@ -62,14 +62,14 @@ The script reads with the other skills' code, so it needs the whole `devrelay` p
 
 Use the groups of "What's going on?" in `../control-room/SKILL.md`: what needs the developer, what is running, what finished. Here "finished" means since yesterday morning. Without session tools, say sessions were not checked and give the pull requests.
 
-**With the daily log on,** write today's file now, as `references/daily-log.md` says, with everything steps 3 and 4 found for today. What finished yesterday is in yesterday's file.
+**With the daily log on,** write today's file now, as `references/daily-log.md` says, with everything steps 3 and 4 found for today. Give step 3's file as `--due`, and the script writes the "Coming up" lines under Due from it. What finished yesterday is in yesterday's file.
 
 ## 5. Say it
 
 In this order, one line each, in everyday words:
 
 1. **Needs you**
-2. **Due:** overdue first, then today, then blocked release checks. "Built, waiting on a release check" says more than a status word.
+2. **Due:** overdue first, then today, then blocked release checks. "Built, waiting on a release check" says more than a status word. Then, when `upcoming` has any, one line saying how many are coming up in the next two weeks, naming the nearest with its date: "Coming up: 3 in the next two weeks, first the export brief on 5 January." With nothing coming up, say nothing about it.
 3. **Running**
 4. **Finished**
 
@@ -79,7 +79,7 @@ Then one line for the devlog: end the devlog line with a link to it: the Enterpr
 
 After the devlog line, if anything was missed, one line naming each source, record and due date in `unread`, by title and with no paths. When something was missed, or `lastRefresh` is more than a day old, say how old the hub is.
 
-Keep it short enough to follow by ear: no links, file names, record paths or repository owners read out. Apart from that one link, give links only when asked. Running and Finished stop at three, then a count. **Needs you and Due are never cut.** An empty group is "nothing", except Due when the check is not complete: say "nothing found, but" and what was missed.
+Keep it short enough to follow by ear: no links, file names, record paths or repository owners read out. Apart from that one link, give links only when asked. Running and Finished stop at three, then a count. **Needs you and Due are never cut**: every overdue, due-today and blocked item is said. Coming up stays one line. An empty group is "nothing" (for Due, nothing overdue, due today or blocked), except Due when the check is not complete: say "nothing found, but" and what was missed.
 
 End with at most one question, and none with nobody to answer.
 

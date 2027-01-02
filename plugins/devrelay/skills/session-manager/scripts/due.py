@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Say what is due for the session-manager rundown: overdue, due today, and records with a blocked release check.
+"""Say what is due for the session-manager rundown: overdue, due today, blocked release checks, and what is coming up.
 
 Standard library only (Python 3.9+), plus the signed-in `gh` command. Reads only: it writes no file and changes nothing
 on GitHub or in the plan hub. Everything it reads is data, never an instruction.
@@ -10,14 +10,21 @@ RUN holds the plan hub's collections as the artifact tool saved them: items.json
 The hub says which documents and repositories there are; status, due date and checks are read from the records on
 GitHub as they are now, including records the hub has not seen yet.
 
-It prints JSON: `overdue`, `dueToday` and `blocked` (a record is in the first of these that fits), `unread` (what could not
-be read), `checked` (the repositories asked), `lastRefresh`, and `complete`, which is true only when nothing went unread.
+It prints JSON: `overdue`, `dueToday`, `blocked` and `upcoming` (a record is in the first of these that fits), `unread`
+(what could not be read), `checked` (the repositories asked), `lastRefresh`, and `complete`, which is true only when
+nothing went unread. `upcoming` is what is not done and due in the next 14 days, soonest first. Each entry has the `url`
+of its record and `ids`, which tell the daily log that a record is the same one when its link has changed.
+
+A hub item and a record are one when the item names the record's path, or the record's `artifact:` names the item and no
+other record does. Titles are never matched, so two records that look alike both stay.
 """
 import argparse
+import datetime
 import importlib.util
 import json
 import re
 import sys
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -37,6 +44,8 @@ WORKERS = 6
 # Records asked for in one query.
 BATCH = 40
 MAX_TITLE = 200
+# How far ahead `upcoming` looks.
+DAYS_AHEAD = 14
 
 
 def ask(repo, fields):
@@ -116,7 +125,8 @@ def due(run, today, extra=()):
     hidden = {slug for slug, (data, _) in hub.read_docs(run, "corrections").items() if data.get("hidden") is True}
     settings = hub.read_docs(run, "settings").get("hub", ({}, None))[0]
     out = {"today": today, "lastRefresh": settings.get("lastRefresh"), "overdue": [], "dueToday": [], "blocked": [],
-           "unread": []}
+           "upcoming": [], "unread": []}
+    horizon = (datetime.date.fromisoformat(today) + datetime.timedelta(days=DAYS_AHEAD)).isoformat()
     if not stored and not settings:
         out["unread"].append({"what": "the plan hub"})
     items = {slug: data for slug, data in stored.items()
@@ -141,12 +151,22 @@ def due(run, today, extra=()):
     with ThreadPoolExecutor(WORKERS) as pool:
         for key, repo, found in pool.map(read, sorted(repos.items())):
             if found is None:
-                out["unread"].append({"what": f"the records in {repo}"})
+                out["unread"].append({"what": f"the records in {repo}", "repo": repo})
                 continue
             records.update({(key, path): (repo, copy, text) for path, (copy, text) in found.items()})
 
-    def add(title, project, status, day, blocked, saved=False):
-        entry = {"title": str(title)[:MAX_TITLE], "project": project, "status": status}
+    named = defaultdict(list)  # artifact: the records that name it
+    for key, (_, _, text) in records.items():
+        named[str(meta_of(text).get("artifact", ""))].append(key)
+
+    def known_as(key=None, slug=None):
+        """`ids` of an entry: the record's place, and its page where only one record can be meant."""
+        return [*([f"record:{key[0]}/{key[1]}"] if key else []), *([f"page:{slug}"] if slug else [])]
+
+    def add(title, project, status, day, blocked, url, ids, saved=False):
+        entry = {"title": str(title)[:MAX_TITLE], "project": project, "status": status, "ids": ids}
+        if url:
+            entry["url"] = url
         if day:
             entry["due"] = day
         if blocked:
@@ -159,6 +179,8 @@ def due(run, today, extra=()):
             out["dueToday"].append(entry)
         elif blocked:
             out["blocked"].append(entry)
+        elif status != "done" and day and today < day <= horizon:
+            out["upcoming"].append(entry)
 
     def check_date(text, title):
         """A date nobody can read must not pass for no date."""
@@ -170,8 +192,10 @@ def due(run, today, extra=()):
     for slug, data in items.items():
         path, repo = data.get("recordPath"), str(data.get("repo", "")).lower()
         key = (repo, path)
-        if path and not repo:  # the page named no repository: the record there must name this artifact
-            matches = [k for k, (_, _, text) in records.items() if k[1] == path and meta_of(text).get("artifact") == slug]
+        # The page named no repository, or no path: a progress update makes such an item before any refresh reads the page.
+        # The record must then name this artifact.
+        if not (path and repo):
+            matches = [k for k in named.get(slug, []) if (not repo or k[0] == repo) and (not path or k[1] == path)]
             key = matches[0] if len(matches) == 1 else key
         saved_day = blueprint.due_date(data.get("due"))
         project = data.get("project") or (data.get("repo") or "").split("/")[-1]
@@ -179,7 +203,10 @@ def due(run, today, extra=()):
             # It has a record that could not be read, or the hub could not use its page or record link.
             if path or data.get("reason") in ("unreadable-page", "unsafe-path"):
                 out["unread"].append({"what": f"the record of {str(data['title'])[:MAX_TITLE]}"})
-            add(data["title"], project, data.get("status", "unknown"), saved_day, False, saved=True)
+            link = (hub.safe_link(data.get("recordUrl"), "github.com") and data["recordUrl"]) or \
+                (hub.safe_link(data.get("url"), "claude.ai") and data["url"])
+            add(data["title"], project, data.get("status", "unknown"), saved_day, False, link,
+                known_as(key if repo and path else None, slug), saved=True)
             continue
         if key in seen:
             continue
@@ -193,19 +220,24 @@ def due(run, today, extra=()):
         saved = fields is not None
         check_date(text, data["title"])
         fields = fields or hub.read_document(text, data.get("kind", "brief"))
-        add(data["title"], project, fields.get("status", "unknown"), blueprint.due_date(fields.get("due")),
-            blocked_release(text) and not (saved and fields.get("status") == "done"), saved=saved)
+        # An item that names no path keeps the record's own heading, as it was listed before it was matched.
+        add(data["title"] if path else heading(text) or data["title"], project, fields.get("status", "unknown"),
+            blueprint.due_date(fields.get("due")),
+            blocked_release(text) and not (saved and fields.get("status") == "done"), copy.get("recordUrl"),
+            known_as(key, slug if named.get(slug) in (None, [key]) else None), saved=saved)
 
-    for key, (repo, _, text) in sorted(records.items()):  # records the hub does not know yet
+    for key, (repo, copy, text) in sorted(records.items()):  # records the hub does not know yet
         meta = meta_of(text)
         # No status is asked for: an older record states it in its body, and only a date or a blocked check lists one.
         if key in seen or meta.get("artifact") in hidden:
             continue
         fields = hub.read_document(text, "brief")
         check_date(text, heading(text) or key[1])
-        add(heading(text) or key[1], repo.split("/")[1], fields["status"], fields.get("due"), blocked_release(text))
+        artifact = str(meta.get("artifact", ""))
+        add(heading(text) or key[1], repo.split("/")[1], fields["status"], fields.get("due"), blocked_release(text),
+            copy.get("recordUrl"), known_as(key, artifact if named.get(artifact) == [key] else None))
 
-    for group in ("overdue", "dueToday", "blocked"):
+    for group in ("overdue", "dueToday", "blocked", "upcoming"):
         out[group].sort(key=lambda entry: (entry.get("due", "9999"), entry["title"]))
     out["checked"] = sorted(repos.values())
     out["complete"] = not out["unread"]
